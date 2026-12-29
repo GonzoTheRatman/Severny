@@ -5889,7 +5889,7 @@ function exitCar(){
 }
 function drive(dt){
  const v=driving,asphalt=onLot(player.x,player.z)||roadAt(player.x,player.z),brake=keys.Space;
- const targetSteer=(keys.KeyA?1:0)-(keys.KeyD?1:0);
+ const targetSteer=Math.max(-1,Math.min(1,(keys.KeyA?1:0)-(keys.KeyD?1:0)-padIn.lx));
  steer=mix(steer,targetSteer,1-Math.exp(-dt*6.2));
  const throttle=(keys.KeyW?1:0)-(keys.KeyS?1:0);
  const maxSpeed=asphalt?19:5.2;
@@ -6335,7 +6335,7 @@ function facing(){
  }
  if(near!==target){
   target=near;
-  $('hint').textContent=near?'[E]  '+(near.type==='canteen'?(player.z>near.z?'Войти в столовую':'Выйти на улицу'):near.type==='station'?(player.z>near.z?'Войти на АЭС':'Выйти на улицу'):near.type==='post'?(player.z>near.z?'Войти на почту':'Выйти на улицу'):near.type==='pharmacy'?(player.z>near.z?'Войти в аптеку':'Выйти на улицу'):near.type==='culture'?(player.x<near.x?'Войти в Дом культуры':'Выйти на улицу'):near.type==='grocer'?(player.x>near.x?'Войти в магазин':'Выйти на улицу'):near.type==='car'?'Сесть в машину':near.type==='enter'?'Войти':near.type==='exit'?'Выйти на улицу':near.type==='back'?'Выйти из квартиры':near.type==='lift'?'Воспользоваться лифтом':'Открыть дверь'):'';
+  $('hint').textContent=near?(usingPad?'[A]':'[E]')+'  '+(near.type==='canteen'?(player.z>near.z?'Войти в столовую':'Выйти на улицу'):near.type==='station'?(player.z>near.z?'Войти на АЭС':'Выйти на улицу'):near.type==='post'?(player.z>near.z?'Войти на почту':'Выйти на улицу'):near.type==='pharmacy'?(player.z>near.z?'Войти в аптеку':'Выйти на улицу'):near.type==='culture'?(player.x<near.x?'Войти в Дом культуры':'Выйти на улицу'):near.type==='grocer'?(player.x>near.x?'Войти в магазин':'Выйти на улицу'):near.type==='car'?'Сесть в машину':near.type==='enter'?'Войти':near.type==='exit'?'Выйти на улицу':near.type==='back'?'Выйти из квартиры':near.type==='lift'?'Воспользоваться лифтом':'Открыть дверь'):'';
  }
 }
 // For a vertical capsule, reject boxes outside the spine and resolve the closest
@@ -6373,9 +6373,9 @@ function surface(){
  return 'snow';
 }
 function walk(dt){
- let x=(keys.KeyD?1:0)-(keys.KeyA?1:0),z=(keys.KeyS?1:0)-(keys.KeyW?1:0);
+ let x=(keys.KeyD?1:0)-(keys.KeyA?1:0)+padIn.lx,z=(keys.KeyS?1:0)-(keys.KeyW?1:0)+padIn.ly;
  if(x||z){
-  let dist=dt*(keys.ShiftLeft||keys.ShiftRight?3.96:1.55),speed=dist/Math.hypot(x,z);
+  let dist=dt*(keys.ShiftLeft||keys.ShiftRight?3.96:1.55)*Math.min(1,Math.hypot(x,z)),speed=dist/Math.hypot(x,z);
   const oldX=player.x,oldZ=player.z;
   move((x*Math.cos(yaw)+z*Math.sin(yaw))*speed,(z*Math.cos(yaw)-x*Math.sin(yaw))*speed);
   const advance=Math.hypot(player.x-oldX,player.z-oldZ);
@@ -6412,9 +6412,78 @@ function recoverMouse(){
  }
 }
 canvas.addEventListener('click',recoverMouse);
-document.addEventListener('keydown',e=>{
+// Xbox-style controllers through the Gamepad API (standard layout). Sticks and
+// triggers feed the same walk, drive and look code as WASD and the mouse; buttons
+// fire the same key handlers. A pad cannot capture the pointer, so padLive keeps
+// the game running after a pad-only start.
+let padLive=false,usingPad=false,padReady=false;
+const padIn={lx:0,ly:0,rx:0,ry:0},padPrev=[],padOwned=Object.create(null);
+const PAD_EDGE={0:'KeyE',2:'KeyF',3:'KeyM',8:'KeyC',12:'ArrowUp',13:'ArrowDown',14:'ArrowLeft',15:'ArrowRight'};
+const padEvent=code=>({code,key:code,repeat:false,ctrlKey:false,metaKey:false,altKey:false,preventDefault(){}});
+function stick(x,y){
+ const m=Math.hypot(x,y);
+ if(m<.18)return [0,0];
+ const k=Math.min(1,(m-.18)/.82)/m;
+ return [x*k,y*k];
+}
+function padPause(){
+ padLive=false;
+ if(document.pointerLockElement)document.exitPointerLock();
+ syncPointer();
+}
+function padStart(){
+ padLive=true;syncPointer();startWalk();
+}
+function pollPad(){
+ if(!padReady)return;
+ let gp=null;
+ for(const p of navigator.getGamepads?.()||[])if(p?.connected){gp=p;break}
+ if(!gp){
+  for(const code in padOwned)if(padOwned[code]){keys[code]=false;padOwned[code]=false}
+  padIn.lx=padIn.ly=padIn.rx=padIn.ry=0;padPrev.length=0;
+  return;
+ }
+ const b=gp.buttons,down=i=>!!b[i]?.pressed,edge=i=>down(i)&&!padPrev[i];
+ [padIn.lx,padIn.ly]=stick(gp.axes[0]||0,gp.axes[1]||0);
+ [padIn.rx,padIn.ry]=stick(gp.axes[2]||0,gp.axes[3]||0);
+ const lt=b[6]?.value||0,rt=b[7]?.value||0;
+ if(padIn.lx||padIn.ly||padIn.rx||padIn.ry||lt>.3||rt>.3)usingPad=true;
+ if(!active){
+  // On the title screen A or Start begins the walk.
+  if(edge(0)||edge(9))padStart();
+ }else if(edge(9)&&!tool){
+  padPause(); // Start pauses the game, as Escape does.
+ }else{
+  if(tool&&(edge(9)||edge(1)))dismissEquipment(); // Start or B closes the equipment.
+  for(const i in PAD_EDGE){
+   const code=PAD_EDGE[i];
+   if(edge(+i)){onKeyDown(padEvent(code));usingPad=true}
+   else if(padPrev[i]&&!down(+i))keys[code]=false;
+  }
+  const want={Space:down(4),KeyR:down(5),ShiftLeft:down(10),KeyW:rt>.3,KeyS:lt>.3};
+  for(const code in want){
+   if(want[code]){keys[code]=true;padOwned[code]=true;usingPad=true}
+   else if(padOwned[code]){keys[code]=false;padOwned[code]=false}
+  }
+ }
+ for(let i=0;i<b.length;i++)padPrev[i]=down(i);
+}
+// Right stick looks around, at the same rate as the mouse.
+function padLook(dt){
+ if(!active||fading||tool||lift)return;
+ const k=2.4*dt;
+ if(driving){
+  glance=Math.min(1.51,Math.max(-1.51,glance-padIn.rx*k));
+  pitch=Math.max(-1.51,Math.min(.38,pitch-padIn.ry*k));
+ }else{
+  yaw-=padIn.rx*k;pitch=Math.max(-1.48,Math.min(1.48,pitch-padIn.ry*k));
+ }
+}
+function onKeyDown(e){
+ usingPad=false;
  if(active&&e.code==='Escape'){
   if(tool){e.preventDefault();dismissEquipment();return}
+  if(padLive&&!tool){padPause();return}
   if(!document.pointerLockElement&&!e.repeat&&performance.now()-dismissedAt>180)syncPointer();
   return;
  }
@@ -6432,7 +6501,8 @@ document.addEventListener('keydown',e=>{
  if(tool)return;
  if(e.code==='KeyE')interact();
  if(e.code==='KeyF'){flash=!flash;click();saveWalk()}
-});
+}
+document.addEventListener('keydown',onKeyDown);
 document.addEventListener('keyup',e=>keys[e.code]=false);
 document.addEventListener('mousemove',e=>{
  if(active&&!fading&&!tool&&!lift&&driving){
@@ -6443,7 +6513,7 @@ document.addEventListener('mousemove',e=>{
 });
 document.addEventListener('pointerlockchange',syncPointer);
 function syncPointer(){
- const locked=document.pointerLockElement===canvas;
+ const locked=document.pointerLockElement===canvas||padLive;
  if(!locked&&active&&document.hasFocus()&&(tool||performance.now()-dismissedAt<180)){
   if(tool)dismissEquipment();
   recoverMouse();return;
@@ -6878,6 +6948,7 @@ function frame(now){
  adjustQuality(now-last);
  const dt=Math.max(0,Math.min(.052,(now-last)/1000));last=now;frameDelta=dt;
  if(active||!inside)time+=dt;
+ pollPad();padLook(dt);
  if(active&&!fading){
   if(lift)runLift(dt);else if(!tool){if(driving)drive(dt);else walk(dt);noteSites()}
   weather(dt);soundTimer-=dt;if(soundTimer<=0){audio();soundTimer=.084}
@@ -6894,7 +6965,7 @@ let booted=false;
 $('loadBar').style.width='100%';$('loader').classList.add('done');
 $('label').textContent='Нажмите, чтобы идти';
 if(resumed)$('start').style.display='none';
-booted=true;
+booted=true;padReady=true;
 function startWalk(){
  if(!booted)return;
  const lock=canvas.requestPointerLock();
