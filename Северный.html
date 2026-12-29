@@ -2705,7 +2705,7 @@ function cultureHall(){
    slab(x,3.88,11.34,2.05,.112,.56);
   }
  }
- slab(0,9.406,13.55,34.3,1.62,5.74);
+ slab(0,9.406,13.56,34.3,1.62,5.74);
  slab(0,8.684,13.55,34.6,.277,6.08,stone);
  slab(0,10.27,13.55,34.97,.25,6.24,stone);
  box(0,10.46,13.55,35.04,.16,6.32,whiteC,snow);
@@ -5860,7 +5860,6 @@ function startCar(v,resume=false){
  driving=v;speed=steer=glance=0;drivingTip=6;target=null;resetKeys();
  $('hint').className='motor';
  if(!resume){spawn(v.x,groundLevel(v.x,v.z),v.z,v.a);pitch=-.081}
- $('hint').textContent='W / S  Ехать и назад     A / D  Руль     Пробел  Тормоз     F  Фары     R  Оглянуться     E  Выйти';
  if(!resume){pulse('noise',0,0,320,.31,.29);pulse('triangle',47,118,270,.14,.53)}
  if(!cockpit)makeCockpit();
  cockpit.paint.color.setHex(v.col);
@@ -6416,9 +6415,9 @@ canvas.addEventListener('click',recoverMouse);
 // triggers feed the same walk, drive and look code as WASD and the mouse; buttons
 // fire the same key handlers. A pad cannot capture the pointer, so padLive keeps
 // the game running after a pad-only start.
-let padLive=false,usingPad=false,padReady=false;
+let padLive=false,usingPad=false,padReady=false,padRunning=false;
 const padIn={lx:0,ly:0,rx:0,ry:0},padPrev=[],padOwned=Object.create(null);
-const PAD_EDGE={0:'KeyE',2:'KeyF',3:'KeyM',8:'KeyC',12:'ArrowUp',13:'ArrowDown',14:'ArrowLeft',15:'ArrowRight'};
+const PAD_EDGE={0:'KeyE',2:'KeyF',3:'KeyM',11:'KeyC',12:'ArrowUp',13:'ArrowDown',14:'ArrowLeft',15:'ArrowRight'};
 const padEvent=code=>({code,key:code,repeat:false,ctrlKey:false,metaKey:false,altKey:false,preventDefault(){}});
 function stick(x,y){
  const m=Math.hypot(x,y);
@@ -6427,7 +6426,7 @@ function stick(x,y){
  return [x*k,y*k];
 }
 function padPause(){
- padLive=false;
+ padLive=false;padRunning=false;
  if(document.pointerLockElement)document.exitPointerLock();
  syncPointer();
 }
@@ -6460,7 +6459,9 @@ function pollPad(){
    if(edge(+i)){onKeyDown(padEvent(code));usingPad=true}
    else if(padPrev[i]&&!down(+i))keys[code]=false;
   }
-  const want={Space:down(4),KeyR:down(5),ShiftLeft:down(10),KeyW:rt>.3,KeyS:lt>.3};
+  // L3 toggles running on and off with a single press.
+  if(edge(10)){padRunning=!padRunning;usingPad=true}
+  const want={Space:down(4),KeyR:down(5),ShiftLeft:padRunning,KeyW:rt>.3,KeyS:lt>.3};
   for(const code in want){
    if(want[code]){keys[code]=true;padOwned[code]=true;usingPad=true}
    else if(padOwned[code]){keys[code]=false;padOwned[code]=false}
