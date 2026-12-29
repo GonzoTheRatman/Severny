@@ -7884,9 +7884,10 @@ const life=(()=>{
   const coat=white?0xece9d9:job==='pupil'?0xddd8c9:job==='worker'?0x4d7185:job==='sport'?0xb64633:job==='clerk'?0x546d90:dye(wool[(look>>>21)%wool.length],1.145);
   const trousers=asleep?0x758688:[0x303443,0x443938,0x36383c,0x2d3e50][id%4],shoe=0x302724;
   const pace=(old?1.135:kid?1.29:1.324)+(look%7-3)*.024;
-  const t=dist*TAU/(pace*size),swing=walking?cos(t)*(1-.33*chill):0,pulse=sin(time*(1.9+look%9*.1)+id*17);
-  let hip=sitting?.115:asleep?.842:.87-.033*swing*swing;
-  const sway=walking?.029*sin(t):.008*pulse;
+  const stride=motion?.stride??1,seat=motion?.seat??1;
+  const t=dist*TAU/(pace*size),swing=walking?cos(t)*(1-.33*chill)*stride:0,pulse=sin(time*(1.9+look%9*.1)+id*17);
+  let hip=sitting?mix(.87,.115,seat):asleep?.842:.87-.033*swing*swing;
+  const sway=walking?.029*sin(t)*stride:.008*pulse;
   base(x,y,z,a,size,asleep?-Q:0);
   if(!sitting&&!asleep)part(6,black,0,.017,0,.96,1.14,1,-Q);
   const W=(outside?.488:.444)+((look>>>3)%6)*.014-(girl?.025:0);
@@ -7899,13 +7900,14 @@ const life=(()=>{
    const phase=(t/TAU+(s<0?.5:0))%1,g=phase*2-1;
    let Z=walking?(g<0?-pace*(.25+.5*g):pace*(-.25+.5*smooth(0,1,g))):.039*s;
    let H=.091+(walking&&g>0?.115*sin(g*PI):0);
-   if(sitting){Z=.437;H=.091-(job==='pupil'?.48:pose==='eat'?.49:pose==='tv'?.51:job==='worker'?.70:.54)/size}
+   if(walking&&stride<1){Z=mix(.039*s,Z,stride);H=mix(.091,H,stride)}
+   if(sitting){Z=mix(.039*s,.437,seat);H=.091-seat*(job==='pupil'?.48:pose==='eat'?.49:pose==='tv'?.51:job==='worker'?.70:.54)/size}
    if(sitting&&pose==='tv'){Z+=.081+.044*sin(id+s*1.1);H=.097-.515/size}
-   const kneeY=sitting?hip-.015:(hip+H)/2;
-   const kneeZ=sitting?.411:!walking?.057:Z*.5+Math.sqrt(Math.max(.003,.413**2-((hip-H)**2+Z*Z)*.25));
+   const kneeY=sitting?mix((hip+H)/2,hip-.015,seat):(hip+H)/2;
+   const kneeZ=sitting?mix(.057,.411,seat):!walking?.057:mix(.057,Z*.5+Math.sqrt(Math.max(.003,.413**2-((hip-H)**2+Z*Z)*.25)),stride);
    limb(trousers,X,kneeY,kneeZ,X+sway,hip,.001,.194,.211);
    limb(trousers,X,H,Z,X,kneeY,kneeZ,.158,.17);
-   const pitch=walking?(g>0?.48*sin(TAU*g):-.082*cos(PI*g)):0;
+   const pitch=walking?stride*(g>0?.48*sin(TAU*g):-.082*cos(PI*g)):0;
    const boot=outside&&(girl||cut===2||old),hide=boot?leather:inside?dye(coat,.6):shoe;
    if(mid&&!inside){
     const len=boot?.733:.336,by=mix(H,kneeY,len),bz=mix(Z,kneeZ,len);
@@ -7978,15 +7980,19 @@ const life=(()=>{
   for(const s of [-1,1]){
    const X=s*W*.474+sway,F=s*swing;
    let ex=X+s*.062,ey=shoulders-.288,ez=-.029+F*.136,hx=X+s*.063,hy=hip-.046+abs(F)*.08,hz=.093+F*.26;
-   if(sitting||pose==='work'||pose==='read'||pose==='eat'||pose==='cook'){
+   if(sitting||pose==='work'||pose==='read'||motion?.score||pose==='eat'||pose==='cook'){
     const work=pose==='work'||pose==='cook';
     ex=X+s*.038;ey=hip+.222;ez=.132;hx=s*.149;hz=.346;hy=hip+(work?.26:.047);
-    if(pose==='read'||pose==='book')hy+=.139;
+    if(pose==='read'||pose==='book'||motion?.score)hy+=.139;
+    if(seat<1){
+     ex=mix(X+s*.062,ex,seat);ey=mix(shoulders-.288,ey,seat);ez=mix(-.029,ez,seat);
+     hx=mix(X+s*.063,hx,seat);hy=mix(hip-.046,hy,seat);hz=mix(.093,hz,seat);
+    }
     if(pose==='study'||pose==='eat'){
      hy=hip+(job==='pupil'||job==='junior'?.362:job==='worker'?.13:.289);hz=.437;
      if(s>0&&pose==='study'){hx+=.065*sin(time*4+id);hz+=.04*cos(time*2.7+id);limb(black,hx,hy+.072,hz-.062,hx+.02,hy-.047,hz+.065,.012)}
     }
-    if(!motion?.paper&&(pose==='book'||pose==='read'&&job!=='coat')){
+    if(!motion?.paper&&(pose==='book'||pose==='read'&&job!=='coat'||motion?.score)){
      box(0x814937,s*.095,hy,hz+.032,.197,.235,.023,.47,-s*.2);
      box(cream,s*.095,hy+.014,hz+.009,.175,.221,.024,.47,-s*.2);
     }
@@ -8141,16 +8147,18 @@ const life=(()=>{
  });
  function address(i,j){const h=homeList[i];return resident(h[j%h.length])}
  const doorBlocks=doors.map(d=>Number(d.id.split(':')[0]));
- // Match the destination, not the walker's home. All entrances share one block.
- function blockedArrival(blockId){return flat?.floor===1&&flat.blockId===blockId}
- function path(points,arrivalBlock=null){
+ // Check both ends of each walk across all entrances of the ground-floor block.
+ function blockedWalk(departureBlock,arrivalBlock=null){
+  return flat?.floor===1&&(flat.blockId===departureBlock||flat.blockId===arrivalBlock);
+ }
+ function path(points,departureBlock=null,arrivalBlock=null){
   const steps=[];let len=0;
   for(let i=1;i<points.length;i++){
    const [x,z]=points[i-1],[X,Z]=points[i],l=Math.hypot(X-x,Z-z);
    if(l<.01)continue;
    steps.push({x,z,dx:(X-x)/l,dz:(Z-z)/l,a:Math.atan2(X-x,Z-z),l,start:len});len+=l;
   }
-  return {steps,len,arrivalBlock};
+  return {steps,len,departureBlock,arrivalBlock};
  }
  function sample(w,s){
   const list=w.steps;let i=0;
@@ -8183,14 +8191,14 @@ const life=(()=>{
   const d=doors[i],p=paths[i],R=rng('neighbours',d.id);
   const j=doors.findIndex((o,k)=>k!==i&&o.id.split(':')[0]===d.id.split(':')[0]);
   if(j<0)continue;
-  const w=path([...p,...paths[j].slice().reverse()],doorBlocks[j]);
+  const w=path([...p,...paths[j].slice().reverse()],doorBlocks[i],doorBlocks[j]);
   for(let n=0;n<5;n++){
    const id=address(i,n+1),dogWalk=n===1||n===4;
    const start=[6.7,8.35,12.25,15.65,18.3][n]*50+(R()-.45)*(dogWalk?143:99);
    const pace=1.04+R()*.38,prop=dogWalk?'dog':n===2?'bag':'';
    const end=trip(id,w,start,pace,'coat',prop);
    const ret=dogWalk?end+3:end+31+R()*45;
-   const finish=trip(id,path([...paths[j],...p.slice().reverse()],doorBlocks[i]),ret,pace,'coat',prop);
+   const finish=trip(id,path([...paths[j],...p.slice().reverse()],doorBlocks[j],doorBlocks[i]),ret,pace,'coat',prop);
    track(id,start,finish);
   }
  }
@@ -8200,10 +8208,12 @@ const life=(()=>{
  function streetLife(){
   const t=now();crossings.length=0;walkers.length=0;
   for(const a of routes){
-   if(t<a.start-9||t>=a.finish+9)continue;
-   // Skip the entire incoming walk, including one already underway on entry.
-   if(a.parking?.moving||blockedArrival(a.route.arrivalBlock))continue;
-   const dt=localTime(a.id,t)-a.start;
+   // A walk home after the evening performance can span midnight.
+   const clock=a.finish>1200&&t<a.start?t+1200:t;
+   if(clock<a.start-9||clock>=a.finish+9)continue;
+   // Skip the entire walk, including one already underway on entry.
+   if(a.parking?.moving||blockedWalk(a.route.departureBlock,a.route.arrivalBlock))continue;
+   const dt=localTime(a.id,clock)-a.start;
    if(dt<0||dt>=a.finish-a.start)continue;
    const u=a.pause?Math.min(a.pause,Math.max(0,dt-a.stop)):0;
    const s=(dt-u)*a.pace,[x,z,heading]=sample(a.route,s);
@@ -8270,7 +8280,7 @@ const life=(()=>{
  const stops={
   school:attach([[41,303.28],[41,326.32]]),
   market:attach([[-21.74,75],[-8.68,75]]),
-  culture:attach([[26.53,119],[8.68,119]]),
+  culture:attach([[27.06,119],[8.68,119]]),
   lunch:attach([[-213,-241.72],[-213,-218.68]]),
   mail:attach([[121,-253.55],[121,-240.68]]),
   clinic:attach([[35,-85.24],[35,-80],[8.68,-80]]),
@@ -8307,8 +8317,8 @@ const life=(()=>{
   const map=directions(p.node);
   lists[key]=paths.map((h,i)=>{
    const pts=join(h,p,map);if(!pts)return null;
-   const out=path(pts);
-   return {i,out,back:path(pts.reverse(),doorBlocks[i]),len:out.len};
+   const out=path(pts,doorBlocks[i]);
+   return {i,out,back:path(pts.reverse(),null,doorBlocks[i]),len:out.len};
   }).filter(Boolean).sort((a,b)=>a.len-b.len);
  }
  const duties=[],children=new Set(),appointments=rng('shift book');
@@ -8335,7 +8345,11 @@ const life=(()=>{
   if(l&&id<20000){
    if(start-l.len/pace>212)trip(id,l.out,start-l.len/pace,pace,child?'child':'coat',child?'pack':'');
    else if(start>0)track(id,Math.max(210,start-88),start);
-   if(end+l.len/pace<1185)trip(id,l.back,end,pace,child?'child':'coat',child?'pack':prop);
+   if(where==='culture'||end+l.len/pace<1185){
+    const home=trip(id,l.back,end,pace,child?'child':'coat',child?'pack':prop);
+    // Keep late theatre-goers away from home until they actually arrive.
+    if(home>1200)track(id,0,home-1200);
+   }
    else if(end<1200)track(id,end,Math.min(end+86,1185));
   }
   track(id,start,end);
@@ -8367,15 +8381,37 @@ const life=(()=>{
   add('lunch',t+i*.041,t+1.19+i*.038,'guest',-213+X+(i%3?-.51:.51),.681,-250+Z+.77*side,side===1?PI:0,'eat');
  }
  for(let i=0;i<3;i++)add('lunch',10.7+i*.42,16.8+i*.35,'guest',-218+i*4,.182,-252.63,PI,'read');
- // A matinee, an evening performance and a few stagehands.
- for(let i=0;i<34;i++){
-  const row=i%8,k=(i*3+Math.floor(i/8))%7,side=i%2?1:-1;
-  const x=38+2.46-row*1.287+.08,z=119+side*(1.61+k*.836);
-  add('culture',17.14+i*.031,20.42+i*.028,'guest',x,1,z,Q,'sit');
-  if(i<11)add('culture',12.15+i*.06,14.4,'guest',x,1,z,Q,'sit');
+ // The street and aisle paths meet inside the opaque double doors.
+ // Fill the far seats first, then empty each row in the opposite order.
+ const hallGuests=new Set(),hallPace=1.28;
+ function hallBooking(start,end,x,z,stage=false){
+  const lane=119+Math.sign(z-119)*.43;
+  const route=[stops.culture[0],[28.42,lane]];
+  if(stage){
+   // Pass on opposite sides of the microphone at (45.21,119.92).
+   route.push([44.55,lane]);
+   if(z>121)route.push([44.62,120.43]);
+   else if(z>119)route.push([x,119.21]);
+   route.push([x,z]);
+  }else route.push([x+.59,lane],[x+.59,z]);
+  visitor('culture',start,end,stage?'teacher':'guest',x,stage?1.53:1,z,stage?-Q:Q,stage?'read':'sit','',route);
+  const p=duties.at(-1);
+  p.stage=stage;p.travel=p.walk.len/hallPace+.55;
+  hallGuests.add(p.id);
  }
- // The four singers on the stage. Their evening show drives the stage music.
- for(let i=0;i<4;i++){add('culture',16.6,20.53,'teacher',45.67,1.53,116.5+i*1.77,-Q,'read');duties.at(-1).stage=true}
+ const hallSeats=Array.from({length:34},(_,i)=>{
+  const row=i%8,k=(i*3+Math.floor(i/8))%7,side=i%2?1:-1;
+  return [40.54-row*1.287,119+side*(1.61+k*.836)];
+ });
+ for(const n of [34,11]){
+  const seats=hallSeats.slice(0,n).sort((a,b)=>abs(b[1]-119)-abs(a[1]-119));
+  seats.forEach(([x,z],i)=>{
+   const j=n-1-i;
+   hallBooking(n===34?17.14+i*.031:12.15+i*.06,n===34?20.8+j*.02:14.4+j*.025,x,z);
+  });
+ }
+ // Outer singers go up first, inner singers come down first.
+ [0,3,1,2].forEach((mark,i)=>hallBooking(16.3+i*.028,20.68+(3-i)*.028,mark===2?45.86:45.67,116.5+mark*1.77,true));
  for(const [x,z,a,n] of [[20,-1.23,.38,9],[38,-6.84,0,9],[34,3,.04,8],[48,4.1,-.72,7]]){
   for(let j=0;j<n;j+=4){
    const X=(j-(n-1)*.5)*1.51;
@@ -8408,11 +8444,11 @@ const life=(()=>{
    const id=resident(A);if(events.has(id)||R()<.32)continue;
    const [j]=pick(R,candidates),pts=join(paths[j],paths[i],dest);
    if(!pts)continue;
-   const w=path(pts.reverse(),doorBlocks[j]),pace=1.08+R()*.52;
+   const w=path(pts.reverse(),doorBlocks[i],doorBlocks[j]),pace=1.08+R()*.52;
    const start=Math.min(1080-2*w.len/pace,R()<.54?323+R()*102:420+R()*362);
    const dog=R()<.19,finish=trip(id,w,start,pace,'coat',dog?'dog':'');
    const back=Math.max(finish+19,Math.min(1105-w.len/pace,805+R()*185));
-   trip(id,path(pts.reverse(),doorBlocks[i]),back,pace,'coat',dog?'dog':R()<.4?'bag':'');track(id,start,back);
+   trip(id,path(pts.reverse(),doorBlocks[j],doorBlocks[i]),back,pace,'coat',dog?'dog':R()<.4?'bag':'');track(id,start,back);
   }
  }
  
@@ -8496,6 +8532,25 @@ const life=(()=>{
   u-=wait*.71;go(exit,'bag');
  }
 
+ function hallVisit(p,t){
+  const u=t-p.start,v=p.end-t,inbound=u<v,remaining=Math.min(u,v);
+  const w=inbound?p.walk:p.back,turnTime=remaining-w.len/hallPace;
+  if(remaining<p.travel){
+   const s=Math.min(w.len,remaining*hallPace),dist=inbound?s:w.len-s;
+   const [x,z,heading]=sample(w,dist);
+   const turn=smooth(0,.55,turnTime),delta=p.a-heading;
+   const a=heading+Math.atan2(sin(delta),cos(delta))*turn;
+   // Walk up the six treads before fanning out to the stage marks.
+   const y=p.stage?.45+1.08*sat((x-41.725)/2.1):.45;
+   const stride=smooth(0,.45,w.len-s);
+   // Step back as the turn finishes, then plant the feet to sit.
+   const X=p.stage?x:x-.15*turn;
+   person(p.id,X,y,z,a,p.job,'walk',dist,1,'',{stride,score:p.stage});
+  }else if(!p.stage&&remaining<p.travel+.86){
+   const seat=smooth(0,.86,remaining-p.travel);
+   person(p.id,p.x+.44*(1-seat),mix(.45,p.y,seat),p.z,p.a,p.job,'sit',0,1,'',{seat});
+  }else person(p.id,p.x,p.y,p.z,p.a,p.job,p.pose);
+ }
  function civicLife(){
   if(inside)return;
   const x=eye.x,z=eye.z,clock=now();
@@ -8508,6 +8563,7 @@ const life=(()=>{
    if(abs(eye.y-p.y)>3.93)continue;
    if(p.classX){lesson(p,clock);continue}
    if(p.shopping){shopVisit(p,t);continue}
+   if(p.where==='culture'){hallVisit(p,t);continue}
    let {id,x,y,z,a,job,pose,prop}=p;
    if(p.walk){
     const u=t-p.start,v=p.end-t,w=u<v?p.walk:p.back;
@@ -8908,8 +8964,8 @@ const life=(()=>{
  const social=[],drivers=new Set(fleet.map(v=>v.id));
  function localTime(id,t){
   // One continuous clock per household. A few minutes of variation each day,
-  // tapering to zero around midnight. Fleet timetables follow the town clock.
-  if(drivers.has(id%10000))return t;
+  // tapering to zero around midnight. Drivers and timed hall bookings follow the town clock.
+  if(drivers.has(id%10000)||hallGuests.has(id%10000))return t;
   const h=((id%10000)*31+civilDay*83)%193;
   return t+(h-96)*.091*Math.min(1,t/80,(1200-t)/80);
  }
@@ -8959,7 +9015,7 @@ const life=(()=>{
  function neighbours(t){
   for(const {a,i,j,visits} of social){
    // Bench outings always return through the same door. Avoid a mid-visit disappearance.
-   if(blockedArrival(doorBlocks[i])||(i*3+j+civilDay)%5===4)continue;
+   if(blockedWalk(doorBlocks[i])||(i*3+j+civilDay)%5===4)continue;
    const pair=visits.length>1;
    for(let k=0;k<visits.length;k++){
     const {id,s,e,px,pz,walk,back}=visits[k],u=localTime(id,t);
@@ -9002,9 +9058,9 @@ const life=(()=>{
    }else{
     const options=paths.map((h,k)=>[h,k]).filter(([h,k])=>k!==i&&doors[k].id.split(':')[0]===doors[i].id.split(':')[0]);
     if(!options.length)continue;
-    const [p]=pick(R,options),pts=[...paths[i],...p.slice().reverse()];
-    const start=382+R()*207,finish=trip(partner,path(pts,doorBlocks[i]),start,1.17);
-    const end=trip(partner,path(pts.reverse(),doorBlocks[i]),finish+146+R()*107,1.23,'coat','bag');
+    const [p,k]=pick(R,options),pts=[...paths[i],...p.slice().reverse()];
+    const start=382+R()*207,finish=trip(partner,path(pts,doorBlocks[i],doorBlocks[k]),start,1.17);
+    const end=trip(partner,path(pts.reverse(),doorBlocks[k],doorBlocks[i]),finish+146+R()*107,1.23,'coat','bag');
     track(partner,start,end);
    }
   }
@@ -9021,13 +9077,13 @@ const life=(()=>{
    if(m.visible){uploadInstances(m.instanceMatrix,m.count);uploadInstances(m.instanceColor,m.count);uploadInstances(m.geometry.attributes.info,m.count)}
   }
  }
- // True while a stage singer's duty is inside its scheduled window (town clock).
+ // Start and stop the music at the stage marks, excluding the aisle walks.
  stageShowing=()=>{
   const clock=now();
   for(const p of duties){
    if(!p.stage)continue;
    const t=localTime(p.id,clock);
-   if(t>=p.start&&t<p.end)return true;
+   if(t>=p.start+p.travel&&t<p.end-p.travel)return true;
   }
   return false;
  };
