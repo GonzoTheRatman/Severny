@@ -874,12 +874,14 @@ function apartment(b,e,f,k){return registry.get(b.id+'/'+(((e-1)*b.floors+f-1)*2
 // Four growth levels. A small family of seeded trees shares geometry. Height,
 // azimuth, crown spread and bark colour are sampled separately at each address.
 const trees=[],treeBatches=[];
+// Reserve the transformer sheds before the first block plants its trees.
+const transformerSites=[];
 function tree(r,x,z,h=9+r()*9,pop=r()<.32){
  const w=.018*h;
  r();r();r();
- if(roadAt(ox+x*cs+z*sn,oz+z*cs-x*sn,walkWidth+.55))return; // Same three world draws previously used for crossed crown planes.
- solid(x,z,w,w);ao(x,z,3.8,3.8);
  const X=ox+x*cs+z*sn,Z=oz+z*cs-x*sn,R=rng('winter tree',X,Z);
+ if(roadAt(X,Z,walkWidth+.55)||transformerSites.some(p=>contains(p,X,Z,.18+w/2)))return;
+ solid(x,z,w,w);ao(x,z,3.8,3.8);
  const color=new T.Color().setRGB(.82+R()*.17,.79+R()*.2,.75+R()*.21);
  if(pop)color.multiplyScalar(.47);
  const pose=new T.Matrix4().makeRotationY(R()*TAU);
@@ -1518,6 +1520,12 @@ function railway(){
 function townscape(){
  build=town;
  routePlan();layRoads();
+ for(const b of blocks){
+  if(b.id%3!==1)continue;
+  const c=Math.cos(b.a),s=Math.sin(b.a),x=b.x+8*c-13*s,z=b.z-8*s-13*c;
+  const w=Math.abs(c)*3.5+Math.abs(s)*2.5,d=Math.abs(c)*2.5+Math.abs(s)*3.5;
+  transformerSites.push(rectangle(x-w,z-d,x+w,z+d));
+ }
  for(const b of blocks)building(b);
  courtyard();
  const r=rng('industry');
@@ -2752,7 +2760,7 @@ function apartmentScene(A){
   }
   floor(x,.019,-1.49,2.75,2.51,whiteC,rug);
   bedroomDetails(x,layout,double);
-  if(plan===4){fixture(x,3);sign(x,2,1.09,.34,.19,j+1)}
+  if(plan===4){fixture(x,3);sign(x-.36,2,1.09,.34,.19,String(j+1))}
  }
  // Communal flats share a dining nook, linen storage and one reading corner.
  // The strip between z=1.1 and z=2.7 stays open along every bedroom.
@@ -3757,8 +3765,7 @@ function resumeWalk(){
  }finally{restoring=false}
 }
 function toggleTool(next){
- resetKeys();target=null;$('hint').textContent='';
- if(driving)speed=0;
+ target=null;$('hint').textContent='';
  tool=tool===next?'':next;
  $('paper').hidden=tool!=='map';
  if(tool==='map'){drawMap();pulse('noise',0,0,3900,.11,.29)}
@@ -3898,8 +3905,8 @@ document.addEventListener('keydown',e=>{
  }
  if(e.repeat)return;
  if(e.code==='KeyM'||e.code==='KeyC'){toggleTool(e.code==='KeyM'?'map':'watch');return}
- if(tool)return;
  keys[e.code]=true;
+ if(tool)return;
  if(e.code==='KeyE')interact();
  if(e.code==='KeyF'){flash=!flash;click();saveWalk()}
 });
