@@ -8140,14 +8140,17 @@ const life=(()=>{
   return homes.filter(a=>a.blockId===b&&a.entrance===e);
  });
  function address(i,j){const h=homeList[i];return resident(h[j%h.length])}
- function path(points){
+ const doorBlocks=doors.map(d=>Number(d.id.split(':')[0]));
+ // Match the destination, not the walker's home. All entrances share one block.
+ function blockedArrival(blockId){return flat?.floor===1&&flat.blockId===blockId}
+ function path(points,arrivalBlock=null){
   const steps=[];let len=0;
   for(let i=1;i<points.length;i++){
    const [x,z]=points[i-1],[X,Z]=points[i],l=Math.hypot(X-x,Z-z);
    if(l<.01)continue;
    steps.push({x,z,dx:(X-x)/l,dz:(Z-z)/l,a:Math.atan2(X-x,Z-z),l,start:len});len+=l;
   }
-  return {steps,len};
+  return {steps,len,arrivalBlock};
  }
  function sample(w,s){
   const list=w.steps;let i=0;
@@ -8180,14 +8183,14 @@ const life=(()=>{
   const d=doors[i],p=paths[i],R=rng('neighbours',d.id);
   const j=doors.findIndex((o,k)=>k!==i&&o.id.split(':')[0]===d.id.split(':')[0]);
   if(j<0)continue;
-  const w=path([...p,...paths[j].slice().reverse()]);
+  const w=path([...p,...paths[j].slice().reverse()],doorBlocks[j]);
   for(let n=0;n<5;n++){
    const id=address(i,n+1),dogWalk=n===1||n===4;
    const start=[6.7,8.35,12.25,15.65,18.3][n]*50+(R()-.45)*(dogWalk?143:99);
    const pace=1.04+R()*.38,prop=dogWalk?'dog':n===2?'bag':'';
    const end=trip(id,w,start,pace,'coat',prop);
    const ret=dogWalk?end+3:end+31+R()*45;
-   const finish=trip(id,path([...paths[j],...p.slice().reverse()]),ret,pace,'coat',prop);
+   const finish=trip(id,path([...paths[j],...p.slice().reverse()],doorBlocks[i]),ret,pace,'coat',prop);
    track(id,start,finish);
   }
  }
@@ -8198,7 +8201,8 @@ const life=(()=>{
   const t=now();crossings.length=0;walkers.length=0;
   for(const a of routes){
    if(t<a.start-9||t>=a.finish+9)continue;
-   if(a.parking?.moving)continue;
+   // Skip the entire incoming walk, including one already underway on entry.
+   if(a.parking?.moving||blockedArrival(a.route.arrivalBlock))continue;
    const dt=localTime(a.id,t)-a.start;
    if(dt<0||dt>=a.finish-a.start)continue;
    const u=a.pause?Math.min(a.pause,Math.max(0,dt-a.stop)):0;
@@ -8304,7 +8308,7 @@ const life=(()=>{
   lists[key]=paths.map((h,i)=>{
    const pts=join(h,p,map);if(!pts)return null;
    const out=path(pts);
-   return {i,out,back:path(pts.reverse()),len:out.len};
+   return {i,out,back:path(pts.reverse(),doorBlocks[i]),len:out.len};
   }).filter(Boolean).sort((a,b)=>a.len-b.len);
  }
  const duties=[],children=new Set(),appointments=rng('shift book');
@@ -8404,11 +8408,11 @@ const life=(()=>{
    const id=resident(A);if(events.has(id)||R()<.32)continue;
    const [j]=pick(R,candidates),pts=join(paths[j],paths[i],dest);
    if(!pts)continue;
-   const w=path(pts.reverse()),pace=1.08+R()*.52;
+   const w=path(pts.reverse(),doorBlocks[j]),pace=1.08+R()*.52;
    const start=Math.min(1080-2*w.len/pace,R()<.54?323+R()*102:420+R()*362);
    const dog=R()<.19,finish=trip(id,w,start,pace,'coat',dog?'dog':'');
    const back=Math.max(finish+19,Math.min(1105-w.len/pace,805+R()*185));
-   trip(id,path(pts.reverse()),back,pace,'coat',dog?'dog':R()<.4?'bag':'');track(id,start,back);
+   trip(id,path(pts.reverse(),doorBlocks[i]),back,pace,'coat',dog?'dog':R()<.4?'bag':'');track(id,start,back);
   }
  }
  
@@ -8954,7 +8958,8 @@ const life=(()=>{
  }
  function neighbours(t){
   for(const {a,i,j,visits} of social){
-   if((i*3+j+civilDay)%5===4)continue;
+   // Bench outings always return through the same door. Avoid a mid-visit disappearance.
+   if(blockedArrival(doorBlocks[i])||(i*3+j+civilDay)%5===4)continue;
    const pair=visits.length>1;
    for(let k=0;k<visits.length;k++){
     const {id,s,e,px,pz,walk,back}=visits[k],u=localTime(id,t);
@@ -8998,8 +9003,8 @@ const life=(()=>{
     const options=paths.map((h,k)=>[h,k]).filter(([h,k])=>k!==i&&doors[k].id.split(':')[0]===doors[i].id.split(':')[0]);
     if(!options.length)continue;
     const [p]=pick(R,options),pts=[...paths[i],...p.slice().reverse()];
-    const start=382+R()*207,finish=trip(partner,path(pts),start,1.17);
-    const end=trip(partner,path(pts.reverse()),finish+146+R()*107,1.23,'coat','bag');
+    const start=382+R()*207,finish=trip(partner,path(pts,doorBlocks[i]),start,1.17);
+    const end=trip(partner,path(pts.reverse(),doorBlocks[i]),finish+146+R()*107,1.23,'coat','bag');
     track(partner,start,end);
    }
   }
