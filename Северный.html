@@ -8420,7 +8420,6 @@ const life=(()=>{
    if(!j){add('works',0,6.93,'worker',...pos);add('works',19.15,24,'worker',...pos)}
   }
  }
- for(let i=0;i<4;i++)add('works',7.1,18.3,'worker',-75-i*4,.253,-256,PI,'work');
  // Pupils use individual seats; younger classes finish first.
  for(let level=0;level<3;level++)for(let row=-1;row<=1;row++){
   if(!level&&!row)continue;
@@ -8573,8 +8572,9 @@ const life=(()=>{
     }
    }
    if(p.patrol){
-    const [[l,Z],[r]]=p.patrol,L=r-l,u=((t+id)*1.13)%(2*L+19),back=u>L+9.5,s=back?u-L-9.5:u;
-    person(id,back?r-Math.min(L,s):l+Math.min(L,s),y,Z,s<L?(back?-Q:Q):PI,job,s<L?'walk':'read',s);
+    // Continuous walk back and forth: no pauses and no reading pose.
+    const [[l,Z],[r]]=p.patrol,L=r-l,u=((t+id)*1.13)%(2*L),back=u>=L;
+    person(id,back?r-(u-L):l+u,y,Z,back?-Q:Q,job,'walk',u);
     continue;
    }
    if(job==='sport'){
@@ -8836,8 +8836,10 @@ const life=(()=>{
   vehicle(id,run);track(id,from,end);
   routes.at(-1).parking=routes.at(-2).parking=fleet.at(-1);
   const [x,z,a]=[[-59,-278,PI],[-27,-278,PI],[-16,-269,Q],[-98,-255.3,PI],[-108.82,-266,Q],[-86.5,-265,-Q],[-122,-266,PI],[-36,-278,PI],[-16,-258,Q],[-105,-255,PI]][i];
-  const patrol=i===0||i===7?[[-62+i*3,-277.3],[-44+i*3,-277.3]]:i===9?[[-110,-253.58],[-89,-253.58]]:null;
-  duties.push({id,start:at+visit.len/pace+1,end:to-returning.len/pace-1,where:'works',job:'worker',x,y:.253,z,a,pose:i%3===0?'read':'work',patrol});
+  // Only two of the arriving workers stay on the plant floor, walking a patrol route.
+  // The rest still arrive by bus but do not stand or work on the floor.
+  const patrol=i===0||i===7?[[-62+i*3,-277.3],[-44+i*3,-277.3]]:null;
+  if(patrol)duties.push({id,start:at+visit.len/pace+1,end:to-returning.len/pace-1,where:'works',job:'worker',x,y:.253,z,a,pose:'walk',patrol});
  }
  // Stagger the arterial journeys through the working day. Each circuit has
  // its own kerb space. No new entries in the saved player vehicle registry.
@@ -8876,8 +8878,9 @@ const life=(()=>{
   box(glass,0,(h+.9)/2,-.18,1.61,h-.9,2.76);
   box(col,0,h,-.18,1.65,.09,2.87);
   const glassH=h-.9,glassY=.9+glassH*.5;
-  part(14,cream,0,glassY,-.18+1.495,1.6,glassH,1,0,0,0,2);
-  part(14,cream,0,glassY,-.18-1.495,1.6,glassH,1,0,PI,0,2);
+  // Windscreens use the body material so they fade with fog like the rest of the car.
+  box(0x354854,0,glassY,-.18+1.495,1.6,glassH,.06);
+  box(0x354854,0,glassY,-.18-1.495,1.6,glassH,.06);
   for(const s of [-1,1]){
    box(rubber,s*.865,.67,0,.026,.046,3.85);
    box(0xb4b3ad,0,.41,s*front,1.8,.11,.14);
