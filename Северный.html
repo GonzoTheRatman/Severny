@@ -1525,7 +1525,7 @@ function approach(){
 // Run continuous paving from the edge of each entrance apron to the
 // existing street pavement. Reserve the paths before placing lamps and trees.
 const publicWalks=[
- rectangle(schoolX-2.06,306.02,schoolX+2.06,325.35), // School No. 7
+ rectangle(schoolX-2.06,306.02,schoolX+2.06,325.35), // School
  rectangle(-19.465,73.64,-9.65,76.36), // grocery
  rectangle(9.65,116.8,20,121.2),       // House of Culture
  rectangle(115.8,-249.625,126.2,-241.65), // three post office doors
@@ -3019,7 +3019,7 @@ function oldCemetery(){
   }
  }
 }
-// School No. 7, south of block 43. The south-facing entrance opens to a shared hall.
+// The school, south of block 43. The south-facing entrance opens to a shared hall.
 let schoolPlot,sportsPlot,schoolY=0;
 function inSchool(x,z){return x>12&&x<59&&z<303&&(z>=285||x<48&&z>258)}
 function schoolHeight(x,z,prev){
@@ -3100,7 +3100,7 @@ function school(){
  box(0,4.39,9.25,8.22,1.7,.45,teal);
  const title=material(paint(1152,216,(g,w,h)=>{
   rect(g,'#245653',0,0,w,h);g.font='bold 147px Arial';g.textAlign='center';g.fillStyle='#ffe7af';
-  g.fillText('Ш К О Л А  № 7',576,162,1090);grain(g,r,32);
+  g.fillText('Ш К О Л А',576,162,1090);grain(g,r,32);
  },false),'FASCIA');
  face(0,4.39,9.51,8,1.52,whiteC,title);
  for(const s of [-1,1]){
@@ -5989,7 +5989,7 @@ function drawMap(){
  for(const [title,x,z] of [['СЕВЕРНАЯ АЭС',-90,-311],['ЖЕЛЕЗНАЯ ДОРОГА',153,-312],['БЕРЁЗОВЫЙ ПЕРЕУЛОК',-301,-104],['ГАГАРИНА',-105,-21],['ВЫСОКИЙ БЕРЕГ',88,-105],['РЕЧНОЙ ПОСЁЛОК',283,-11],['ШКОЛЬНЫЙ ПЕРЕУЛОК',-292,96],['ПРОСПЕКТ',-97,91],['КОТЕЛЬНЫЙ ПОСЁЛОК',-260,316],['СОСНОВЫЙ КРАЙ',184,217]]){
   label(title,x,z,11,'#745539');
  }
- for(const [title,x,z,al] of [['Школа № 7',35.5,311,'center'],['Столовая',-213,-268,'center'],['Почта',96,-263,'right'],['Аптека',50,-91,'left'],['Магазин',-19,75,'left'],['Дом культуры',52,119,'left'],['Мемориал',-17,151,'left']]){
+ for(const [title,x,z,al] of [['Школа',35.5,311,'center'],['Столовая',-213,-268,'center'],['Почта',96,-263,'right'],['Аптека',50,-91,'left'],['Магазин',-19,75,'left'],['Дом культуры',52,119,'left'],['Мемориал',-17,151,'left']]){
   label(title,x,z,11,ink,al,'Georgia','italic');
  }
  for(const b of blocks){
@@ -7091,7 +7091,13 @@ function soundInit(){
  windSound=continuous(0,'noise',390);hum=continuous(100,'triangle',240);
  hiss=continuous(0,'noise',2300);tvSound=continuous(143,'sawtooth',420);updateSoundSpace();
 }
-function updateSoundSpace(){if(ac)echo.gain.value=inside?(flat?.13:.31):.038}
+// Public buildings share the town scene, so `inside` stays null in them. This is
+// the "you are indoors" test for sound. Scene and collision code still use `inside`.
+function indoorNow(){
+ const x=player.x,z=player.z;
+ return !!inside||inSchool(x,z)||inCanteen(x,z)||inPost(x,z)||inPharmacy(x,z)||inShop(x,z)||inHall(x,z);
+}
+function updateSoundSpace(){if(ac)echo.gain.value=indoorNow()?(flat?.13:.31):.038}
 function pulse(kind,f,to,cut,volume,duration,wait=0){
  if(!ac)return;
  const t=ac.currentTime+wait,v=voice(f,.0001,kind,cut);
@@ -7113,21 +7119,22 @@ function audio(){
  let near=40;
  for(let i=0;i<town.hums.length;i++)near=Math.min(near,town.hums[i].distanceTo(player));
  const t=ac.currentTime;
+ const indoorHere=indoorNow();updateSoundSpace();
  const plantRoom=!inside&&inStation(player.x,player.z);
  const motor=plantRoom?.36+.64*sat(1-Math.hypot(player.x+98,player.z+266)/44):0;
- windSound.gain.setTargetAtTime((plantRoom?.016:inside?.034:driving?.087:.26)*(.51+wx.wind+.23*Math.sin(time*.58)),t,.15);
+ windSound.gain.setTargetAtTime((plantRoom?.016:indoorHere?.034:driving?.087:.26)*(.51+wx.wind+.23*Math.sin(time*.58)),t,.15);
  windSound.filter.setTargetAtTime(190+wx.wind*710+Math.sin(time*.3)*70,t,.15);
- hum.gain.setTargetAtTime(plantRoom?.126*motor*(1+.07*Math.sin(time*2.7)):inside?0:.083*sat(1-near/18),t,.13);
+ hum.gain.setTargetAtTime(plantRoom?.126*motor*(1+.07*Math.sin(time*2.7)):indoorHere?0:.083*sat(1-near/18),t,.13);
  hiss.gain.setTargetAtTime(plantRoom?.056*motor:flat?.025:0,t,.13);
  tvSound.gain.setTargetAtTime(inside&&!flat?.026*sat((Math.abs(player.x)-.84)*.5)*(.6+.4*Math.sin(time*8)):0,t,.12);
  tvSound.n.frequency.setTargetAtTime(138+Math.sin(time*14)*18,t,.04);
  if(time>nextDog){
   nextDog=time+25+soundR()*41;
-  if(!inside&&!plantRoom)for(let i=0;i<3;i++)pulse('triangle',362,119,630,.035,.29,i*.43);
+  if(!indoorHere&&!plantRoom)for(let i=0;i<3;i++)pulse('triangle',362,119,630,.035,.29,i*.43);
  }
  if(time>nextTrain){
   nextTrain=time+70+soundR()*55;
-  if(!inside)for(let f of [172,214,258])pulse('sine',f,f*.934,450,.024,5);
+  if(!indoorHere)for(let f of [172,214,258])pulse('sine',f,f*.934,450,.024,5);
  }
 }
 // 13 · Linear HDR pipeline. Alpha of the opaque scene marks light emitters.
@@ -8020,7 +8027,7 @@ const life=(()=>{
   for(const a of walkers){
    const {X,Z,heading,s}=a;
    const y=groundLevel(X,Z);if(y<.09)crossings.push([X,Z]);
-   if(ac&&active&&!inside&&!driving&&abs(X-player.x)<7&&abs(Z-player.z)<7){
+   if(ac&&active&&!indoorNow()&&!driving&&abs(X-player.x)<7&&abs(Z-player.z)<7){
     const step=Math.floor(s/(a.job==='child'?.537:.666));
     if(a.foot!==step){
      const level=.048*sat(1-Math.hypot(X-player.x,Z-player.z)/7);
