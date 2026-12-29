@@ -27,6 +27,13 @@ button:hover{background:#fff2}
 #paper:not([hidden]) #sheet{animation:unfold .25s ease-out}
 @keyframes unfold{from{transform:translateY(35%) rotate(-7deg);opacity:.2}}
 #paper[hidden],#hint:empty{display:none}
+#tvset{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#0b1014ee;border:1px solid #fff3;border-radius:6px;padding:18px 22px;display:grid;gap:18px;box-shadow:0 10px 40px #000a}
+#tvset[hidden]{display:none}
+#tvset .tvrow{display:flex;align-items:center;gap:18px}
+#tvset svg{width:44px;height:44px;flex:none}
+#tvset .tvsw{width:38px;height:38px;border-radius:50%;box-sizing:border-box;border:2px solid #0000;opacity:.55}
+#tvset .tvsw.on{opacity:1;box-shadow:0 0 14px 3px currentColor}
+#tvset .tvsw.cur{border-color:#fff;opacity:1}
 #hint{white-space:pre;text-align:center;line-height:1.6}
 #hint.lift,#hint.motor{top:auto;bottom:4%;font-size:14px;background:#0b0d0fc7}
 #saveWarning{position:fixed;right:2vw;top:3vh;max-width:22em;text-align:right;color:#ffdca5;text-shadow:0 1px 3px #000}
@@ -34,6 +41,7 @@ button:hover{background:#fff2}
 </style>
 <canvas id="view"></canvas><div id="lens"></div>
 <div id="paper" hidden><canvas id="sheet" width="2160" height="1800" aria-label="Бумажная карта Северного"></canvas></div>
+<div id="tvset" hidden></div>
 <div id="hint"></div>
 <div id="cover">
  <div id="row"><div><div id="region">Западная Сибирь &nbsp; / &nbsp; Декабрь</div><h1>Северный</h1></div>
@@ -1108,6 +1116,8 @@ for(const b of blocks){
  }
 }
 function apartment(b,e,f,k){return registry.get(b.id+'/'+(((e-1)*b.floors+f-1)*2+k+1))}
+// The player's own flat: block 2, apartment 19 (entrance 2, ground floor). No resident is ever given it.
+const OWN_FLAT='2/19',OWN_DOOR='2:2';
 
 // 06 · Street furniture and terrain
 // Four growth levels. A small family of seeded trees shares geometry. Height,
@@ -4987,6 +4997,7 @@ function tv(x,z,w=1,a=0){
   }
   const h=w*(old?.695:.578),y=.61+h*.5;
   if(build!==town)build.screen={x:ox,z:oz,a:angle,w,h,y,old};
+  if(build!==town)door(0,0,.2,0,'tv','tv');
   if(old){
    soft(0,y,-.021,w,h,.473,0x373439,enamel);
    soft(-w*.058,y,.225,w*.791,h*.832,.105,0x27343d,enamel,0,0,seat);
@@ -5005,6 +5016,8 @@ function tv(x,z,w=1,a=0){
 function bed(x,z,w=1.48){
  local(x,z,0,()=>{
   (build.beds??=[]).push({x:ox,z:oz,a:angle,w});
+  if(build!==town)door(0,0,0,0,'bed','bed');
+  if(build!==town)door(0,0,0,0,'bed','bed');
   const bedding=pick(home.r,[home.sofa,home.pale,0x758790,0xa69174]);
   for(let s of [-1,1])for(let t of [-1,1])put(legForm,millwork,timber,s*(w/2-.09),0,t*.926,.083,.32,.083);
   soft(0,.276,0,w,.193,2.09,timber);
@@ -5728,6 +5741,8 @@ const climates=[
  ['light snow',.009,.61,.225,.21],['blizzard',.032,1,1,1],['freezing fog',.045,.92,.035,.075]
 ];
 const forecast=rng('forecast'),wx={from:2,to:2,age:0,duration:162,snow:.23,wind:.21};
+// Set from the apartment TV. null follows the forecast; otherwise 0 = none, 1 = light, 2 = heavy.
+const wxManual={snow:null,fog:null};
 function weather(dt){
  wx.age+=dt;
  if(wx.age>wx.duration){
@@ -5737,6 +5752,10 @@ function weather(dt){
  const a=climates[wx.from],b=climates[wx.to],t=smooth(0,39,wx.age);
  U.density.value=mix(a[1],b[1],t);U.cloud.value=mix(a[2],b[2],t);
  wx.snow=mix(a[3],b[3],t);wx.wind=U.wind.value=mix(a[4],b[4],t);
+ // TV overrides use the same thresholds as the watch lights (snow < .5 light; fog < .008 none, < .023 light).
+ if(wxManual.snow!==null)wx.snow=[0,.32,.85][wxManual.snow];
+ if(wxManual.fog!==null)U.density.value=[.0048,.016,.04][wxManual.fog];
+ if(wxManual.snow>0||wxManual.fog>0)U.cloud.value=Math.max(U.cloud.value,.75);
 }
 // Integrate an optical air column on an equirectangular LUT. The dome, lake,
 // wet pavement, aerial perspective and ambient probe all use the same sky.
@@ -5906,7 +5925,8 @@ function illumination(w,pos=player){
 
 await loading('Оборудование',.476);
 // Field equipment · paper plan, wristwatch and local progress.
-const visited=new Set(),saveKey='severny.walk.'+WORLD+'.v1';
+// v2: car indices changed when roadside parking was thinned, so older saves are not loaded.
+const visited=new Set(),saveKey='severny.walk.'+WORLD+'.v2';
 let tool='',lift=null,restoring=false,saveAge=0,saveBlocked=false;
 const liftWorks=b=>b.floors===9||b.floors===12&&b.id!==16;
 const floorHere=()=>flat?flat.floor:lift?lift.at:currentBlock?1+Math.round(player.y/currentBlock.level):0;
@@ -5998,6 +6018,24 @@ function drawMap(){
   border(b.x-w/2,b.z-d/2,w,d,ink,1.65);
   label(b.id,b.x,b.z+.5,side?12:14,'#152828');
  }
+ // The player's own flat and car, as small house and car icons. Each icon is hidden while
+ // the player is inside that place, since the player is then standing in it.
+ const drawIcon=(x,y,outline)=>{
+  g.save();g.translate(x,y);g.beginPath();outline();g.closePath();
+  g.lineJoin='round';g.lineWidth=3;g.strokeStyle='#fff8df';g.stroke();
+  g.fillStyle=blue;g.fill();g.restore();
+ };
+ const houseIcon=(x,y)=>{
+  drawIcon(x,y,()=>{g.moveTo(-7,1);g.lineTo(0,-7);g.lineTo(7,1);g.lineTo(5,1);g.lineTo(5,7);g.lineTo(-5,7);g.lineTo(-5,1)});
+  g.save();g.translate(x,y);g.fillStyle='#fff8df';g.fillRect(-1.6,3,3.2,4);g.restore();
+ };
+ const carIcon=(x,y)=>{
+  drawIcon(x,y,()=>{g.rect(-4.5,-8,9,16)});
+  g.save();g.translate(x,y);g.fillStyle='#fff8df';g.fillRect(-3,-5.5,6,3);g.fillRect(-3,3,6,2.2);g.restore();
+ };
+ const flatDoor=town.doors.find(d=>d.id===OWN_DOOR);
+ if(flatDoor&&!(inside&&flat?.id===OWN_FLAT))houseIcon(flatDoor.x,flatDoor.z);
+ if(ownCar&&driving!==ownCar)carIcon(ownCar.x,ownCar.z);
  g.save();g.translate(-475,-230);
  label('N',0,-37,17);line(g,ink,1.5,0,-20,0,24,-8,2,0,-24,8,2,0,24);
  line(g,ink,1.25,-16,1,16,1);g.restore();
@@ -6298,6 +6336,7 @@ document.addEventListener('wheel',e=>{
 // Cars share the town batches when parked. Each car owns one spatial group
 // so it can move without rebuilding the other parked vehicles.
 const cars=[],passingCars=[];
+let ownCar=null; // the player's own parked car, set by parkCars()
 let driving=null,speed=0,steer=0,glance=0,engine=null,tireNoise=null,drivingTip=0;
 function parkCars(){
  function park(s,side,t,model){
@@ -6309,6 +6348,8 @@ function parkCars(){
   return placeCar(x,z,heading,model);
  }
  function placeCar(x,z,heading,model){
+  // Every parked car uses the player's car model (model 1). Only the paint varies.
+  model=1;
   const id=cars.length;
   zone(x,z,5,1);origin();
   const r=rng('parking',x,z),index=town.boxes.length;
@@ -6317,12 +6358,15 @@ function parkCars(){
    bounds:town.boxes[index],group,moved:false,door:{type:'car',id,x,z,y:0}};
   group.vehicle=v;town.doors.push(v.door);cars.push(v);return true;
  }
+ // Roadside parking is thinned: about 45% of the kerb spaces are kept.
+ const thin=rng('parking thinned');
  const arrival=streets.find(a=>!a.horizontal&&a.axis===-104);
- for(const [side,t,model] of [[-1,-37,0],[1,-48,1],[-1,-64,2],[1,-86,0],[-1,-114,1],[1,-133,2],[-1,-155,0],[1,-180,0]])park(arrival,side,t,model);
+ for(const [side,t,model] of [[-1,-37,0],[1,-48,1],[-1,-64,2],[1,-86,0],[-1,-114,1],[1,-133,2],[-1,-155,0],[1,-180,0]])if(thin()<.45)park(arrival,side,t,model);
  for(const s of streets){
   if(s===arrival||s.width>=12)continue;
   const r=rng('parking bays',s.axis,s.start,s.end);
   for(let t=s.start+14+r()*18;t<s.end-8;t+=63+r()*36){
+   if(thin()>=.45)continue;
    const side=r()>.5?1:-1,model=Math.floor(r()*3);
    for(const shift of [0,8,-8,14])if(park(s,side,t+shift,model))break;
   }
@@ -6330,6 +6374,24 @@ function parkCars(){
  // Append new bays so saved street vehicles keep their indices.
  for(const [x,z,model] of [[-130.5,-240.7,0],[-124.5,-240.7,2],[-100.5,-240.7,1],[-88.5,-240.7,0],[-118.5,-225.3,1],[-94.5,-225.3,0]])
   placeCar(x,z,z< -233?0:PI,model);
+ // The player's own car: the nearest free kerb on a narrow street to their building.
+ // Appended last, so every other car keeps its saved index.
+ const home=town.doors.find(d=>d.id===OWN_DOOR);
+ if(home){
+  const reach=s=>{
+   const u=Math.min(s.end,Math.max(s.start,s.horizontal?home.x:home.z));
+   return s.horizontal?Math.hypot(home.x-u,home.z-s.axis):Math.hypot(home.x-s.axis,home.z-u);
+  };
+  let placed=false;
+  for(const s of streets.filter(a=>a.width<12).sort((a,b)=>reach(a)-reach(b))){
+   const along=s.horizontal?home.x:home.z;
+   for(let k=0;k<60&&!placed;k++)
+    for(const t of k?[along+k*1.5,along-k*1.5]:[along])
+     for(const side of [1,-1])if(!placed)placed=park(s,side,t,1);
+   if(placed)break;
+  }
+  if(placed)ownCar=cars.at(-1);
+ }
 }
 const carMatrix=new T.Matrix4(),oldInverse=new T.Matrix4(),piecePose=new T.Matrix4();
 function relocate(v,x,z,a){
@@ -6702,7 +6764,7 @@ function saveWalk(){
    parked:cars.filter(v=>v.moved&&v!==driving).map(v=>[v.id,v.x,v.z,v.a]),
    driving:driving?.id??null,
    visited:[...visited],door:inside?exteriorDoor.id:null,flat:flat?.id??null,
-   schoolBuilt:true,schoolWing:true,schoolX,position:player.toArray(),yaw,pitch,hour,time,flash,wx,civilDay,forecast:forecast.state(),lift,tool,
+   schoolBuilt:true,schoolWing:true,schoolX,position:player.toArray(),yaw,pitch,hour,time,flash,wx,wxManual,civilDay,forecast:forecast.state(),lift,tool,
    drift:U.cloudDrift.value.toArray(),flakes:fall.value.toArray(),snow:U.accumulation.value
   }));
   saveAge=0;
@@ -6751,8 +6813,8 @@ function resumeWalk(){
   if(!d&&Math.abs(player.x+22.16)<.4&&Math.abs(player.z-75)<1.45)
    player.x=player.x< -22.16?-22.68:-21.64;
   yaw=data.yaw;pitch=data.pitch;hour=data.hour;time=data.time;civilDay=data.civilDay??0;flash=data.flash;
-  if(!d&&data.driving!=null&&cars[data.driving])startCar(cars[data.driving],true);
-  Object.assign(wx,data.wx);forecast.restore(data.forecast);weather(0);
+  if(!d&&data.driving!=null&&cars[data.driving]===ownCar&&ownCar)startCar(ownCar,true);
+  Object.assign(wx,data.wx);if(data.wxManual)Object.assign(wxManual,data.wxManual);forecast.restore(data.forecast);weather(0);
   U.cloudDrift.value.fromArray(data.drift);fall.value.fromArray(data.flakes);U.accumulation.value=data.snow;
   if(d&&!flat&&data.lift&&liftWorks(currentBlock)){
    lift=data.lift;paintButtons();
@@ -6767,8 +6829,10 @@ function toggleTool(next){
  target=null;$('hint').textContent='';
  tool=tool===next?'':next;
  $('paper').hidden=tool!=='map';
+ $('tvset').hidden=tool!=='tv';
  if(tool==='map'){drawMap();pulse('noise',0,0,3900,.11,.29)}
  else if(tool==='watch')pulse('noise',0,0,720,.055,.192);
+ else if(tool==='tv'){tvCursor.row=0;tvCursor.col=wxManual.snow===null?0:wxManual.snow+1;tvPaint();click()}
  saveWalk();
 }
 
@@ -6825,10 +6889,71 @@ function changeDoor(d){
  interactables.length=0;interactables.push(...(inside||town).doors);
  target=null;resetKeys();updateSoundSpace();saveWalk();
 }
+// Apartment sleep. From 19:00 to 06:00 the bed can be used. Waking is always at 06:00,
+// on the next day if the player went to bed in the evening.
+function goToSleep(){
+ if(fading||tool||lift||driving||!inside||!flat)return;
+ if(!(hour>=19||hour<6)){$('hint').textContent='Ещё не время спать';click();return}
+ fading=true;$('black').style.opacity=1;$('hint').textContent='';click();
+ setTimeout(()=>{
+  if(hour>=12)civilDay++;
+  hour=6;saveWalk();
+  setTimeout(()=>{$('black').style.opacity=0;fading=false},700);
+ },900);
+}
+// TV set. Colour-only controls, with the same colours as the watch lights.
+// Row 0 is snow, row 1 is fog. Column 0 is grey (forecast), then green (none), yellow (light), red (heavy).
+const tvColours=['#8d9396','#54ff92','#ffdc32','#ff4940'];
+const tvCursor={row:0,col:0};
+const tvIcons=[
+ '<svg viewBox="0 0 44 44" fill="none" stroke="#dfe9ee" stroke-width="3" stroke-linecap="round"><path d="M22 5v34M7.5 13.5l29 17M7.5 30.5l29-17M17 8l5 4 5-4M17 36l5-4 5 4"/></svg>',
+ '<svg viewBox="0 0 44 44" fill="none" stroke="#dfe9ee" stroke-width="3" stroke-linecap="round"><path d="M11 24c-5 0-6-7 0-8 1-6 10-7 13-3 5-2 9 2 8 7 4 1 5 4 3 6H11z"/><path d="M7 33h30M12 39h20"/></svg>'
+];
+function tvBuild(){
+ const panel=$('tvset');
+ panel.innerHTML='';
+ for(let row=0;row<2;row++){
+  const line=document.createElement('div');line.className='tvrow';
+  line.innerHTML=tvIcons[row];
+  for(let col=0;col<4;col++){
+   const sw=document.createElement('div');
+   sw.className='tvsw';sw.style.background=tvColours[col];sw.style.color=tvColours[col];
+   sw.dataset.row=row;sw.dataset.col=col;line.append(sw);
+  }
+  panel.append(line);
+ }
+ tvPaint();
+}
+function tvPaint(){
+ const manual=[wxManual.snow,wxManual.fog];
+ for(const sw of $('tvset').querySelectorAll('.tvsw')){
+  const row=+sw.dataset.row,col=+sw.dataset.col;
+  sw.classList.toggle('on',(manual[row]===null?0:manual[row]+1)===col);
+  sw.classList.toggle('cur',tvCursor.row===row&&tvCursor.col===col);
+ }
+}
+function tvKey(e){
+ if(e.code==='Backspace'){e.preventDefault();dismissEquipment();return}
+ if(['Enter','NumpadEnter','KeyE','Space'].includes(e.code)){
+  e.preventDefault();
+  const key=tvCursor.row?'fog':'snow';
+  wxManual[key]=tvCursor.col?tvCursor.col-1:null;
+  click();tvPaint();saveWalk();return;
+ }
+ const step={ArrowUp:[0,-1],KeyW:[0,-1],ArrowDown:[0,1],KeyS:[0,1],ArrowLeft:[-1,0],KeyA:[-1,0],ArrowRight:[1,0],KeyD:[1,0]}[e.code];
+ if(!step)return;
+ e.preventDefault();
+ tvCursor.row=Math.max(0,Math.min(1,tvCursor.row+step[1]));
+ tvCursor.col=Math.max(0,Math.min(3,tvCursor.col+step[0]));
+ click();tvPaint();
+}
+tvBuild();
 function interact(){
  if(driving){exitCar();return}
  if(!target||fading||tool||lift)return;
  if(target.type==='car'){startCar(cars[target.id]);return}
+ if(target.type==='tv'){toggleTool('tv');return}
+ if(target.type==='bed'){goToSleep();return}
  const d=target;fading=true;$('black').style.opacity=1;$('hint').textContent='';click();
  setTimeout(()=>{
   changeDoor(d);
@@ -6848,7 +6973,8 @@ function facing(){
   if(d.type==='culture'&&Math.abs(z)>2.17)continue;
   if(d.type==='grocer'&&Math.abs(z)>1.4)continue;
   if(d.type==='car'){
-   if(distance<=3.08&&distance-.72<best&&x*look.x+z*look.z>distance*.33){
+   // Only the player's own car can be driven.
+   if(d.id===ownCar?.id&&distance<=3.08&&distance-.72<best&&x*look.x+z*look.z>distance*.33){
     near=d;best=distance-.72;
    }
    continue;
@@ -6856,9 +6982,10 @@ function facing(){
   const dist=distance;
   if(dist<best&&(dist<.43||x*look.x+z*look.z>dist*.51)){near=d;best=dist}
  }
- if(near!==target){
+ // The bed prompt depends on the clock, so it is refreshed while the player stands at it.
+ if(near!==target||near?.type==='bed'){
   target=near;
-  $('hint').textContent=near?(usingPad?'[A]':'[E]')+'  '+(near.type==='school'?(player.z>near.z?'Войти в школу':'Выйти на улицу'):near.type==='canteen'?(player.z>near.z?'Войти в столовую':'Выйти на улицу'):near.type==='station'?(player.z>near.z?'Войти на АЭС':'Выйти на улицу'):near.type==='post'?(player.z>near.z?'Войти на почту':'Выйти на улицу'):near.type==='pharmacy'?(player.z>near.z?'Войти в аптеку':'Выйти на улицу'):near.type==='culture'?(player.x<near.x?'Войти в Дом культуры':'Выйти на улицу'):near.type==='grocer'?(player.x>near.x?'Войти в магазин':'Выйти на улицу'):near.type==='car'?'Сесть в машину':near.type==='enter'?'Войти':near.type==='exit'?'Выйти на улицу':near.type==='back'?'Выйти из квартиры':near.type==='lift'?'Воспользоваться лифтом':'Открыть дверь'):'';
+  $('hint').textContent=near?(usingPad?'[A]':'[E]')+'  '+(near.type==='school'?(player.z>near.z?'Войти в школу':'Выйти на улицу'):near.type==='canteen'?(player.z>near.z?'Войти в столовую':'Выйти на улицу'):near.type==='station'?(player.z>near.z?'Войти на АЭС':'Выйти на улицу'):near.type==='post'?(player.z>near.z?'Войти на почту':'Выйти на улицу'):near.type==='pharmacy'?(player.z>near.z?'Войти в аптеку':'Выйти на улицу'):near.type==='culture'?(player.x<near.x?'Войти в Дом культуры':'Выйти на улицу'):near.type==='grocer'?(player.x>near.x?'Войти в магазин':'Выйти на улицу'):near.type==='car'?'Сесть в машину':near.type==='tv'?'Телевизор':near.type==='bed'?(hour>=19||hour<6?'Лечь спать':'Ещё не время спать'):near.type==='enter'?'Войти':near.type==='exit'?'Выйти на улицу':near.type==='back'?'Выйти из квартиры':near.type==='lift'?'Воспользоваться лифтом':'Открыть дверь'):'';
  }
 }
 // For a vertical capsule, reject boxes outside the spine and resolve the closest
@@ -7027,6 +7154,7 @@ function onKeyDown(e){
  if(active&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey)recoverMouse();
  if(!active){if(!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey)startWalk();return}
  if(fading)return;
+ if(tool==='tv'){tvKey(e);return}
  if(lift){
   if(e.code==='Backspace'||e.code.startsWith('Arrow'))e.preventDefault();
   if(!e.repeat||e.code.startsWith('Arrow'))liftKey(e);
@@ -7059,7 +7187,7 @@ function syncPointer(){
  $('cover').classList.toggle('off',active);if(active)$('start').style.display='none';
  if(!active){
   if(driving)speed=0;
-  resetKeys();$('hint').textContent='';target=null;raise=0;$('paper').hidden=true;saveWalk();
+  resetKeys();$('hint').textContent='';target=null;raise=0;$('paper').hidden=true;$('tvset').hidden=true;saveWalk();
  }else if(lift)showLift();
  else if(tool==='map'){drawMap();$('paper').hidden=false}
  if(ac)ac[active?'resume':'suspend']();
@@ -7074,6 +7202,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)saveWalk()}
 
 // 12 · Web Audio. Filtered noise, resonators and a short room reflection.
 let ac,noiseBuffer,bus,echo,windSound,hum,hiss,tvSound,nextDog=11,nextTrain=23;
+let stageShowing=()=>false; // set by the residents module once the town's duties exist
 const soundR=rng('sound');
 function voice(freq,volume,kind,cut){
  const gain=ac.createGain(),filter=ac.createBiquadFilter();filter.frequency.value=cut;
@@ -7090,6 +7219,7 @@ function soundInit(){
  for(let i=0;i<data.length;i++)data[i]=soundR()*2-1;
  windSound=continuous(0,'noise',390);hum=continuous(100,'triangle',240);
  hiss=continuous(0,'noise',2300);tvSound=continuous(143,'sawtooth',420);updateSoundSpace();
+ setInterval(musicTick,40);
 }
 // Public buildings share the town scene, so `inside` stays null in them. This is
 // the "you are indoors" test for sound. Scene and collision code still use `inside`.
@@ -7135,6 +7265,73 @@ function audio(){
  if(time>nextTrain){
   nextTrain=time+70+soundR()*55;
   if(!indoorHere)for(let f of [172,214,258])pulse('sine',f,f*.934,450,.024,5);
+ }
+}
+// 12b · Stage music. While the evening show is on and the player is in the hall, the
+// four singers are heard as a slow, original hymn-like choral pad (sawtooth voices,
+// slight detune and vibrato, through the room's echo). Silent otherwise.
+const BPM=96,BEAT=60/BPM,CYCLE=32; // one cycle of the song = 8 bars of 4 beats
+const SONG=[
+ {chord:[48,52,55],mel:[[64,1],[67,1],[72,1],[67,1]]},
+ {chord:[53,57,60],mel:[[65,1],[69,1],[72,1],[69,1]]},
+ {chord:[55,59,62],mel:[[67,1],[71,1],[74,1],[71,1]]},
+ {chord:[48,52,55],mel:[[76,2],[72,1],[67,1]]},
+ {chord:[45,48,52],mel:[[69,1],[72,1],[76,1],[72,1]]},
+ {chord:[53,57,60],mel:[[77,1],[76,1],[74,1],[72,1]]},
+ {chord:[55,59,62],mel:[[71,1],[74,1],[79,1],[74,1]]},
+ {chord:[48,52,55],mel:[[64,1],[67,1],[72,2]]},
+];
+const MELODY=[],CHORDS=[];
+SONG.forEach((bar,i)=>{
+ let b=i*4;
+ for(const [midi,beats] of bar.mel){MELODY.push([b,midi,beats]);b+=beats}
+ CHORDS.push([i*4,bar.chord]);
+});
+const music={gain:null,vib:null,origin:null,m:0,c:0};
+function musicInit(){
+ music.gain=ac.createGain();music.gain.gain.value=0;music.gain.connect(bus);
+ const lfo=ac.createOscillator(),depth=ac.createGain();
+ lfo.frequency.value=5.3;depth.gain.value=9; // vibrato, in cents
+ lfo.connect(depth);lfo.start();music.vib=depth;
+}
+function singVoice(midi,start,dur,level){
+ const freq=440*2**((midi-69)/12),env=ac.createGain(),lowpass=ac.createBiquadFilter();
+ lowpass.type='lowpass';lowpass.frequency.value=1700;lowpass.Q.value=.8;
+ env.gain.setValueAtTime(.0001,start);
+ env.gain.exponentialRampToValueAtTime(level,start+.22);
+ env.gain.setValueAtTime(level,start+dur);
+ env.gain.exponentialRampToValueAtTime(.0001,start+dur+.5);
+ env.connect(lowpass).connect(music.gain);
+ for(const detune of [-7,0,7]){
+  const o=ac.createOscillator();
+  o.type='sawtooth';o.frequency.value=freq;o.detune.value=detune;
+  music.vib.connect(o.detune);
+  o.connect(env);o.start(start);o.stop(start+dur+.6);
+ }
+}
+// Called every 40 ms. Schedules notes about 0.3 s ahead, so a slow frame cannot starve it.
+function musicTick(){
+ if(!ac)return;
+ if(!music.gain)musicInit();
+ const t=ac.currentTime;
+ const on=!inside&&inHall(player.x,player.z)&&stageShowing();
+ music.gain.gain.setTargetAtTime(on?1:0,t,on?.6:.8);
+ if(!on){music.origin=null;return}
+ if(music.origin===null){music.origin=t+.15;music.m=0;music.c=0} // a new show starts from the top
+ const until=t+.3;
+ for(;;){
+  const cycle=Math.floor(music.m/MELODY.length),[beat,midi,beats]=MELODY[music.m%MELODY.length];
+  const at=music.origin+(cycle*CYCLE+beat)*BEAT;
+  if(at>=until)break;
+  singVoice(midi,at,beats*BEAT*.92,.03);
+  music.m++;
+ }
+ for(;;){
+  const cycle=Math.floor(music.c/CHORDS.length),[beat,notes]=CHORDS[music.c%CHORDS.length];
+  const at=music.origin+(cycle*CYCLE+beat)*BEAT;
+  if(at>=until)break;
+  for(const midi of notes)singVoice(midi,at,4*BEAT*.95,.011);
+  music.c++;
  }
 }
 // 13 · Linear HDR pipeline. Alpha of the opaque scene marks light emitters.
@@ -7936,7 +8133,7 @@ const life=(()=>{
 
  const now=()=>hour*50; // real seconds in one 20-minute town day
  const doors=town.doors.filter(d=>d.type==='enter'),routes=[],crossings=[],events=new Map();
- const homes=[...registry.values()].filter(a=>a.era!=='abandoned'&&a.blockId!==37);
+ const homes=[...registry.values()].filter(a=>a.era!=='abandoned'&&a.blockId!==37&&a.id!==OWN_FLAT);
  const resident=a=>a.blockId*100+a.num;
  const homeList=doors.map(d=>{
   const [b,e]=d.id.split(':').map(Number);
@@ -8173,7 +8370,8 @@ const life=(()=>{
   add('culture',17.14+i*.031,20.42+i*.028,'guest',x,1,z,Q,'sit');
   if(i<11)add('culture',12.15+i*.06,14.4,'guest',x,1,z,Q,'sit');
  }
- for(let i=0;i<4;i++)add('culture',16.6,20.53,'teacher',45.67,1.53,116.5+i*1.77,-Q,'read');
+ // The four singers on the stage. Their evening show drives the stage music.
+ for(let i=0;i<4;i++){add('culture',16.6,20.53,'teacher',45.67,1.53,116.5+i*1.77,-Q,'read');duties.at(-1).stage=true}
  for(const [x,z,a,n] of [[20,-1.23,.38,9],[38,-6.84,0,9],[34,3,.04,8],[48,4.1,-.72,7]]){
   for(let j=0;j<n;j+=4){
    const X=(j-(n-1)*.5)*1.51;
@@ -8385,7 +8583,7 @@ const life=(()=>{
 
  // Use the furniture transforms recorded by this particular apartment build.
  function residence(){
-  if(!flat||flat.era==='abandoned'||['camp','repair'].includes(flat.storyId))return;
+  if(!flat||flat.era==='abandoned'||flat.id===OWN_FLAT||['camp','repair'].includes(flat.storyId))return;
   const id=resident(flat),family=children.has(id),t=localTime(id,now()),seat=inside.sofa,beds=inside.beds||[],tv=inside.screen;
   const shared=partners.has(id)&&beds.length>=2;
   const wake=5.86+id%13*.14,dusk=21.55+id%11*.183;
@@ -8605,70 +8803,37 @@ const life=(()=>{
   }
   vehicle(id,run);
  }
+ // Moving cars use the same body as the player's car (the parked model 1), with paint as
+ // the only variation. Proportions: 1.73 m wide, 3.9 m long, 1.64 m high, cabin centred at z = -.18.
  function sedan(v,moving){
-  const x=v.x,z=v.z,id=v.id,col=paints[id%8],van=id%5===1,alloy=0x9ea0a0,rubber=0x27282b;
+  const x=v.x,z=v.z,id=v.id,col=paints[id%8],alloy=0x9ea0a0,rubber=0x27282b,glass=0x233440;
   const d2=(x-eye.x)**2+(z-eye.z)**2;if(d2>124*124)return;
   mid=d2<39*39;
-  const h=van?1.69:1.494,tail=van?-1.932:-1.361,wind=.891,lit=moving&&(U.night.value>.09||wx.snow>.54);
+  const h=1.64,front=1.95,back=-1.95,lit=moving&&(U.night.value>.09||wx.snow>.54);
   base(x,.023,z,v.a);
   part(6,black,0,.026,0,3.54,6.17,1,-Q);
-  box(col,0,.602,0,1.71,.59,4.225);
-  box(col,0,.913,1.64,1.664,.082,.93);
-  box(0x28272a,0,.914,-.25,1.61,.086,2.788);
-  box(col,0,h,(tail+wind)/2,1.588,.093,wind-tail);
+  box(col,0,.62,0,1.73,.63,3.9);
+  box(glass,0,(h+.9)/2,-.18,1.61,h-.9,2.76);
+  box(col,0,h,-.18,1.65,.09,2.87);
   const glassH=h-.9,glassY=.9+glassH*.5;
-  part(14,cream,0,glassY,1.101,1.53,Math.hypot(glassH,.414),1,-Math.atan(.414/glassH),0,0,2);
-  part(14,cream,0,glassY,tail-.1,1.526,Math.hypot(glassH,.202),1,-Math.atan(.2/glassH),PI,0,2);
+  part(14,cream,0,glassY,-.18+1.495,1.6,glassH,1,0,0,0,2);
+  part(14,cream,0,glassY,-.18-1.495,1.6,glassH,1,0,PI,0,2);
   for(const s of [-1,1]){
-   part(15,cream,.783*s,glassY,(tail+1.11)*.5,1.51-tail,glassH,1,0,s*Q,0,2);
-   box(dye(col,.61),0,h-.049,s>0?.934:tail-.024,1.57,.061,.047);
-   box(0x292a30,s*.411,1.101,-.426,.512,.552,.158,-.13);
-   if(mid){
-    box(0x343032,s*.417,1.358,-.45,.333,.192,.123);
-    box(alloy,s*.821,.922,-.093,.037,.044,2.52);
-    for(const z of [-1.231,-.184,1.191])box(0x303335,s*.859,.676,z,.01,.38,.015);
-   }
-  }
-  if(mid){
-   part(5,rubber,.412,1.023,.382,.362,.358,.316,-.395);
-   box(rubber,0,1.395,.921,.318,.074,.038);
-   for(const a of [-1,1])limb(rubber,a*.32,.981,1.305,a*.32-.493,1.008,1.239,.016);
-  }
-  if(lit&&d2<63*63)part(6,cream,0,.026,5.63,4.76,8.35,1,-Q,0,0,1.5+.295*Math.max(.41,U.night.value));
-  box(0x252731,0,1.029,-.58,1.52,.23,.22);
-  if(moving){
-   box(wool[id%12],.402,1.032,-.15,.458,.27,.325);
-   oval(skin[id%6],.402,1.263,-.094,.263,.302,.277);
-   oval(hair[id%6],.402,1.34,-.143,.286,.213,.269);
-   for(const s of [-1,1])limb(wool[id%12],.4+.183*s,1.1,-.078,.4+.132*s,1.019,.348,.114);
-   if(mid)for(const s of [-1,1])dot(black,.402+s*.053,1.265,.032,.029,.018,.018);
-  }
-  for(const s of [-1,1]){
-   const X=s*.784;
-   box(alloy,0,.404,s*2.114,1.79,.111,.14);
-   box(rubber,0,.68,s*2.115,.9,.248,.041);
-   box(cream,0,.474,s*2.166,.484,.107,.026);
-   for(const zz of [-1.34,1.34]){
-    part(7,rubber,s*.802,.317,zz,.627,.196,.627,0,0,Q);
-    part(7,alloy,s*.906,.317,zz,.353,.028,.353,0,0,Q);
-    if(mid){
-     part(7,rubber,s*.928,.317,zz,.18,.021,.18,0,0,Q);
-     if(d2<21*21)for(let k=0;k<4;k++){
-      const spin=v.dist/.311+Q*k;
-      dot(0x39383a,s*.922,.317+.125*cos(spin),zz+.125*sin(spin),.031,.057,.057);
-     }
+   box(rubber,s*.865,.67,0,.026,.046,3.85);
+   box(0xb4b3ad,0,.41,s*front,1.8,.11,.14);
+   box(0xb4b3ad,0,.41,s*back,1.8,.11,.14);
+   box(0x242323,0,.71,front+.011,1.0,.23,.04);
+   box(0x242323,0,.71,back-.011,1.0,.23,.04);
+   box(alloy,s*.915,1.07,.83,.21,.115,.11);
+   part(lit?9:1,0xffefc6,s*.623,.73,front+.02,.32,.19,.05);
+   part(lit||moving&&v.braking?9:1,0xa32215,s*.623,.73,back-.02,.32,.19,.05);
+   for(const zz of [-1.23,1.23]){
+    part(7,rubber,s*.84,.317,zz,.627,.196,.627,0,0,Q);
+    part(7,alloy,s*.93,.317,zz,.353,.028,.353,0,0,Q);
+    if(mid&&d2<21*21)for(let k=0;k<4;k++){
+     const spin=v.dist/.311+Q*k;
+     dot(0x39383a,s*.95,.317+.125*cos(spin),zz+.125*sin(spin),.031,.057,.057);
     }
-   }
-   box(rubber,s*.858,.618,0,.02,.046,4.14);
-   box(col,X,(h+.9)/2,-.228,.091,h-.87,.113);
-   limb(col,X,.902,1.31,X,h,wind,.105,.113,1);
-   limb(col,X,.902,tail-.2,X,h,tail,.109,.167,1);
-   part(lit?9:1,0xf5c584,s*.642,.695,2.12,.345,.202,.048);
-   part(lit||moving&&v.braking?9:1,0xad2519,s*.626,.681,-2.122,.389,.19,.043);
-   if(mid){
-    box(black,s*.919,1.039,.836,.183,.118,.098);
-    for(const zz of [-1.04,-.07])box(alloy,s*.861,.821,zz,.032,.041,.201);
-    if(s<0)for(let i=0;i<4;i++)box(alloy,0,.601+i*.052,2.14,.859,.009,.014);
    }
   }
  }
@@ -8851,6 +9016,16 @@ const life=(()=>{
    if(m.visible){uploadInstances(m.instanceMatrix,m.count);uploadInstances(m.instanceColor,m.count);uploadInstances(m.geometry.attributes.info,m.count)}
   }
  }
+ // True while a stage singer's duty is inside its scheduled window (town clock).
+ stageShowing=()=>{
+  const clock=now();
+  for(const p of duties){
+   if(!p.stage)continue;
+   const t=localTime(p.id,clock);
+   if(t>=p.start&&t<p.end)return true;
+  }
+  return false;
+ };
  const exteriorEye=new V();
  return function update(){
   if(!inside||flat){
