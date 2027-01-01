@@ -1,0 +1,388 @@
+// 13 · Linear HDR pipeline. Alpha of the opaque scene marks light emitters.
+// All intermediate buffers stay on the GPU, including the exposure history.
+const screen=new T.Scene(),screenCam=new T.OrthographicCamera(-1,1,1,-1,0,1);
+const screenMesh=new T.Mesh(new T.PlaneGeometry(2,2));screenMesh.frustumCulled=false;screen.add(screenMesh);
+const fullVertex=`varying vec2 st;void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}`;
+function pass(code,uniforms){
+ return new T.ShaderMaterial({vertexShader:fullVertex,fragmentShader:code,uniforms,depthTest:false,depthWrite:false,toneMapped:false});
+}
+function blit(shader,dest){
+ screenMesh.material=shader;renderer.setRenderTarget(dest);renderer.render(screen,screenCam);
+}
+function buffer(w=1,h=1,type=T.HalfFloatType,depth=false){
+ const rt=new T.WebGLRenderTarget(w,h,{type,depthBuffer:depth});
+ if(depth)rt.depthTexture=new T.DepthTexture(w,h,T.UnsignedIntType);
+ return rt;
+}
+const hdr=buffer(1,1,T.HalfFloatType,true),occluded=buffer(),bloomA=buffer(),bloomB=buffer(),graded=buffer(1,1,T.UnsignedByteType);
+const skyRT=buffer(512,256),paintSky=pass(skyEquation,U);
+skyRT.texture.mapping=T.EquirectangularReflectionMapping;
+skyRT.texture.wrapS=T.RepeatWrapping;U.skyMap.value=skyRT.texture;
+const pmrem=new T.PMREMGenerator(renderer),probeRT=new T.WebGLCubeRenderTarget(64,{type:T.HalfFloatType});
+const probeCam=new T.CubeCamera(.08,38,probeRT);
+let phase=-1,skyTick=-10,outsideMap=null;
+function setProbe(rt,world){
+ world.scene.environment=rt.texture;
+ U.env.value=rt.texture;
+ U.probeSize.value.set(1/rt.width,1/rt.height,Math.log2(rt.height)-2);
+}
+function atmosphereProbe(w){
+ const edge=Math.min(hour-9.5,16-hour);
+ const key=(wx.age<20?wx.from:wx.to)*10+(edge< -1.3?0:edge<-.5?1:edge<.4?2:edge<1.6?3:4)+(hour<12.75?50:0);
+ if(time-skyTick>.35||(!inside&&phase!==key)){
+  blit(paintSky,skyRT);skyTick=time;
+  renderer.setRenderTarget(null);
+ }
+ if(w===town){
+  if(phase!==key){
+   // Sky resolution is constant. Keep the filtered target and its GPU storage.
+   outsideMap=pmrem.fromEquirectangular(skyRT.texture,outsideMap);phase=key;
+  }
+  setProbe(outsideMap,w);
+ }else if(!w.probe){
+  // Capture before assigning the new map so indirect light cannot feed back.
+  U.capture.value=1;probeCam.position.copy(camera.position);
+  probeCam.update(renderer,w.scene);U.capture.value=0;
+  w.probe=pmrem.fromCubemap(probeRT.texture);setProbe(w.probe,w);
+ }
+}
+// Independent depth passes keep the directional shadow stable as the view rotates.
+// Only solid casters occupy layer one. The sky, floating flakes and glows never do.
+const keyCam=new T.OrthographicCamera(-48,48,48,-48,.1,310),torchCam=new T.PerspectiveCamera(68,1,.045,44);
+const sunShadow=buffer(2048,2048,T.UnsignedByteType,true),torchShadow=buffer(768,768,T.UnsignedByteType,true);
+const caster=new T.MeshDepthMaterial({side:T.DoubleSide});
+caster.colorWrite=false;keyCam.layers.set(2);torchCam.layers.set(1);
+U.keyDepth.value=sunShadow.depthTexture;U.flashDepth.value=torchShadow.depthTexture;
+const shadowCenter=new V(900,0,0),shadowAim=new V();
+let shadowTime=-1,shadowTier=-1;
+// Pack only transforms for directional depth. The colour pass can then cull
+// anything outside the view without losing shadows from behind the camera.
+const sunBatches=[],lightVolume=new T.Frustum(),lightVP=new T.Matrix4();
+function prepareSun(){
+ const shapes=new Map();
+ for(const b of town.list){
+  if(!(b.mesh.layers.mask&2))continue;
+  let band=shapes.get(b.geo);
+  if(!band){band={parts:[],capacity:0};shapes.set(b.geo,band)}
+  band.parts.push(...b.parts);band.capacity+=b.size;
+ }
+ for(const [shape,band] of shapes){
+  const m=band.mesh=new T.InstancedMesh(shape,caster,band.capacity);
+  m.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  m.count=0;m.visible=false;m.frustumCulled=false;m.layers.set(2);
+  m.matrixAutoUpdate=false;scene.add(m);sunBatches.push(band);
+ }
+}
+function packSun(cam){
+ lightVolume.setFromProjectionMatrix(lightVP.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
+ for(const g of town.groups)g.sunlit=g.nearSun&&lightVolume.intersectsSphere(g.sphere);
+ for(const band of sunBatches){
+  const m=band.mesh;let n=0,lo=Infinity,hi=0;
+  for(const p of band.parts){
+   if(!p.group.sunlit||p.layer&&!p.group.closeSun){p.sunSlot=-1;continue}
+   const end=n+p.matrices.length/16;
+   if(p.sunSlot!==n||p.sunRevision!==p.group.vehicle?.revision){
+    m.instanceMatrix.array.set(p.matrices,n*16);
+    p.sunSlot=n;p.sunRevision=p.group.vehicle?.revision;
+    lo=Math.min(lo,n);hi=end;
+   }
+   n=end;
+  }
+  m.count=n;m.visible=n>0;
+  if(hi)uploadInstances(m.instanceMatrix,hi,lo);
+ }
+}
+function depthPass(w,cam,dest,matrix){
+ if(w===town){cam.updateMatrixWorld();if(cam===keyCam)packSun(cam);treesFor(cam)}
+ w.scene.overrideMaterial=caster;renderer.setRenderTarget(dest);renderer.render(w.scene,cam);
+ matrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);
+ w.scene.overrideMaterial=null;
+}
+function shadows(w,pos=player){
+ if(w===town&&(time-shadowTime>.43||(pos.x-shadowCenter.x)**2+(pos.z-shadowCenter.z)**2>6||shadowTier!==tier)){
+  if(shadowTier!==tier){
+   const n=tier>1?1024:2048;
+   sunShadow.setSize(n,n);U.invShadow.value=1/n;shadowTier=tier;
+  }
+  shadowCenter.set(Math.round(pos.x),6,Math.round(pos.z));
+  shadowAim.copy(shadowCenter).addScaledVector(U.sun.value,160);
+  keyCam.position.copy(shadowAim);keyCam.lookAt(shadowCenter);
+  depthPass(w,keyCam,sunShadow,U.keyVP.value);shadowTime=time;
+ }
+ if(flash&&!driving&&(w!==town||!inside)){
+  torchCam.position.copy(camera.position);torchCam.translateY(-.115);torchCam.quaternion.copy(camera.quaternion);
+  depthPass(w,torchCam,torchShadow,U.flashVP.value);
+ }
+}
+const meter=buffer(16,16),history=[buffer(),buffer()];
+meter.texture.generateMipmaps=true;meter.texture.minFilter=T.LinearMipmapLinearFilter;
+const FX={
+ src:uni(hdr.texture),depthImage:uni(hdr.depthTexture),aoImage:uni(occluded.texture),clipNear:uni(camera.near),
+ scenePixel:uni(new T.Vector2()),aoPixel:uni(new T.Vector2()),bloomPixel:uni(new T.Vector2()),
+ inverseFocal:uni(new T.Vector2()),bloom:uni(bloomA.texture),inputImage:uni(null),axis:uni(new T.Vector2()),
+ previous:uni(null),exposure:uni(null),meter:uni(meter.texture),rate:uni(1),
+ toneMappingExposure:uni(1),grade:uni(graded.texture),quality:U.quality,clock:U.clock,indoor:U.indoor
+};
+const shared=`
+ varying vec2 st;
+ uniform sampler2D src;
+ uniform highp sampler2D depthImage;
+ uniform vec2 scenePixel,aoPixel,inverseFocal;
+ uniform float quality;
+ uniform float clipNear;
+ float viewZ(float depth){return clipNear*620./(620.*(1.-depth)+clipNear*depth);}
+ float luminance(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+`;
+const ambientPass=pass(shared+`
+ // At half resolution st falls on depth texel boundaries. Fetch exact
+ // neighbours and reconstruct every point at its actual pixel centre.
+ vec3 pointAt(ivec2 p){
+  float z=viewZ(texelFetch(depthImage,p,0).r);
+  vec2 uv=(vec2(p)+.5)*scenePixel;
+  return vec3((uv*2.-1.)*z*inverseFocal,-z);
+ }
+ void main(){
+  ivec2 size=textureSize(depthImage,0);
+  ivec2 p=clamp(ivec2(gl_FragCoord.xy*(vec2(size)*aoPixel)),ivec2(1),size-2);
+  vec3 center=pointAt(p);
+  float z=-center.z;
+  if(z>75.){gl_FragColor=vec4(1.,z,0.,1.);return;}
+  vec3 dx=pointAt(p+ivec2(1,0))-center;
+  vec3 dy=pointAt(p+ivec2(0,1))-center;
+  vec3 ax=center-pointAt(p-ivec2(1,0));
+  vec3 ay=center-pointAt(p-ivec2(0,1));
+  vec3 n=normalize(cross(abs(dx.z)<abs(ax.z)?dx:ax,abs(dy.z)<abs(ay.z)?dy:ay));
+  float a=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))*6.283;
+  vec2 dir=vec2(cos(a),sin(a));
+  float samples=quality>.5?(quality>1.5?4.:6.):10.;
+  float occ=0.;
+  for(int i=0;i<10;i++){
+   if(float(i)>=samples)break;
+   vec2 offset=dir*(float(i)+1.)/samples*min(vec2(.13),.44/(z*inverseFocal));
+   ivec2 tap=p+ivec2(round(offset*vec2(size)));
+   vec3 delta=pointAt(clamp(tap,ivec2(0),size-1))-center;
+   float len=length(delta);
+   occ+=max(0.,dot(n,delta)/(len+.0001)-.13)*(1.-smoothstep(.06,1.05,len));
+   dir=mat2(-.737,.676,-.676,-.737)*dir;
+  }
+  gl_FragColor=vec4(1.-min(.36,occ*.92/samples)*(1.-smoothstep(42.,75.,z)),z,0.,1.);
+ }`,FX);
+const extract=pass(shared+`
+ uniform vec2 bloomPixel;
+ void main(){
+  vec3 sum=vec3(0.);float count=0.;
+  for(int j=0;j<4;j++){
+   vec2 uv=st+vec2(j%2,j/2)*bloomPixel*.5-bloomPixel*.25;
+   vec4 c=texture2D(src,uv);
+   float lum=max(max(c.r,c.g),c.b);
+   float weight=1./(1.+.21*luminance(c.rgb));
+   sum+=c.rgb*c.a*smoothstep(1.47,3.8,lum)*weight;
+   count+=weight;
+  }
+  gl_FragColor=vec4(sum/count,1.);
+ }`,FX);
+const spread=pass(`
+ varying vec2 st;uniform sampler2D inputImage;uniform vec2 axis;uniform float quality;
+ void main(){
+  vec3 c=texture2D(inputImage,st).rgb*.227;
+  c+=(texture2D(inputImage,st+1.385*axis).rgb+texture2D(inputImage,st-1.385*axis).rgb)*.3162;
+  if(quality<1.5)c+=(texture2D(inputImage,st+3.23*axis).rgb+texture2D(inputImage,st-3.23*axis).rgb)*.07027;
+  else c*=1.164;
+  gl_FragColor=vec4(c,1.);
+ }`,FX);
+const measure=pass(shared+`
+ void main(){
+  vec3 c=texture2D(src,st).rgb;
+  gl_FragColor=vec4(log2(clamp(luminance(c),.012,2.4)),0.,0.,1.);
+ }`,FX);
+const adapt=pass(`
+ varying vec2 st;uniform sampler2D previous,meter;uniform float rate;
+ void main(){
+  float avg=exp2(textureLod(meter,vec2(.5),4.).r);
+  float exposure=clamp(.39/pow(max(avg,.01),.61),.74,1.56);
+  float last=texture2D(previous,vec2(.5)).r;
+  gl_FragColor=vec4(mix(last,exposure,rate),0.,0.,1.);
+ }`,FX);
+const gradePass=pass(shared+`
+ #include <tonemapping_pars_fragment>
+ uniform sampler2D aoImage,bloom,exposure;
+ uniform float indoor;
+ void main(){
+  float z=viewZ(texture2D(depthImage,st).r);
+  vec2 pixel=st/aoPixel-.5;
+  vec2 f=fract(pixel);
+  float ao=.0001,weight=.0001;
+  for(int j=0;j<4;j++){
+   vec2 stepXY=vec2(j%2,j/2);
+   vec2 pair=texture2D(aoImage,(floor(pixel)+stepXY+.5)*aoPixel).rg;
+   vec2 w=mix(1.-f,f,stepXY);
+   float b=w.x*w.y/(1.+abs(z-pair.g)*32./max(1.,z*.13));
+   ao+=pair.r*b;weight+=b;
+  }
+  vec3 c=texture2D(src,st).rgb*(ao/weight)+texture2D(bloom,st).rgb*.19;
+  c*=texture2D(exposure,vec2(.5)).r;
+  c=${T.AgXToneMapping!==undefined?'AgXToneMapping':'ACESFilmicToneMapping'}(max(c,vec3(0.)));
+  c=mix(vec3(luminance(c)),c,1.17);
+  c=(c-.18)*1.06+.176;
+  c+=vec3(.0,.001,.004)*(1.-smoothstep(.03,.38,luminance(c)))*(1.-indoor);
+  gl_FragColor=vec4(sRGBTransferOETF(vec4(max(c,vec3(0.)),1.)).rgb,1.);
+ }`,FX);
+const finishPass=pass(`
+ varying vec2 st;
+ uniform vec2 scenePixel;uniform float clock;uniform sampler2D grade;
+ float lum(vec3 c){return dot(c,vec3(.299,.587,.114));}
+ float rnd(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
+ void main(){
+  vec2 x=vec2(scenePixel.x,0.),y=vec2(0.,scenePixel.y);
+  vec3 m=texture2D(grade,st).rgb;
+  vec3 a=texture2D(grade,st-x-y).rgb,b=texture2D(grade,st+x-y).rgb;
+  vec3 c=texture2D(grade,st-x+y).rgb,d=texture2D(grade,st+x+y).rgb;
+  float lo=min(lum(m),min(min(lum(a),lum(b)),min(lum(c),lum(d))));
+  float hi=max(lum(m),max(max(lum(a),lum(b)),max(lum(c),lum(d))));
+  vec3 result=m;
+  if(hi-lo>max(.043,hi*.105)){
+   vec2 dir=vec2(lum(c+d-a-b),lum(a+c-b-d));
+   float reduction=max(.008,lum(a+b+c+d)*.033);
+   dir=clamp(dir/(min(abs(dir.x),abs(dir.y))+reduction),-6.,6.)*scenePixel;
+   vec3 one=.5*(texture2D(grade,st-dir/6.).rgb+texture2D(grade,st+dir/6.).rgb);
+   vec3 two=.5*one+.25*(texture2D(grade,st-dir*.5).rgb+texture2D(grade,st+dir*.5).rgb);
+   result=lum(two)<lo||lum(two)>hi?one:two;
+  }
+  result+=clamp((m-(a+b+c+d)*.25)*.14,-.024,.024);
+  float grain=rnd(gl_FragCoord.xy+fract(clock*.723)*231.)-.5;
+  float dither=(rnd(gl_FragCoord.yx)-.5)/255.;
+  gl_FragColor=vec4(result+grain*.021+dither,1.);
+ }`,FX);
+let tier=0,frameDelta=0,historyIdx=0,first=true,avgFrame=16,frames=0;
+const size=new T.Vector2(),scales=[1,.88,.77,.7];
+resizePipeline=()=>{
+ renderer.getDrawingBufferSize(size);
+ const w=Math.ceil(size.x*scales[tier]),h=Math.ceil(size.y*scales[tier]);
+ const down=tier>1?3:2,blur=tier>1?5:tier===1?4:3;
+ hdr.setSize(w,h);graded.setSize(w,h);
+ occluded.setSize(Math.ceil(w/down),Math.ceil(h/down));
+ bloomA.setSize(Math.ceil(w/blur),Math.ceil(h/blur));bloomB.setSize(bloomA.width,bloomA.height);
+ FX.bloomPixel.value.set(1/bloomA.width,1/bloomA.height);
+ FX.aoPixel.value.set(1/occluded.width,1/occluded.height);
+ FX.scenePixel.value.set(1/w,1/h);U.quality.value=tier;
+ FX.inverseFocal.value.set(1/camera.projectionMatrix.elements[0],1/camera.projectionMatrix.elements[5]);
+};
+resizePipeline();
+function adjustQuality(ms){
+ if(document.hidden||fading||ms<=0)return;
+ avgFrame+=.052*(Math.min(ms,65)-avgFrame);
+ if(++frames<65)return;
+ if(avgFrame>20&&tier<3)tier++;
+ // Avoid repeated full framebuffer reallocations when driving between
+ // crowded and quiet streets. Recover resolution once the car stops.
+ else if(avgFrame<17.1&&tier>0&&frames>360&&(!driving||Math.abs(speed)<.5))tier--;
+ else return;
+ frames=0;avgFrame=17;resizePipeline();
+}
+// Window portal. Render once for all visible bays with a camera whose local
+// origin is registered to the resident's landing, elevation and facade.
+// Clear depth only, then draw the rooms over the courtyard in the same HDR target.
+const outsideCam=new T.PerspectiveCamera(),facadeOrigin=new V(),roomWarmth=new V();
+const projectedBay=new T.Box3(),bayBounds=new T.Box3();
+function windowArea(room){
+ // Use the room camera before culling resets vp for the outside camera.
+ // Projection across the near plane is unbounded, so keep the full view there.
+ bayBounds.makeEmpty();
+ for(const bay of room.bays){
+  if(!frustum.intersectsBox(bay))continue;
+  if(frustum.planes[5].intersectsBox(bay))return true;
+  bayBounds.union(projectedBay.copy(bay).applyMatrix4(vp));
+ }
+ if(bayBounds.isEmpty())return false;
+ const {min,max}=bayBounds,w=hdr.width,h=hdr.height;
+ const x=Math.max(0,Math.floor((min.x+1)*w*.5)-2),y=Math.max(0,Math.floor((min.y+1)*h*.5)-2);
+ const r=Math.min(w,Math.ceil((max.x+1)*w*.5)+2),t=Math.min(h,Math.ceil((max.y+1)*h*.5)+2);
+ if(r<=x||t<=y)return false;
+ hdr.scissor.set(x,y,r-x,t-y);
+ hdr.scissorTest=true;
+ return true;
+}
+function streetThroughGlass(room){
+ if(!room.bays||U.capture.value||!windowArea(room))return false;
+ const b=currentBlock,side=flat.doorIndex? -1:1,rot=b.a+(side>0?PI:0);
+ const along=((flat.entrance-1)*6+3)*b.unit-b.width/2;
+ const across=along-side*(camera.position.x-.2),depth=side*(6.09-(camera.position.z+4.97));
+ const c=Math.cos(b.a),s=Math.sin(b.a);
+ outsideCam.position.set(b.x+across*c+depth*s,.64+(flat.floor-1)*b.level+camera.position.y,b.z+depth*c-across*s);
+ outsideCam.rotation.set(pitch,yaw+rot,0,'YXZ');
+ outsideCam.projectionMatrix.copy(camera.projectionMatrix);
+ outsideCam.projectionMatrixInverse.copy(camera.projectionMatrixInverse);outsideCam.updateMatrixWorld();
+ facadeOrigin.copy(outsideCam.position);facadeOrigin.y-=1.625;
+ roomWarmth.copy(U.warmth.value);U.warmth.value.set(1,.58,.235);
+ U.indoor.value=0;U.torch.value=0;sky.position.copy(outsideCam.position);
+ cull(town,outsideCam,b.id);treeLOD(facadeOrigin);illumination(town,facadeOrigin);
+ atmosphereProbe(town);shadows(town,facadeOrigin);
+ treesFor(outsideCam);
+ renderer.setRenderTarget(hdr);renderer.render(scene,outsideCam);
+ hdr.scissorTest=false;
+ U.indoor.value=1;U.torch.value=flash?1:0;U.warmth.value.copy(roomWarmth);
+ setProbe(room.probe,room);illumination(room);
+ return true;
+}
+function renderView(w){
+ if(!inside)treeLOD(U.upheaval.value> -5?camera.position:player);
+ atmosphereProbe(w);if(U.upheaval.value<=-5){shadows(w);rearView()}
+ if(w===town)treesFor(camera);
+ const backdrop=flat&&streetThroughGlass(w);
+ renderer.setRenderTarget(hdr);
+ if(backdrop){renderer.autoClear=false;renderer.clearDepth()}
+ renderer.render(w.scene,camera);renderer.autoClear=true;
+ blit(ambientPass,occluded);blit(extract,bloomA);
+ FX.inputImage.value=bloomA.texture;FX.axis.value.set(FX.bloomPixel.value.x*1.41,0);blit(spread,bloomB);
+ FX.inputImage.value=bloomB.texture;FX.axis.value.set(0,FX.bloomPixel.value.y*1.41);blit(spread,bloomA);
+ blit(measure,meter);
+ FX.previous.value=history[historyIdx].texture;historyIdx=1-historyIdx;
+ FX.rate.value=first?1:1-Math.exp(-frameDelta*.83);first=false;
+ blit(adapt,history[historyIdx]);FX.exposure.value=history[historyIdx].texture;
+ FX.toneMappingExposure.value=renderer.toneMappingExposure;
+ blit(gradePass,graded);blit(finishPass,null);
+}
+
+// Submit a tiny draw of each outdoor batch before play. compileAsync alone
+// doesn't allocate instance buffers, upload textures or build mip chains.
+async function prepareStreets(){
+ if(!cockpit)makeCockpit();
+ const {root,rearScene,rearTarget}=cockpit;
+ const warm=buffer(4,4,T.HalfFloatType,true);
+ pose();daylight(0);atmosphereProbe(town);
+ // Initialize the actual mirror target before the dashboard samples it.
+ renderer.setRenderTarget(rearTarget);renderer.clear();
+ renderer.setRenderTarget(warm);
+ try{
+  for(const w of [rearScene,town]){
+   for(const b of w.list){
+    if(!b.mesh)makeBatch(w,b);
+    const m=b.mesh;
+    const p=b.parts.find(p=>!p.group.station&&!p.group.auditorium&&!p.group.postHall);
+    m.visible=!!p;m.count=p?1:0;
+    if(!p)continue;
+    m.instanceMatrix.array.set(p.matrices.subarray(0,16));
+    m.instanceColor.array.set(p.colors.subarray(0,3));
+    b.info.array.set(p.info.subarray(0,4));
+   }
+   if(w===town){
+    root.visible=true;
+    root.position.copy(camera.position);root.rotation.y=yaw;
+    await loading('Улица и транспорт',.91);
+   }
+   if(renderer.compileAsync)await renderer.compileAsync(w.scene,camera);
+   renderer.render(w.scene,camera);
+   for(const b of w.list){b.mesh.visible=false;b.mesh.count=0;b.dirty=true}
+  }
+ }finally{
+  root.visible=!!driving;
+  renderer.setRenderTarget(null);warm.dispose();
+ }
+}
+
+// Assemble the town before initializing residents and the title camera.
+await loading('Строим город',.499);
+townscape();
+await loading('Сажаем деревья',.677);
+plantForest();vapour();interactables.push(...town.doors);
+U.warmth.value.set(1,.58,.235);
