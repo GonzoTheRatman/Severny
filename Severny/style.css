@@ -301,3 +301,12 @@ body:has(#hint.motor:not(:empty)) #speech{bottom:calc(4vh + 47px)}
 #busPins i{position:fixed;pointer-events:none;width:9px;height:17px;background:#15647b;border:1.5px solid #fff4d8;box-shadow:0 1px 3px #241d12aa;border-radius:3px}
 #busPins i:after{content:"";position:absolute;inset:auto 1px 2px;height:4px;background:#ffd379}
 #hint.busRide{top:auto;bottom:5%;font:15px Arial;border-left:3px solid #82c9dc;white-space:normal;width:max-content;max-width:83vw}
+
+#homeNote,#renewNote{position:fixed;left:50%;bottom:6vh;transform:translateX(-50%);background:var(--coal);color:var(--chalk);border-left:4px solid var(--oxide);padding:11px 18px;font:700 15px var(--type);pointer-events:none;text-align:center;white-space:pre-line}
+#doorEditor{width:min(380px,80vw);padding:26px;color:var(--coal);background:var(--stock);background-image:var(--fibres);border:0;border-top:6px solid var(--coal)}
+#doorEditor::backdrop{background:#1119}
+#doorEditor strong{font:900 23px var(--face);text-transform:uppercase}
+#doorEditor label{display:flex;align-items:center;justify-content:space-between;margin:19px 0;font-weight:bold}
+#doorEditor input,#doorEditor select{font:16px var(--type);width:59%;box-sizing:border-box;padding:6px;background:var(--chalk);border:1px solid #2226}
+#doorEditor button{font:700 15px Arial;padding:9px 16px;border:0;background:var(--coal);color:var(--chalk);cursor:pointer}
+#doorEditor button:first-child{background:var(--printed)}

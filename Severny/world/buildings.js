@@ -261,8 +261,12 @@ function demolition(b){
   solid(x,9.45,2.95,.26);
  }
 }
-function building(b){
- if(b.id===37)return demolition(b);
+function building(b,renewed=false){
+ // The old worksite can return as an intact facade after its first rebuild.
+ if(b.id===37&&!renewed){
+  demolition(b);group.renewed=false;
+  building(b,true);group.renewed=true;return;
+ }
  const {x,z,a,floors,entries,level,width:w,unit}=b,H=level*floors+.55,r=rng('block',b.id);
  zone(x,z,Math.hypot(w*.5+3,H*.5,20),H*.5);group.range=0;group.host=b.id;origin(x,z,a);
  // Both versions of lot 23 use the same footprint, paths, benches and bins.
@@ -273,7 +277,7 @@ function building(b){
   group.mode='story';origin(x,z,a);
  }
  const paint=pick(r,[0xe6d6ad,0xb8cacc,0xc0c0b9,0xc3d4c3,0xe2c4ac,0xccccca]),trim=pick(r,[0x886354,0x557c7b,0x778497,0xad8065]);
- solid(0,0,w,12);
+ if(!renewed)solid(0,0,w,12);
  if(b.id===GARAGE_BLOCK)garageShell=build.boxes.at(-1);
  box(0,H/2,0,w-.13,H,11.87,0x777574);
  box(0,.39,0,w+.09,.78,12.1,0x686460,panels);
@@ -298,8 +302,14 @@ function building(b){
  });
  for(let e=1;e<=entries;e++){
   let X=((e-1)*6+2.5)*unit-w/2;
-  portal(b,e,X,r,grounds);box(X,H+.94,1,4.6,1.86,5,0xa59f94,panels);
+  if(renewed){
+   box(X,1.3,6.1,1.65,2.6,.24,0x354c49);
+   box(X,2.8,6.8,3.55,.29,2.12,0x99978c,panels);
+   sign(X,2.06,6.24,.44,.28,e,'#302f2c');
+  }else portal(b,e,X,r,grounds);
+  box(X,H+.94,1,4.6,1.86,5,0xa59f94,panels);
   cyl(X+1,H+3,1,.08,5,metal);bar(X,H+5,1,X+2,H+5,1,.05);
+  if(renewed)continue;
   for(let k=0;k<2;k++)tree(r,X+4+r()*3,10+k*2+r(),9+r()*7);
   drift(r,X-4,7,5);
  }
@@ -308,6 +318,7 @@ function building(b){
   for(let j=0;j<4;j++)ao(s*w*(j+.5)/8,6,11,6,.037,.66);
  }
  sign(w/2-2,4.1,6.08,1.12,.88,b.id);
+ if(renewed)return;
  if(b.floors!==12)r(); // Preserve the subsequent seeded tree placements.
  if(b.decay>.7)for(let j=0;j<5;j++)tree(r,(r()-.5)*w,-9-r()*4);
  group=grounds;

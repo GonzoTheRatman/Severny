@@ -37,8 +37,11 @@ function frame(now){
  filmLast=now;
  if(active&&intro&&(soundTimer-=dt)<=0){audio();soundTimer=.084}
  if(tool==='map'&&transit.map&&active)updateBusMap();
+ decorHUD();
  pose();
- $('lens').classList.toggle('aim',!!(active&&flat&&!tool&&!fading&&!inside?.seated&&(target?.type==='house'||target?.type==='salvage')));
+ if(active&&!tool&&!fading)updateProps(inside,dt);
+ if(selectedMode==='free')launcherFrame(active?dt:0);
+ $('lens').classList.toggle('aim',!!(active&&canLaunch()||active&&flat&&!tool&&!fading&&!inside?.seated&&(target?.type==='house'||target?.type==='prop'||target?.type==='salvage')));
  if(selectedMode==='story'){threadObjects(dt);sixUpdate(dt)}
  daylight(active&&!intro&&!fading?dt:0);life();
  if(selectedMode==='story')storyUI(dt);
@@ -47,12 +50,17 @@ function frame(now){
  renderView(w);drawWrist(dt);requestAnimationFrame(frame);
 }
 await loading('Шейдеры',.692);
-await prepareStreets();prepareSun();await prepareWrist();
+await prepareStreets();prepareSun();await prepareWrist();await prepareHomes();
 last=performance.now();frame(last);
 
 $('loadBar').style.width='100%';$('loader').classList.add('done');
 $('label').textContent=resumed?'Продолжить':'Начать историю';
 booted=true;setLanguage(language);padReady=true;
+ try{
+  if(sessionStorage.getItem(afterlifeKey)){
+   sessionStorage.removeItem(afterlifeKey);autoFilm=false;selectMode('free');
+  }
+ }catch{}
  if(autoFilm)selectMode('story');
  if(autoFilm){active=true;filmLast=performance.now();$('cover').classList.add('off')}
 function startWalk(){if(missionMenu.open||!selectedMode)return;

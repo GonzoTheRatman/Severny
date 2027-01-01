@@ -34,6 +34,7 @@ const houseMatrix=new T.Matrix4(),housePiece=new T.Matrix4();
 function poseHouse(d,u){
  for(const {p,start,rest,transform} of d.parts){
   const m=transform(houseMatrix,u);
+  if(d.owner)m.premultiply(d.owner.transform);
   for(let i=0;i<rest.length;i+=16)
    housePiece.fromArray(rest,i).premultiply(m).toArray(p.matrices,start+i);
   p.slot=-1;p.batch.dirty=true;
@@ -43,6 +44,7 @@ function poseHouse(d,u){
 function updateHouse(dt){
  if(!inside?.actions)return;
  for(const d of inside.actions){
+  if(d.owner?.packed)continue;
   if(d.timer>0&&(d.timer-=dt)<=0)d.on=false;
   if(d.t!==+d.on||d.on&&d.continuous){
    d.t=Math.max(0,Math.min(1,d.t+(d.on?1:-1)*dt*(d.rate||2.9)));
@@ -73,6 +75,7 @@ function useHouse(d){
   pulse('noise',0,0,640,.13,.31);
  }else{
   if(d.timer>0)return;
+  if(d.owner)d.owner.touched=true;
   d.on=!d.on;d.sound=0;d.timer=d.duration||0;
   if(d.play)d.play();
   else if(d.storage){
@@ -108,19 +111,26 @@ function houseFocus(){
   const score=miss/(r+.044*ahead)+ahead*.1-priority;
   if(score<best&&clearHouseView(point)){best=score;choice=d}
  }
- for(const d of inside.actions)if(!d.occupied){
+ for(const d of inside.actions)if(!d.occupied&&!d.owner?.packed){
   test(d,d.point,d.radius,0);
   if(d.t>.8&&d.openPoint)test(d,d.openPoint,d.radius,0);
   if(d.switchPoint)test(d,d.switchPoint,.15,.25);
  }
  for(const d of inside.salvage||[])if(canCollect(d,Math.hypot(player.x-d.x,player.z-d.z)))
   test(d,d.aim,.206,.86);
+ for(const b of inside.props){
+  if(!propOpen(b))continue;
+  const before=best;
+  test(b,b.point,b.radius+.024,.21);
+  if(before!==best&&b.controls.length)choice=b.controls[0];
+ }
  return choice;
 }
 function housePrompt(d){
+ if(d?.type==='prop'){propHint(d);return true}
  if(d?.type!=='house')return false;
  target=d;
- $('hint').textContent=(usingPad?'A':'E')+'   '+bi(...d.labels[+d.on]);
+ $('hint').textContent=(usingPad?'A':'E')+'   '+bi(...d.labels[+d.on])+(d.owner?'   /   '+(usingPad?'RB':'G')+'  '+bi('Взять','Pick up'):'');
  return true;
 }
 
@@ -137,10 +147,11 @@ function cupboard(x,y,z,w,h,depth,c,mat,drawDoor,slot=''){
  }
  for(const v of [.04,.51,.97])box(x,y+h*v,z,w,.032,depth,c,mat);
  if(slot)inside.caches.push({slot,gate:d,point:housePoint(x,y+h*.51+.018,z+.035)});
+ inside.enclosure=d;
  if(!home.quiet){
   if(h>1.3){
-   for(let j=0;j<3;j++)pad(x,y+.135+j*.102,z,w*.54,.117,depth*.69,j%2?home.pale:home.sofa);
-   box(x,y+h*.51+.19,z,w*.5,.34,depth*.68,0x806344);
+   for(let j=0;j<3;j++)loose('linen',()=>pad(x,y+.135+j*.102,z,w*.54,.117,depth*.69,j%2?home.pale:home.sofa));
+   loose('parcel',()=>box(x,y+h*.51+.19,z,w*.5,.34,depth*.68,0x806344));
   }else{
    const shelf=y+h*.04+.017;
    if(slot==='base5'){
@@ -150,11 +161,12 @@ function cupboard(x,y,z,w,h,depth,c,mat,drawDoor,slot=''){
    }else if(slot==='wall0'||h>=1){
     for(let j=-1;j<2;j++)mug(x+j*.206,shelf,z,j?china:home.pale);
    }else{
-    for(let j=0;j<5;j++)cyl(x-.164,shelf+.016+.029*j,z,.248,.028,j===3?home.pale:china);
-    put(bowlForm,enamel,home.deep,x+.164,shelf,z,.212,.084,.212);
+    loose('plate',()=>{for(let j=0;j<5;j++)cyl(x-.164,shelf+.016+.029*j,z,.248,.028,j===3?home.pale:china)});
+    loose('bowl',()=>put(bowlForm,enamel,home.deep,x+.164,shelf,z,.212,.084,.212));
    }
   }
  }
+ inside.enclosure=null;
  return d;
 }
 function refrigerator(){
@@ -163,9 +175,9 @@ function refrigerator(){
  box(4,.987,-4.86,.8,1.94,.046,0xb7c7c3,enamel);
  for(const y of [.05,.46,.91,1.369,1.937])box(4,y,-4.477,.8,.046,.806,c,enamel);
  if(!home.quiet){
-  for(let i=0;i<3;i++)bottle(3.79+i*.205,.487,-4.32,.292,i?0x608156:china);
-  for(let i=0;i<2;i++)box(3.86+i*.27,1.445,-4.36,.231,.106,.27,0xdac6a0);
-  put(bowlForm,enamel,home.deep,4,1.971,-4.48,.41,.153,.41);
+
+
+  loose('bowl',()=>put(bowlForm,enamel,home.deep,4,1.971,-4.48,.41,.153,.41));
  }
  for(const [y,h,ice] of [[.703,1.32,false],[1.672,.574,true]]){
   const d=houseControl(4,y+.03,-3.905,ice?.31:.49,
@@ -182,12 +194,16 @@ function refrigerator(){
     ball(x,Y+.098,-3.909,.046,.048,.019,j%2?home.deep:rust);
    }
   });
+  if(ice&&!home.quiet)for(let i=0;i<2;i++)loose('parcel',()=>box(3.86+i*.27,1.445,-4.36,.231,.106,.27,0xdac6a0),d);
   if(!ice){
-   box(4,.945,-4.41,.295,.042,.192,0xe6dbad);
+   inside.enclosure=d;
+   if(!home.quiet)for(let i=0;i<3;i++)bottle(3.79+i*.205,.487,-4.32,.292,i?0x608156:china);
+   inside.enclosure=null;
+   loose('parcel',()=>box(4,.945,-4.41,.295,.042,.192,0xe6dbad),d);
    reveal(d,()=>ball(4.32,1.21,-4.37,.06,.139,.08,0xffe6bc,bulb));
   }
  }
- solid(4,-4.46,.95,.98);ao(4,-4.44,1.64,1.48);
+ solid(4,-4.46,.95,.98);build.boxes.at(-1).propTop=1.97;ao(4,-4.44,1.64,1.48);
 }
 function cooker(){
  const d=houseControl(6.84,.49,-4,.329,['Открыть духовку','Open oven'],['Закрыть духовку','Close oven']);

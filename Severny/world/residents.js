@@ -175,6 +175,7 @@ const life=(()=>{
  }
  const attire=createWardrobe({part,box,limb,dye,cream,black});
  function person(id,x,y,z,a,job='',pose='',dist=0,k=1,prop='',motion=null){
+  if(!inside&&ruins.size)for(const s of ruins)if(!siteRange(s,x,z))return;
   if(inside?.actions&&eye===player&&['eat','book','study','tv','sit'].includes(pose)){
    for(const seat of inside.actions)if(seat.seat&&Math.hypot(x-seat.point.x,z-seat.point.z)<.51){
     seat.occupied=true;
@@ -1479,7 +1480,7 @@ const life=(()=>{
      for(const v of transit.fleet)if(abs(v.x-eye.x)<157&&abs(v.z-eye.z)<157&&!offscreen(v.x,0,v.z,6))drawBus(v,base,box,part,person);
      drawStopPassengers(eye,person);
      streetLife();neighbours(now());civicLife();motorists();
-     if(selectedMode==='free')person(28024,ivanDoor.x,.17,ivanDoor.z+1.57,PI,'mechanic','work',0,1.04,'spanner',{talk:tool==='workshop'?.8:0});
+     if(selectedMode==='free'&&!sitesById.get(GARAGE_BLOCK).down)person(28024,ivanDoor.x,.17,ivanDoor.z+1.57,PI,'mechanic','work',0,1.04,'spanner',{talk:tool==='workshop'?.8:0});
     }
    });
   }

@@ -17,6 +17,12 @@ function controlsGuide(){
  row('Движение','Move','W A S D',left)+
  row('Обзор','Look',t('Мышь','Mouse'),t('Правый стик','Right stick'))+
  row('Действие · подтвердить','Interact · Confirm',t('E или левая кнопка мыши','E or left click'),'A')+
+ row('Вещи в квартире · взять / опустить','Apartment objects · Pick up / drop','G','RB')+
+ row('Упаковать вещь / достать дома','Pack an object / unpack at home','P','—')+
+ row('Своя дверь · цвет и табличка','Your door · paint and nameplate','H','—')+
+ row('Восстановить здание','Rebuild a ruin',t('Удерживать E','Hold E'),t('Удерживать A','Hold A'))+
+ (selectedMode==='free'&&launcher.found?row('Базука · взять / выстрелить','Bazooka · equip / fire',t('V / Левая кнопка мыши','V / Left click'),'RB / LB'):'')+
+ row('Бросить предмет','Throw held object',t('E или левая кнопка мыши','E or left click'),'A')+
  row('Бег','Run',t('Удерживать Shift','Hold Shift'),t('Нажать левый стик','Click left stick'))+
  row('Фонарик','Flashlight','F','X')+
  row('Карта','Map','M','Y')+
@@ -65,7 +71,7 @@ function refreshTitle(){
  if(selectedMode==='free'){
   $('restart').textContent=bi('Новая прогулка','New Free Roam');
   $('restartHeading').textContent=bi('Начать прогулку заново?','Start Free Roam over?');
-  $('restartDialog').querySelector('p').textContent=bi('Машина, улучшения и запасы будут сброшены. Сюжет сохранится.','Reset your car, upgrades, inventory and location? Your Story Mode save will stay intact.');
+  $('restartDialog').querySelector('p').textContent=bi('Сбросить город, квартиру, машину, улучшения и запасы? Сюжет сохранится.','Reset the town, apartment, car, upgrades, inventory and location? Your Story Mode save will stay intact.');
  }
 }
 function selectMode(mode){

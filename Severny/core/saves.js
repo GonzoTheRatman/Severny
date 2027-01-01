@@ -11,7 +11,7 @@ function storageUnavailable(){
  $('saveWarning').textContent=tr('Хранилище браузера недоступно. Прогресс сохранится только до конца этой сессии.');
 }
 function walkSnapshot(){return {
-   grandmaAddress:GRAN,homeLayout:registry.get(OWN_FLAT).signature,story,parked:cars.filter(v=>v.moved&&v!==driving).map(v=>[v.id,v.x,v.z,v.a]),
+   decor:rememberHome(),grandmaAddress:GRAN,homeLayout:registry.get(OWN_FLAT).signature,story,parked:cars.filter(v=>v.moved&&v!==driving).map(v=>[v.id,v.x,v.z,v.a]),
    carIndex:ownCar.id,driving:driving?.id??null,
    visited:[...visited],door:inside?exteriorDoor.id:null,flat:flat?.id??null,
    schoolBuilt:true,schoolWing:true,schoolX,position:travelPosition(),yaw,pitch,hour,time,flash,wx,wxManual,civilDay,forecast:forecast.state(),lift,tool,
@@ -35,6 +35,7 @@ function resumeWalk(){
   if(!Array.isArray(data.position)||data.position.length!==3||!data.position.every(Number.isFinite))return false;
   if(!data.story?.started||!steps[data.story.step])return false;
   if(!data.grandmaAddress&&data.flat)data.flat=movedFlat(data.flat);
+  readDecor(data.decor);
   Object.assign(story,data.story);
   if(story.step==='done')story.step='dress';
   if(story.step==='card'){story.step='tools';story.chiefDown=true}

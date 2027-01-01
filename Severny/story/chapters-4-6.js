@@ -367,8 +367,7 @@ function wreckedTown(){
  bits.frustumCulled=false;effects.add(bits,rubbleLight);fogOutdoorProps(bits);
  const mtx=new T.Object3D();
  fragments.forEach((v,i)=>bits.setColorAt(i,new T.Color([0x52483e,0x262122,0x756961,0x553532,0x383435][i%5])));
- function scatter(age,roam){
-  if(roam&&bits.userData.done)return;
+ function scatter(age){
   let j=0;
   for(let i=0;i<fragments.length;i++){
    const [x,z,q,k,u,pile=0]=fragments[i],a=x+73,b=z+266,h=Math.hypot(a,b);
@@ -379,7 +378,7 @@ function wreckedTown(){
    mtx.rotation.set(k+f*7,u*6+f*4,k*.82+f*4);
    mtx.scale.set(w*(1+k),w*.49,w*(.45+u*.44));mtx.updateMatrix();bits.setMatrixAt(j++,mtx.matrix);
   }
-  bits.count=j;bits.instanceMatrix.needsUpdate=true;bits.userData.done=roam;
+  bits.count=j;bits.instanceMatrix.needsUpdate=true;
  }
  // Procedural cloudlets with ragged edges, lit cores and translucent rims.
  const cv=document.createElement('canvas');cv.width=cv.height=192;
@@ -411,9 +410,9 @@ function wreckedTown(){
  const plume=veil(1640),flame=veil(fires.length*32,true),smoke=veil(fires.length*54),front=veil(980),core=veil(146,true),sparks=veil(420,true);
  const frac=x=>x-Math.floor(x);
  const seeds=Array.from({length:2200},()=>[r(),r(),r(),r()]);
- function motion(age,roam){
+ function motion(age){
   const growth=smooth(-.04,5.7,age),hot=1-smooth(.4,9,age),v=age*43;
-  const t=roam?time*.045:age*.065;
+  const t=age*.065;
   plume(smooth(.03,.85,age)*.58,(i,put)=>{
    const [a,b,c,k]=seeds[i],head=i<1110,dist=head?Math.sqrt(a)*97:9+23*a;
    const y=head?132+37*(1-a)+48*(c-.5)+9*Math.sin(k*TAU*5.):b*147;
@@ -422,15 +421,15 @@ function wreckedTown(){
    const base=.013+.085*c;
    put(-73+growth*(Math.cos(angle)*dist+y*.063),y*growth,-266+growth*dist*Math.sin(angle),(32+39*b)*growth,base+burn*1.64,base*.86+burn*(.26+.2*c),base*.77+burn*.048)
   });
-  core(age>0&&!roam?(reduced?.11:.32)*(1-smooth(1.7,5.6,age)):0,(i,put)=>{
+  core(age>0?(reduced?.11:.32)*(1-smooth(1.7,5.6,age)):0,(i,put)=>{
    const [a,b,c,k]=seeds[i],radius=7+smooth(0,1.8,age)*54;
    put(-73+radius*Math.cos(k*TAU)*a,14+age*7+radius*(b-.4),-266+radius*Math.sin(k*TAU)*a,radius*(.73+c),3.7,1.04+b,.23+b*.55)
   });
-  front(!roam&&age>0?.66:0,(i,put)=>{
+  front(age>0?.66:0,(i,put)=>{
    const [a,b,c,k]=seeds[i],rad=v-23*c,angle=i*2.399963;
    put(-73+rad*Math.sin(angle),a*23,-266+rad*Math.cos(angle),18+b*46,.22+c*.52,.126+c*.31,.07+c*.13)
   });
-  sparks(age>0&&!roam?.97:0,(i,put)=>{
+  sparks(age>0?.97:0,(i,put)=>{
    const [a,b,c,k]=seeds[i],d=v-8*c;
    put(-73+d*Math.cos(6.28*k),b*b*48,-266+d*Math.sin(6.28*k),.17+a*.95,4,1.12,.15)
   });
@@ -447,11 +446,9 @@ function wreckedTown(){
    put(x+(a-.5)*w+p*p*w*.3,w*p*1.6,z+(c-.5)*w,w*(1-p)*.98,2.52,.59*(1-p),.046)
   });
  }
- function show(t,dt,roam){
+ function show(t,dt){
   const age=t-1.7;
-  if(roam){
-   pose();
-  }else{
+  {
    const shot=(x,y,z,u,v,w)=>{camera.position.set(x,y,z);camera.lookAt(u,v,w)};
    if(age<2.8)shot(-15-age*6,27+age*4,-143+age*3,-87,23+age*6,-266);
    else if(age<7.45)shot(-104+Math.sin(age*.4)*1.8,3.5+age*.49,-32+age*1.43,-104,20,-229);
@@ -460,29 +457,21 @@ function wreckedTown(){
    const wave=Math.exp(-Math.abs(age-Math.hypot(camera.position.x+73,camera.position.z+266)/43)*2.1);
    if(!reduced)camera.rotateZ(wave*.047*Math.sin(age*23));
   }
-  camera.near=roam?.19:.39;camera.updateProjectionMatrix();camera.updateMatrixWorld();FX.clipNear.value=camera.near;
+  camera.near=.39;camera.updateProjectionMatrix();camera.updateMatrixWorld();FX.clipNear.value=camera.near;
   const point=camera.position;
   daylight(0);
   U.upheaval.value=age;
-  U.density.value=roam?.0089:age>11?.0021:.0038;
+  U.density.value=age>11?.0021:.0038;
   U.night.value*=1-smooth(0,6,age);
   U.ambient.value.lerp(new V(.54,.42,.34),smooth(0,3,age)*.78);
   U.sunTint.value.lerp(new V(1.14,.49,.21),smooth(0,3,age)*.89);
   U.accumulation.value*=1-smooth(0,4,age);
-  fg.instanceCount=Math.floor(flakes*(roam?.10:.04));fall.value.y-=dt*1.72;fall.value.x+=dt*1.36;
-  scatter(age,roam);motion(age,roam);
+  fg.instanceCount=Math.floor(flakes*.04);fall.value.y-=dt*1.72;fall.value.x+=dt*1.36;
+  scatter(age);motion(age);
   illumination(town,point);cull(town);renderView(town);
  }
 
- function wander(dt){
-  const dx=(keys.KeyD?1:0)-(keys.KeyA?1:0)+padIn.lx,dz=(keys.KeyS?1:0)-(keys.KeyW?1:0)+padIn.ly;
-  const rate=dt*(keys.ShiftLeft||keys.ShiftRight?5.8:2.55)/Math.max(1,Math.hypot(dx,dz)),c=Math.cos(yaw),q=Math.sin(yaw);
-  const clear=(x,z)=>Math.abs(x)<441&&Math.abs(z)<341&&!blockers.some(([u,v,w,d])=>Math.abs(x-u)<w+.27&&Math.abs(z-v)<d+.27);
-  const x=player.x,z=player.z,X=x+(dx*c+dz*q)*rate,Z=z+(dz*c-dx*q)*rate;
-  if(clear(X,z))player.x=X;if(clear(player.x,Z))player.z=Z;
-  const dist=Math.hypot(x-player.x,z-player.z);stride+=dist;bob+=4*dist;if(stride>.81){step('concrete');stride=0}
- }
- return {show,wander};
+ return {show,effects};
 }
 
 function disasterFrame(dt){
@@ -496,9 +485,10 @@ function disasterFrame(dt){
    saveWalk();
   }
  }
- const roam=story.step==='ashes',t=roam?30:story.disaster;
+ const t=story.disaster;
  $('hint').textContent='';$('workPin').hidden=$('meter').hidden=$('quest').hidden=$('film').hidden=$('record').hidden=true;
  $('speech').hidden=true;
+ if(story.step==='ashes')return ghostFrame(dt);
  const lines=[
   [0,2.4,['Щит управления','Control room'],['Команда принята.','Shutdown requested.']],
   [2.4,5.1,['Авария','Emergency'],['ОТКАЗ СИСТЕМЫ · РАСПЛАВЛЕНИЕ АКТИВНОЙ ЗОНЫ','SYSTEM FAILURE · CORE MELTDOWN']],
@@ -509,35 +499,29 @@ function disasterFrame(dt){
  }
  if(ac&&active){
   const at=ac.currentTime;
-  for(const bus of [tvSound,hum,hiss,windSound])bus.gain.setTargetAtTime(bus===windSound&&roam?.135:.0001,at,.21);
-  for(const n of [2.4,3.2,4,4.8,5.6,6.4,7.2])if(t0<n&&t>=n&&!roam)pulse('triangle',465,698,1650,.122,.65);
-  if(!roam)for(const stamp of [11.4,14.18,18.61,20.23])if(t0<stamp&&t>=stamp){
+  for(const bus of [tvSound,hum,hiss,windSound])bus.gain.setTargetAtTime(.0001,at,.21);
+  for(const n of [2.4,3.2,4,4.8,5.6,6.4,7.2])if(t0<n&&t>=n)pulse('triangle',465,698,1650,.122,.65);
+  for(const stamp of [11.4,14.18,18.61,20.23])if(t0<stamp&&t>=stamp){
    pulse('noise',0,0,295,.35,1.81);pulse('sine',91,26,220,.19,1.56);
    for(let j=0;j<7;j++)pulse('noise',0,0,700+422*j,.124,.23,j*.113);
   }
-  if(t0<8.5&&t>=8.5&&!roam){
+  if(t0<8.5&&t>=8.5){
    pulse('noise',0,0,3200,.34,.64);pulse('sine',125,28,400,.28,3.2);
    for(let j=0;j<7;j++)pulse('noise',0,0,185+j*56,.43-j*.048,3.9,.26+j*.65);
    pulse('sine',2600,1750,4100,.022,6,2.3);
   }
-  if(roam&&Math.floor(time)!==Math.floor(time-dt)&&Math.random()<.14)pulse('noise',0,0,170,.105,2.4);
  }
  let fade=0;
- if(!roam&&t<6.8){
+ if(t<6.8){
   pose();camera.rotateZ(t>2.4?.008*Math.sin(t*23):0);camera.updateMatrixWorld();daylight(0);life();illumination(town);cull(town);renderView(town);
   fade=smooth(6.39,6.8,t);
  }else{
   debrisScene??=wreckedTown();
-  if(roam&&active){
-   padLook(dt);debrisScene.wander(dt);
-
-   $('hint').textContent='';
-  }
-  debrisScene.show(t-6.8,run,roam);
-  fade=roam?0:Math.max(1-smooth(6.8,7.18,t),smooth(22.76,23.6,t));
+  debrisScene.show(t-6.8,run);
+  fade=Math.max(1-smooth(6.8,7.18,t),smooth(22.76,23.6,t));
  }
- const flare=!roam&&t>=8.5&&t<9.73;
- $('black').style.background=flare?'#fff1c6':!roam&&t>2.4&&t<6.25?'#bd1b06':'#000';
+ const flare=t>=8.5&&t<9.73;
+ $('black').style.background=flare?'#fff1c6':t>2.4&&t<6.25?'#bd1b06':'#000';
  $('black').style.opacity=active?(flare?(1-smooth(8.5,9.73,t))*(matchMedia('(prefers-reduced-motion: reduce)').matches?.12:.78):t>2.4&&t<6.25?.11+.07*Math.sin(t*7):fade):0;
  if(active&&(saveAge+=dt)>1)saveWalk();
 }

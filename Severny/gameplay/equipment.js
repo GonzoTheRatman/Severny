@@ -86,7 +86,7 @@ function drawMap(){
  mapTarget(0,-290,1000,9,tr('ЖЕЛЕЗНАЯ ДОРОГА'));
  for(const b of blocks){
   const side=Math.abs(Math.sin(b.a))>.5,w=side?15:b.width,d=side?b.width:15;
-  rect(g,b.id===37?'#92918a':'#c3af8b',b.x-w/2,b.z-d/2,w,d);
+  rect(g,b.id===37&&!sitesById.get(37).renewed?'#92918a':'#c3af8b',b.x-w/2,b.z-d/2,w,d);
   border(b.x-w/2,b.z-d/2,w,d,ink,1.65);
   label(b.id,b.x,b.z+(b.id<=2?-11:.5),side?10:11,'#484333');
   mapTarget(b.x,b.z,w,d,tr(b.name)+' · № '+b.id,b);
@@ -133,6 +133,10 @@ function drawMap(){
   if(post){g.save();g.strokeStyle='#a83928';g.lineWidth=2.3;g.beginPath();g.ellipse(post.x,post.z,26,16,-.28,0,TAU);g.stroke();g.restore()}
  }
  if(ownCar&&driving!==ownCar)carIcon(ownCar.x,ownCar.z);
+ for(const s of ruins){
+  line(g,rust,2,s.x-5,s.z-5,s.x+5,s.z+5);
+  line(g,rust,2,s.x-5,s.z+5,s.x+5,s.z-5);
+ }
  g.save();g.translate(-475,-230);
  label('N',0,-37,17);line(g,ink,1.5,0,-20,0,24,-8,2,0,-24,8,2,0,24);
  line(g,ink,1.25,-16,1,16,1);g.restore();

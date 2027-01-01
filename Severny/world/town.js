@@ -705,18 +705,25 @@ function townscape(){
   const w=Math.abs(c)*3.5+Math.abs(s)*2.5,d=Math.abs(c)*2.5+Math.abs(s)*3.5;
   transformerSites.push(rectangle(x-w,z-d,x+w,z+d));
  }
- for(const b of blocks)building(b);
+ for(const b of blocks){
+  const sideways=Math.abs(Math.sin(b.a))>.5;
+  townSite(b.id,b.x,b.z,sideways?6:b.width/2,sideways?b.width/2:6,b.level*b.floors+.6,()=>building(b));
+ }
  courtyard();
  const r=rng('industry');
- powerStation();
+ townSite('station',-73,-266,60,16,34,powerStation);
  zone(-97,-269,99);
  pipes(46,21,25);forecourt();
  for(let i=0;i<26;i++)r(); // Preserve the paint sequence of the remaining garage rows.
- oldCemetery();canteen();school();
- postOffice();
+ oldCemetery();
+ townSite('canteen',-213,-250,12,8,5,canteen);
+ townSite('school',35.5,280.5,23.5,22.5,12,school);
+ townSite('post',121,-263,22.5,8.5,7,postOffice);
+ townSite('water',183,-255,5,5,22.5,()=>{
  zone(121,-263,110);
  cyl(62,9,8,6,18,0x986859,panels);cyl(62,19,8,10,7,0x686b66,panels);
  solid(62,8,6,6);
+ });
  railway();
  zone(0,-290);
  for(let s of [-1,1]){
@@ -724,18 +731,22 @@ function townscape(){
   for(let j=0;j<9;j++)box(s*8,1.04+j*.66,s*4,.16,.66,.12,j%2?whiteC:rust);
   for(let a of [-1,1])ball(s*8+.25*a,2.77,s*4,.45,.45,.45,0xa12a20,bulb);
  }
- cultureHall();
- grocery();
+ townSite('hall',38,119,11,17,12,cultureHall);
+ townSite('shop',-29,75,7,10.5,6,grocery);
  remembrance();
- pharmacy();
+ townSite('pharmacy',35,-91,11.5,5.5,5,pharmacy);
  for(const b of blocks){
   if(b.id%3!==1)continue;
+  const lot=transformerSites[Math.floor((b.id-1)/3)];
+  townSite('hut'+b.id,lot.x,lot.z,lot.w/2,lot.d/2,3.4,()=>{
   zone(b.x,b.z,48);origin(b.x,b.z,b.a);
   shed(8,-13,0,7,5,3.4,0x867f70);sign(8,2,-10.45,1.22,.55,'⚡ 380 В','#fbd050','#242321');
   build.hums.push(new V(ox+8*cs-13*sn,1,oz-13*cs-8*sn));
+  });
  }
  zone(-153,-78,91);pipes(0,-58,120);
- zone(261,136,68);garages(r,-45,15,11);pipes(-50,-32,56);
+ townSite('garages',234.25,151,20.1,3,2.6,()=>{zone(261,136,68);garages(r,-45,15,11)});
+ zone(261,136,68);pipes(-50,-32,56);
  // Groves grow in unused lots. Keep the road network and door approaches open.
  publicPaving();streetFurniture();placeYards();
  const obstacles=town.boxes.concat(yards,approaches,rectangle(-216,-242,-210,-220),rectangle(-57,146,-19,160));

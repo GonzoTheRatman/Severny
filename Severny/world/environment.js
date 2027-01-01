@@ -123,9 +123,17 @@ const fall=uni(new V()),flurry=new T.Mesh(fg,new T.ShaderMaterial({
  void main(){float a=1.-smoothstep(.04,1.,dot(localUV,localUV));gl_FragColor=vec4(.25+ambient*1.55,alpha*a);}`
 }));
 flurry.frustumCulled=false;scene.add(flurry);
+let refreshVapour=()=>{};
 function vapour(){
  const data=[];for(const p of town.steam)for(let i=0;i<44;i++)data.push(p.x,p.y,p.z,i/44);
  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(data),4));
+ refreshVapour=()=>{
+  const pos=g.attributes.position;
+  town.steam.forEach((v,i)=>{
+   for(let j=0;j<44;j++)pos.setY(i*44+j,v.site?.down?-500:v.y);
+  });
+  pos.needsUpdate=true;
+ };
  const steamCloud=new T.Points(g,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:U,
   vertexShader:`uniform float clock,wind;varying float a;
   void main(){
@@ -177,7 +185,7 @@ function illumination(w,pos=player){
  const limit=w!==town&&flat?16:8;
  distances.fill(2600);best.fill(-1);
  for(let i=0;i<w.lights.length;i++){
-  const l=w.lights[i],d=(l.x-pos.x)**2+(l.z-pos.z)**2+(l.y-pos.y-1.6)**2;
+  const l=w.lights[i];if(l.site?.down)continue;const d=(l.x-pos.x)**2+(l.z-pos.z)**2+(l.y-pos.y-1.6)**2;
   if(d>=distances[limit-1])continue;
   let j=limit-1;
   while(j>0&&d<distances[j-1]){distances[j]=distances[j-1];best[j]=best[j-1];j--}

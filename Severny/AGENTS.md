@@ -21,6 +21,9 @@ Edit the smallest relevant source files. Start with `rg -n 'symbol' folder/` and
 | Blocks, apartment IDs, streets, trees, snow banks | `world/town.js` including `townscape` |
 | Entrance finishes, letterboxes, stair walls and props | `world/landings.js` for building styles, textures and landing details. `portal` in `world/buildings.js`, `stairwell` in `world/interiors.js`, cabins in `gameplay/elevators.js`. For smokers see `residence` and `person` in `world/residents.js` |
 | Residential buildings, flat shell, special scenes | `world/buildings.js`, `world/interiors.js` (`apartmentScene`, `tableau`) |
+| Movable belongings, breakage and liquids | `gameplay/props.js` handles carry, collision and effects. Wrap a whole item with `loose(kind, draw)` in its furnishing function. Use `propTop` for physics-only surface heights. Preloading lives in `prepareHomes` in `core/renderer.js` and `finishSets` in `world/interiors.js`. |
+| Home persistence, packed objects and nameplate | `gameplay/home.js`, stored by each mode. Keep deterministic loose object ordering for saved placements. |
+| Ruins and reconstruction | `townSite` in `gameplay/rebuilding.js`, registered in `world/town.js`. Story uses `story/afterlife.js` and Freeplay uses `freeplay/launcher.js`. |
 | Apartment interactions and search spots | `gameplay/household.js` for controls, movement and fixtures, registered during furnishing in `world/furniture.js`, `world/apartments.js` and `world/interiors.js`. Freeplay tins use `inside.caches` in `freeplay/salvage.js`. Keep four common kitchen slots available in all plans. |
 | Room arrangements, decorations, palettes | `world/apartments.js` for layouts and small objects, `world/furniture.js` for `household` and reusable pieces. Use `diningSpot` for kitchen seating |
 | Grocery and pharmacy, school and canteen | `world/shops.js`, `world/school.js` |

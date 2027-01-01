@@ -1,11 +1,15 @@
 await loading('Интерьеры',.418);
-// 08 · Interior gen. Only the current address owns geometry and generated finishes.
+// 08 · Interior gen. Geometry belongs to the current address. Finishes are shared.
 const finishCache=new Map();
+const finishSets={plaster:1,decay:1,skim:1,tile:1,wood:1,parquet:1,lino:1,paper:5,runner:3,rug:18};
+const finishPixels=navigator.deviceMemory<=4?512:768;
 function finish(kind,s=0){
  const key=kind+':'+s,cached=finishCache.get(key);
- if(cached){finishCache.delete(key);finishCache.set(key,cached);return cached}
+ if(cached)return cached;
  const r=rng(kind,s);
- const tex=fineSurface(384,(g,w,h)=>{
+ const tex=paint(finishPixels,finishPixels,g=>{
+  const w=384,h=384;
+  g.scale(finishPixels/w,finishPixels/h);
   rect(g,'#f1eada',0,0,w,h);
   if(kind==='tile'||kind==='lino'){
    for(let i=0;i<6;i++)for(let j=0;j<6;j++){
@@ -138,11 +142,6 @@ function finish(kind,s=0){
  const type=['wood','parquet','lino','tile'].includes(kind)?'FLOORING':'WALL';
  const m=material(tex,type);
  finishCache.set(key,m);
- if(finishCache.size>14){
-  const firstKey=finishCache.keys().next().value,old=finishCache.get(firstKey);
-  finishCache.delete(firstKey);old.uniforms.tex.value.dispose();old.uniforms.finishMap.value?.dispose();
-  materials.delete(old.key);old.dispose();
- }
  return m;
 }
 function wall(x,z,w,d,h,c,m,y=0){
@@ -183,7 +182,9 @@ function stairwell(b,e){
     box(.796,y+1.44,.001,.114,.166,.064,0x362e28);
     ball(.796,y+1.44,.044,.068,.068,.054,0xe0d5aa);
     ball(0,y+1.425,.128,.052,.052,.03,0x191616);
-    sign(0,y+1.67,.126,.31,.16,A.num,'#302c22','#ffe9b2');
+    if(A.id===OWN_FLAT){
+     ownDoorSkin(0,.133,0,y);
+    }else sign(0,y+1.67,.126,.31,.16,A.num,'#302c22','#ffe9b2');
     ball(.44,y+1,.18,.13,.13,.18,0xc0a276);
     if(r()<.6)for(let j=0;j<5;j++)for(let i=0;i<4;i++)ball((i-1.5)*.28,y+.3+j*.29,.124,.036,.036,.02,0xc2a075);
     door(0,y,.27,0,'flat',A.id);
@@ -256,45 +257,57 @@ function stairHeight(x,z,prev){
 function pastime(x,y,z,theme=home.theme){
  local(x,z,0,()=>{
   if(theme==='music'){
-   soft(0,y+.045,0,.443,.09,.347,home.deep);
-   cyl(-.048,y+.099,0,.295,.021,ink);
-   for(let j=0;j<4;j++)ring(-.048,y+.113,0,.198-j*.029,.198-j*.029,0x444243,Q);
-   cyl(-.048,y+.115,0,.077,.009,0xb04625);
-   bar(.164,y+.14,-.121,.074,y+.133,.058,.013,steel);
-   box(.077,y+.123,.06,.021,.027,.039,china);
+   loose('turntable',()=>{
+    soft(0,y+.045,0,.443,.09,.347,home.deep);
+    cyl(-.048,y+.099,0,.295,.021,ink);
+    for(let j=0;j<4;j++)ring(-.048,y+.113,0,.198-j*.029,.198-j*.029,0x444243,Q);
+    cyl(-.048,y+.115,0,.077,.009,0xb04625);
+    bar(.164,y+.14,-.121,.074,y+.133,.058,.013,steel);
+    box(.077,y+.123,.06,.021,.027,.039,china);
+   });
    journal(-.368,y,0,14,.118);
   }else if(theme==='photography'){
-   soft(0,y+.087,0,.216,.144,.123,ink,enamel);
-   box(0,y+.152,0,.216,.029,.125,steel);
-   bar(0,y+.083,.066,0,y+.083,.131,.116,ink);
-   bar(0,y+.083,.121,0,y+.083,.145,.081,steel);
-   bar(0,y+.083,.141,0,y+.083,.15,.062,0x223340);
+   loose('camera',()=>{
+    soft(0,y+.087,0,.216,.144,.123,ink,enamel);
+    box(0,y+.152,0,.216,.029,.125,steel);
+    bar(0,y+.083,.066,0,y+.083,.131,.116,ink);
+    bar(0,y+.083,.121,0,y+.083,.145,.081,steel);
+    bar(0,y+.083,.141,0,y+.083,.15,.062,0x223340);
+   });
    for(let k=0;k<4;k++)local(-.245+k*.134,.061,(home.r()-.5)*.49,()=>put(quad,prints,whiteC,0,y+.002+k*.001,0,.155,.095,1,0,-Q,8+k%3));
   }else if(theme==='needlework'){
-   put(bowlForm,millwork,0xab773d,0,y,0,.308,.162,.291);
-   for(let j=0;j<4;j++)ball(.067*Math.cos(j*Q),y+.156,.067*Math.sin(j*Q),.121,.122,.127,j%2?home.sofa:home.accent,textile);
-   for(let s of [-1,1])bar(0,y+.09,0,s*.175,y+.39,0,.008,steel);
-   pad(-.306,y+.028,0,.269,.061,.282,home.pale,plaid);
+   loose('basket',()=>{
+    put(bowlForm,millwork,0xab773d,0,y,0,.308,.162,.291);
+    for(let j=0;j<4;j++)ball(.067*Math.cos(j*Q),y+.156,.067*Math.sin(j*Q),.121,.122,.127,j%2?home.sofa:home.accent,textile);
+    for(let s of [-1,1])bar(0,y+.09,0,s*.175,y+.39,0,.008,steel);
+   });
+   loose('linen',()=>{
+    pad(-.306,y+.028,0,.269,.061,.282,home.pale,plaid);
+   });
   }else if(theme==='gardener'){
    vase(-.087,y,0,.239,home.deep);bottle(.21,y,-.021,.18,0x3e6047);
   }else if(theme==='radio'){
    valveRadio(0,y,-.07);
    journal(-.418,y,.012,13,-.11);
   }else if(theme==='chess'){
-   box(0,y+.016,0,.49,.032,.49,timber);
-   for(let j=0;j<8;j++)for(let i=0;i<8;i++){
-    const X=(i-3.5)*.058,Z=(j-3.5)*.058;
-    box(X,y+.034,Z,.058,.005,.058,(i+j)%2?0x60412b:0xe9cea0);
-    if((j===0||j===7||j===1&&i%2||j===6&&i%2===0)){
-     const col=j<2?ink:china,h=j===1||j===6?.045:.073;
-     cyl(X,y+.041,Z,.038,.009,col);
-     cyl(X,y+.04+h/2,Z,.017,h,col);
-     ball(X,y+.04+h,Z,.032,.032,.032,col);
+   loose('chess',()=>{
+    box(0,y+.016,0,.49,.032,.49,timber);
+    for(let j=0;j<8;j++)for(let i=0;i<8;i++){
+     const X=(i-3.5)*.058,Z=(j-3.5)*.058;
+     box(X,y+.034,Z,.058,.005,.058,(i+j)%2?0x60412b:0xe9cea0);
+     if((j===0||j===7||j===1&&i%2||j===6&&i%2===0)){
+      const col=j<2?ink:china,h=j===1||j===6?.045:.073;
+      cyl(X,y+.041,Z,.038,.009,col);
+      cyl(X,y+.04+h/2,Z,.017,h,col);
+      ball(X,y+.04+h,Z,.032,.032,.032,col);
+     }
     }
-   }
+   });
   }else if(theme==='study'){
    journal(-.058,y,.01,15,-.085);
-   bar(-.046,y+.026,-.074,.095,y+.027,.04,.011,0x183145);
+   loose('pen',()=>{
+    bar(-.046,y+.026,-.074,.095,y+.027,.04,.011,0x183145);
+   });
    stack(.258,y,-.008,2,.07);
   }else{
    teapot(.102,y,-.04);mug(-.139,y,.061,home.deep);
@@ -316,9 +329,11 @@ function hall(A,plan){
   table(2.139,5.078,1.751,.541,.415);
   for(let j=0;j<3;j++)for(let s of [-1,1]){
    const X=1.583+j*.52+s*.093,Z=4.988+r()*.061,C=j===1?0x815e3e:0x363232;
-   soft(X,.067,Z,.154,.118,.313,C,enamel,0,0,pillow);
-   soft(X,.031,Z,.146,.039,.327,ink,enamel);
-   cyl(X,.151,Z+.076,.139,j===0?.261:.146,C);
+   loose('boot',()=>{
+    soft(X,.067,Z,.154,.118,.313,C,enamel,0,0,pillow);
+    soft(X,.031,Z,.146,.039,.327,ink,enamel);
+    cyl(X,.151,Z+.076,.139,j===0?.261:.146,C);
+   });
   }
   box(2.098,1.943,5.329,1.97,.183,.081,timber,millwork);
   soft(2.098,2.095,5.2,2.043,.061,.412,timber);
@@ -332,7 +347,9 @@ function hall(A,plan){
    for(let s of [-1,1])bar(x+s*.15,1.703,5.107,x+s*.204,1.058,5.028,.105,C,textile);
    for(let j=0;j<4;j++)ball(x,1.595-j*.152,5.06,.023,.023,.023,home.handle);
   }
-  pad(1.69,2.224,5.212,.351,.198,.277,home.deep);
+  loose('hat',()=>{
+   pad(1.69,2.224,5.212,.351,.198,.277,home.deep);
+  });
   put(drape,hangingPlaid,home.accent,2.32,1.646,5.041,.168,.663,.41);
   if(home.own){
    // The shift pass hangs on the coat at the existing story target.
@@ -390,7 +407,7 @@ function tableau(id,r){
   floor(.346,.02,-2.41,3.555,3.511,0xc99375,rug);
   lampStand(-1.411,0,-.655);
   table(-.762,-4.341,1.841,.633,.75);
-  pastime(-.991,.797,-4.305,'needlework');vase(-.111,.797,-4.331,home.pale);
+  pastime(-.991,.797,-4.305,'needlework');vase(-.111,.797,-4.331,.264,home.pale);
   // The spare coat and the stopped clock belong together in this flat.
   box(.235,1.927,-4.85,.244,.079,.057,timber);
   bar(.235,1.933,-4.84,.235,1.961,-4.699,.023,brass);
@@ -528,7 +545,7 @@ function contactMap(w){
  U.roomMask.value=map;w.contact=map;
 }
 function apartmentScene(A){
- inside.actions=[];inside.caches=[];inside.walls=[];
+ inside.actions=[];inside.caches=[];inside.walls=[];inside.props=[];
  const r=mulberry32(A.clutterSeed),p=rng('palette',A.palette);
  const era=eras.indexOf(A.era),plan=plans.indexOf(A.floorplan);
  // Keep legacy registry IDs. Some families have newer finishes but inherited furniture.
@@ -608,6 +625,7 @@ function apartmentScene(A){
   gap(-2,3.32,1,entry);gap(3.32,7.5,1,4.54);
  }
  box(0,1.1,5.36,1.34,2.2,.11,0x51362b);ball(.47,1.02,5.26,.1,.1,.14,0xcbb076);door(0,0,5.07,PI,'back',A.id);
+ if(A.id===OWN_FLAT)ownDoorSkin(0,5.295,PI);
  hall(A,plan);
  function fixture(x,z,power=5.1){lampControl(x,H-.34,z,()=>ceilingFixture(x,z,H,power,z>1||x>4))}
  function windowAt(x){
@@ -690,5 +708,6 @@ function apartmentScene(A){
  }
  furnishEntry(A,plan);
  U.warmth.value.set(1,.747+p()*.173,.546+p()*.278);
+ setupProps(build,H);
  contactMap(build);
 }

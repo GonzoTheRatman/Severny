@@ -14,6 +14,7 @@ function recoverMouse(){
 }
 canvas.addEventListener('click',e=>{
   if(e.button!==0||!active||missionMenu.open||guideDialog.open||$('restartDialog').open)return;
+  if(canLaunch()){launch();return}
   onKeyDown(padEvent('KeyE'));
  });
 // Xbox-style controllers through the Gamepad API (standard layout). Sticks and
@@ -46,7 +47,7 @@ function pickPad(){
  return pads.find(live)||pads.find(p=>/xinput|xbox/i.test(p.id))||pads[0]||null;
 }
 function pollPad(){
- if(!padReady||$('restartDialog').open)return;
+ if(!padReady||doorDialog.open||$('restartDialog').open)return;
  const gp=pickPad();
  if(!gp){
   for(const code in padOwned)if(padOwned[code]){keys[code]=false;padOwned[code]=false}
@@ -79,6 +80,9 @@ function pollPad(){
   }
   // L3 toggles running on and off with a single press.
   if(edge(10)){padRunning=!padRunning;usingPad=true}
+  if(edge(5)&&outsideOnFoot())onKeyDown(padEvent('KeyV'),true);
+  if(edge(4)&&canLaunch())launch();
+  if(edge(5)&&flat&&!tool)onKeyDown(padEvent('KeyG'),true);
   if(edge(5)&&tool==='map')onKeyDown(padEvent('KeyB'),true);
   const want={Space:down(4),KeyR:down(5),ShiftLeft:tuning()?down(1):padRunning,KeyW:rt>.3,KeyS:lt>.3};
   for(const code in want){
@@ -101,7 +105,7 @@ function padLook(dt){
  }
 }
 function onKeyDown(e,fromPad=false){
- if(!booted||$('restartDialog').open||guideDialog.open)return;
+ if(doorDialog.open||!booted||$('restartDialog').open||guideDialog.open)return;
  if(active&&!tool&&!lift&&!driving&&shiftTalking&&e.code==='Space'){e.preventDefault();if(!e.repeat){speechTime=0;nextShiftLine()}return}
  if(e.code==='Backquote'||e.key==='\u0060'){
   e.preventDefault();if(!e.repeat)toggleMissionMenu();return
@@ -121,7 +125,10 @@ function onKeyDown(e,fromPad=false){
  }
  if(active&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey)recoverMouse();
  if(!active)return;
- if(story.step==='ashes'){keys[e.code]=true;return}if(finale()||blow)return;
+ if(story.step==='ashes'){
+  if(e.code!=='KeyE'||fromPad||e.key!==e.code)keys[e.code]=true;
+  return;
+ }if(finale()||blow)return;
  if(detained()){
   if(e.repeat)return;
   if(story.step==='custody'){
@@ -152,7 +159,22 @@ function onKeyDown(e,fromPad=false){
   return;
  }
  if(e.repeat)return;
- if(e.code==='KeyE'){if(!tool)interact();return}
+ if(!tool&&!fading&&!lift&&e.code==='KeyH'&&personalDoor(target)){editDoor();return}
+ if(e.code==='KeyP'&&flat){packKey();return}
+ if(e.code==='KeyG'&&flat&&!tool&&!lift&&!blow){
+  if(inside.held)releaseProp(false);
+  else if(target?.type==='prop'||target?.owner?.type==='prop')grabProp(target.owner||target);
+  return;
+ }
+ if(e.code==='KeyV'&&outsideOnFoot()&&launcher.found){launcher.armed=!launcher.armed;click();return}
+ if(e.code==='KeyE'){
+  if(cacheNearby()){claimLauncher();return}
+  if(canRebuildHere()&&nearestRuin().range<rebuildRange){
+   if(fromPad||e.key!==e.code)keys.KeyE=true;
+   return;
+  }
+  if(!tool)interact();return;
+ }
  if(e.code==='KeyM'||e.code==='KeyC'){toggleTool(e.code==='KeyM'?'map':'watch');return}
  keys[e.code]=true;
  if(tool)return;
@@ -180,7 +202,7 @@ function syncPointer(){if(missionMenu.open||!selectedMode)return;
  active=locked;
  $('cover').classList.toggle('off',active);refreshTitle();
  if(!active){
-  if(!guideDialog.open)$('start').focus({preventScroll:true});
+  if(!guideDialog.open&&!doorDialog.open)$('start').focus({preventScroll:true});
   if(detained())$('black').style.opacity=0;
   if(driving)speed=0;
   resetKeys();$('hint').textContent='';target=null;raise=0;$('paper').hidden=true;$('tvset').hidden=true;saveWalk();

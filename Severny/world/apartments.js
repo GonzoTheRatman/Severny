@@ -7,63 +7,71 @@ function diningSpot(){
 }
 
 function samovar(x,y,z){
- local(x,z,0,()=>{
-  cyl(0,y+.013,0,.39,.025,steel,enamel);
-  cyl(0,y+.066,0,.208,.106,brass,enamel);
-  ball(0,y+.232,0,.292,.32,.292,brass,enamel);
-  for(const [h,w] of [[.115,.239],[.335,.292],[.37,.246],[.427,.118]])cyl(0,y+h,0,w,.034,brass,enamel);
-  for(const s of [-1,1]){
-   for(const H of [.208,.28])bar(s*.12,y+H,0,s*.197,y+H,0,.019,brass);
-   bar(s*.197,y+.192,0,s*.197,y+.296,0,.031,ink);
-   ball(s*.08,y+.391,0,.036,.045,.036,ink);
-  }
-  bar(0,y+.182,.109,0,y+.182,.219,.029,brass);
-  cyl(0,y+.178,.21,.03,.096,brass);
-  bar(-.046,y+.23,.21,.046,y+.23,.21,.017,ink);
-  cyl(0,y+.408,0,.078,.073,brass);
+ loose('samovar',()=>{
+  local(x,z,0,()=>{
+   cyl(0,y+.013,0,.39,.025,steel,enamel);
+   cyl(0,y+.066,0,.208,.106,brass,enamel);
+   ball(0,y+.232,0,.292,.32,.292,brass,enamel);
+   for(const [h,w] of [[.115,.239],[.335,.292],[.37,.246],[.427,.118]])cyl(0,y+h,0,w,.034,brass,enamel);
+   for(const s of [-1,1]){
+    for(const H of [.208,.28])bar(s*.12,y+H,0,s*.197,y+H,0,.019,brass);
+    bar(s*.197,y+.192,0,s*.197,y+.296,0,.031,ink);
+    ball(s*.08,y+.391,0,.036,.045,.036,ink);
+   }
+   bar(0,y+.182,.109,0,y+.182,.219,.029,brass);
+   cyl(0,y+.178,.21,.03,.096,brass);
+   bar(-.046,y+.23,.21,.046,y+.23,.21,.017,ink);
+   cyl(0,y+.408,0,.078,.073,brass);
+  });
  });
 }
 
 function rotaryPhone(x,y,z){
- local(x,z,-.19,()=>{
-  const c=home.gran?0x43332a:home.deep;
-  soft(0,y+.053,0,.23,.106,.219,c,enamel);
-  cyl(0,y+.113,.034,.129,.014,steel);
-  cyl(0,y+.122,.034,.057,.006,china);
-  for(let i=0;i<10;i++)cyl(.049*Math.cos(.55*i),y+.123,.034+.049*Math.sin(.55*i),.016,.005,ink);
-  movingParts(phoneControl(y),()=>{
-  for(const s of [-1,1]){
-   cyl(.104*s,y+.13,-.061,.074,.061,c,enamel);
-   bar(.104*s,y+.157,-.061,.056*s,y+.18,-.061,.04,c,enamel);
-  }
-  bar(-.06,y+.18,-.061,.06,y+.18,-.061,.039,c,enamel);
-  },(m,u)=>m.makeTranslation(0,.176*u,0));
-  for(let i=0;i<10;i++)ring(-.143,y+.019,-.05+i*.012,.029,.029,ink);
+ loose('phone',()=>{
+  local(x,z,-.19,()=>{
+   const c=home.gran?0x43332a:home.deep;
+   soft(0,y+.053,0,.23,.106,.219,c,enamel);
+   cyl(0,y+.113,.034,.129,.014,steel);
+   cyl(0,y+.122,.034,.057,.006,china);
+   for(let i=0;i<10;i++)cyl(.049*Math.cos(.55*i),y+.123,.034+.049*Math.sin(.55*i),.016,.005,ink);
+   movingParts(phoneControl(y),()=>{
+   for(const s of [-1,1]){
+    cyl(.104*s,y+.13,-.061,.074,.061,c,enamel);
+    bar(.104*s,y+.157,-.061,.056*s,y+.18,-.061,.04,c,enamel);
+   }
+   bar(-.06,y+.18,-.061,.06,y+.18,-.061,.039,c,enamel);
+   },(m,u)=>m.makeTranslation(0,.176*u,0));
+   for(let i=0;i<10;i++)ring(-.143,y+.019,-.05+i*.012,.029,.029,ink);
+  });
  });
 }
 
 function valveRadio(x,y,z){
- local(x,z,0,()=>{
-  soft(0,y+.153,0,.562,.302,.216,timber);
-  box(0,y+.187,.109,.503,.171,.011,0xb89668,textile);
-  for(let i=-9;i<=9;i++)box(i*.026,y+.187,.117,.006,.173,.006,0x56352a);
-  box(0,y+.067,.114,.331,.056,.009,0x30332b);
-  for(let i=-10;i<=10;i++)box(i*.015,y+.072,.121,.003,i%5?.016:.035,.004,0xf6d298);
-  radioControl(0,y+.153,.129);
-  box(.053,y+.066,.125,.005,.041,.004,rust);
-  for(const s of [-1,1])bar(s*.216,y+.066,.107,s*.216,y+.066,.153,.056,china);
+ loose('radio',()=>{
+  local(x,z,0,()=>{
+   soft(0,y+.153,0,.562,.302,.216,timber);
+   box(0,y+.187,.109,.503,.171,.011,0xb89668,textile);
+   for(let i=-9;i<=9;i++)box(i*.026,y+.187,.117,.006,.173,.006,0x56352a);
+   box(0,y+.067,.114,.331,.056,.009,0x30332b);
+   for(let i=-10;i<=10;i++)box(i*.015,y+.072,.121,.003,i%5?.016:.035,.004,0xf6d298);
+   radioControl(0,y+.153,.129);
+   box(.053,y+.066,.125,.005,.041,.004,rust);
+   for(const s of [-1,1])bar(s*.216,y+.066,.107,s*.216,y+.066,.153,.056,china);
+  });
  });
 }
 
 function nestingDolls(x,y,z){
  for(let i=0;i<3;i++){
   const X=x+i*.11,h=.208-i*.037,c=[0x9e2619,home.accent,0x215758][i];
-  ball(X,y+h*.34,z,h*.52,h*.68,h*.52,c,enamel);
-  ball(X,y+h*.74,z,h*.448,h*.5,h*.448,c,enamel);
-  ball(X,y+h*.75,z+h*.173,h*.29,h*.308,h*.123,0xffdb9c);
-  for(let s of [-1,1])ball(X+s*h*.054,y+h*.77,z+h*.232,.007,.008,.005,ink);
-  ball(X,y+h*.341,z+h*.244,h*.175,h*.167,h*.04,0xf6b535);
-  ring(X,y+h*.14,z,h*.409,h*.409,brass,Q);
+  loose('doll',()=>{
+   ball(X,y+h*.34,z,h*.52,h*.68,h*.52,c,enamel);
+   ball(X,y+h*.74,z,h*.448,h*.5,h*.448,c,enamel);
+   ball(X,y+h*.75,z+h*.173,h*.29,h*.308,h*.123,0xffdb9c);
+   for(let s of [-1,1])ball(X+s*h*.054,y+h*.77,z+h*.232,.007,.008,.005,ink);
+   ball(X,y+h*.341,z+h*.244,h*.175,h*.167,h*.04,0xf6b535);
+   ring(X,y+h*.14,z,h*.409,h*.409,brass,Q);
+  });
  }
 }
 
@@ -77,16 +85,20 @@ function chinaHutch(x,z,a){
   for(const X of [-.577,0,.577])box(X,1.56,.226,.018,.994,.016,home.handle);
   for(let j=0;j<3;j++){
    const X=(j-1)*.36;
-   bar(X,1.57,-.16,X,1.57,-.119,.267,china);
-   ring(X,1.57,-.111,.222,.222,home.deep);
+   loose('plate',()=>{
+    bar(X,1.57,-.16,X,1.57,-.119,.267,china);
+    ring(X,1.57,-.111,.222,.222,home.deep);
+   });
    mug(X,1.417,.106,china);
   }
   for(let j=-2;j<=2;j++){
    const X=j*.202;
-   cyl(X,1.751,0,.101,.014,steel,enamel);
-   cyl(X,1.805,0,.014,.1,china);
-   put(bowlForm,enamel,0xbcced3,X,1.844,0,.123,.123,.123);
-   ring(X,1.965,0,.12,.12,brass,Q);
+   loose('glass',()=>{
+    cyl(X,1.751,0,.101,.014,steel,enamel);
+    cyl(X,1.805,0,.014,.1,china);
+    put(bowlForm,enamel,0xbcced3,X,1.844,0,.123,.123,.123);
+    ring(X,1.965,0,.12,.12,brass,Q);
+   });
   }
   teapot(-.317,1.066,0);nestingDolls(.184,1.066,.061);
  });
@@ -111,9 +123,11 @@ function workCorner(x,z,a,theme=home.theme){
    pastime(0,.79,0,theme);
    if(theme==='music'||theme==='radio'){
     for(let s of [-1,1]){
-     soft(s*.694,.987,-.083,.235,.391,.221,home.deep);
-     bar(s*.694,.957,.027,s*.694,.957,.053,.141,ink);
-     bar(s*.694,1.102,.027,s*.694,1.102,.053,.072,steel);
+     loose('speaker',()=>{
+      soft(s*.694,.987,-.083,.235,.391,.221,home.deep);
+      bar(s*.694,.957,.027,s*.694,.957,.053,.141,ink);
+      bar(s*.694,1.102,.027,s*.694,1.102,.053,.072,steel);
+     });
     }
    }else{
     lampStand(.673,.79,-.077,.56);

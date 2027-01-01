@@ -82,7 +82,7 @@ function audio(){
  if(!ac)return;
  motorAudio();
  let near=40;
- for(let i=0;i<town.hums.length;i++)near=Math.min(near,town.hums[i].distanceTo(player));
+ for(let i=0;i<town.hums.length;i++)if(!town.hums[i].site?.down)near=Math.min(near,town.hums[i].distanceTo(player));
  const t=ac.currentTime;
  const indoorHere=indoorNow();updateSoundSpace();
  const plantRoom=!inside&&inStation(player.x,player.z);

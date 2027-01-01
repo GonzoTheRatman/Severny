@@ -89,6 +89,8 @@ Object.assign(english,{
  "Сажаем деревья": "Planting trees",
  "Шейдеры": "Shaders",
  "Улица и транспорт": "Streets and vehicles",
+ "Отделка квартир": "Apartment finishes",
+ "Мебель и предметы": "Furniture and belongings",
  "Бумажная карта Северного": "Paper map of Северный",
  "ПЛАН ГОРОДА": "TOWN MAP",
  "Северный    /    План города": "Северный    /    Town map",

@@ -100,11 +100,11 @@ function openGarageLot(){
  for(let z=shell.b-6;z<=shell.f;z++)heights.fill(0,landIndex(x-5,z),landIndex(x+6,z));
  U.snowField.value.needsUpdate=true;
  approaches.push(rectangle(x-bayHalf,shell.b-5.4,x+bayHalf,shell.b));
- town.lights.push({x,z:shell.b+5,y:3.3,s:8});
+ town.lights.push({site:sitesById.get(GARAGE_BLOCK),x,z:shell.b+5,y:3.3,s:8});
  // Leave door IDs intact for the town's precomputed pedestrian routes.
  ivanDoor=town.doors.find(d=>d.id===GARAGE_BLOCK+':1');
  ivanDoor.x+=.825; // Centre of the second bay, just east of the old entrance.
  ivanDoor.type='ivan';
  town.doors.find(d=>d.id===GARAGE_BLOCK+':2').type='shutter';
- town.lights.push({x:ivanDoor.x,z:ivanDoor.z+2.2,y:2.55,s:6});
+ town.lights.push({site:sitesById.get(GARAGE_BLOCK),x:ivanDoor.x,z:ivanDoor.z+2.2,y:2.55,s:6});
 }

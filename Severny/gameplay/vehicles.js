@@ -369,7 +369,7 @@ function makeRearScene(){
  w.sky=new T.Mesh(sky.geometry,sky.material);w.sky.renderOrder=-5;w.scene.add(w.sky,flurry.clone());
  for(const g of town.groups){
   if(g.school||g.station||g.postHall||g.auditorium)continue;
-  const copy={sphere:g.sphere,range:g.range,mode:g.mode,vehicle:g.vehicle,horizon:g.horizon,layers:[false,false],parts:new Map()};
+  const copy={renewed:g.renewed,site:g.site,sphere:g.sphere,range:g.range,mode:g.mode,vehicle:g.vehicle,horizon:g.horizon,layers:[false,false],parts:new Map()};
   for(const [key,p] of g.parts){
    if(p.layer||p.batch.mat===shade)continue;
    let b=w.batches.get(key);

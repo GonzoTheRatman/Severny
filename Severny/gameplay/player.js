@@ -25,6 +25,7 @@ function changeDoor(d){
   lift={at:d.id,to:granLiftFloor()||d.id,riding:false,after:0};showLift();saveWalk();return;
  }
  if(inside){
+  rememberHome();
   for(const b of inside.list){b.mesh.geometry.dispose();b.mesh.dispose()}
   for(const m of inside.owned){m.uniforms.tex.value.dispose();m.uniforms.finishMap.value?.dispose();materials.delete(m.key);m.dispose()}
   inside.contact?.dispose();U.roomMask.value=null;home=null;
@@ -39,7 +40,10 @@ function changeDoor(d){
   build=inside=world(new T.Scene());
   U.warmth.value.set(1,.75,.49);
   if(d.type==='flat'){
-   flat=registry.get(d.id);apartmentScene(flat);
+   flat=registry.get(d.id);
+   if(flat.id===OWN_FLAT)prepareKeepsakes();
+   apartmentScene(flat);
+   if(flat.id===OWN_FLAT)furnishHome();
    if(flat.id===GRAN)inside.doors.push({...granSeat(),type:'gran',id:GRAN});spawn(0,0,4.35,0);
    if(!restoring){window.onEnterApartment(flat.id);window.onVisitApartment(flat.id)}
   }else{
@@ -55,6 +59,7 @@ function changeDoor(d){
   }
   seal(inside);
   for(const d of inside.actions||[])poseHouse(d,0);
+  restoreBelongings();
   if(selectedMode==='free'&&workshop.met)placeSalvage();
  }
  interactables.length=0;interactables.push(...(inside||town).doors);
@@ -80,11 +85,13 @@ function goToSleep(){
  },900);
 }
 function interact(){
+ if(inside?.held){releaseProp(true);return}
  if(inside?.seated){standUp();return}
  if(!tool&&!lift&&!fading&&busUse())return;
  if(driving){exitCar();return}
  if(selectedMode==='story'&&storyInteraction())return;
  if(!target||fading||tool||lift)return;
+ if(target.type==='prop'){grabProp(target);return}
  if(target.type==='house'){useHouse(target);return}
  if(selectedMode==='free'&&freeplayAction(target))return;
  if(target.type==='car'){startCar(cars[target.id]);return}
@@ -98,11 +105,12 @@ function interact(){
  },245);
 }
 function facing(){
+ if(inside?.held){propHint(inside.held);return}
  if(inside?.seated){housePrompt(inside.seated);return}
  camera.getWorldDirection(look);let near=null,best=2.64;
  for(let i=0;i<interactables.length;i++){
   const d=interactables[i],x=d.x-player.x,z=d.z-player.z;
-  if(Math.abs(d.y-player.y)>.82)continue;
+  if(d.site?.down||Math.abs(d.y-player.y)>.82)continue;
   const distance=Math.hypot(x,z);
   const allowed=selectedMode==='free'?freeplayAllows(d.type):storyAllows(d);
   if(!allowed)continue;
@@ -129,6 +137,9 @@ function facing(){
   if(dist<best&&(dist<.43||x*look.x+z*look.z>dist*.51)){near=d;best=dist}
  }
  if(selectedMode==='story'&&storyPrompt(near))return;
+ if(personalDoor(near)&&Math.abs(near.x-player.x)*Math.abs(look.z)+Math.abs(near.z-player.z)*Math.abs(look.x)<.85){
+  target=near;$('hint').textContent=(usingPad?'A':'E')+'  '+tr(interactionLabel(near))+'   /   H  '+bi('Оформить дверь','Customise door');return;
+ }
  if(flat)near=houseFocus()||near;
  if(housePrompt(near))return;
  if(selectedMode==='free'&&freeplayPrompt(near))return;
@@ -296,6 +307,7 @@ function walk(dt){
   let dist=dt*(keys.ShiftLeft||keys.ShiftRight?3.96:1.55)*Math.min(1,Math.hypot(x,z)),speed=dist/Math.hypot(x,z);
   const oldX=player.x,oldZ=player.z;
   move((x*Math.cos(yaw)+z*Math.sin(yaw))*speed,(z*Math.cos(yaw)-x*Math.sin(yaw))*speed);
+  nudgeProps(player.x-oldX,player.z-oldZ);
   const advance=Math.hypot(player.x-oldX,player.z-oldZ);
   stride+=advance;bob+=advance*4.25;
   if(stride>.74){stride-=.74;step(surface())}

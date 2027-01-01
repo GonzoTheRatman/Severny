@@ -386,3 +386,40 @@ townscape();
 await loading('Сажаем деревья',.677);
 plantForest();vapour();interactables.push(...town.doors);
 U.warmth.value.set(1,.58,.235);
+
+// Populate the finite finish library before play. Preflight one furnished
+// room and stairwell without using any door, mission or save handlers.
+async function prepareHomes(){
+ let count=0;
+ for(const [kind,n] of Object.entries(finishSets))for(let i=0;i<n;i++){
+  if(count++%4===0)await loading('Отделка квартир',.92+count*.0016);
+  const m=finish(kind,i);
+  renderer.initTexture(m.uniforms.tex.value);
+  renderer.initTexture(m.uniforms.finishMap.value);
+ }
+ await loading('Мебель и предметы',.98);
+ const warm=buffer(4,4,T.HalfFloatType,true),warmth=U.warmth.value.clone();
+ const saved={inside,build,group,home,cloth,timber,rug,ox,oz,angle,detail,mask:U.roomMask.value};
+ renderer.setRenderTarget(warm);
+ try{
+  for(const make of [()=>stairwell(blocks[0],1),()=>apartmentScene(registry.get(OWN_FLAT))]){
+   const w=inside=build=world(new T.Scene());
+   make();seal(w);
+   for(const g of w.groups)g.layers.fill(true);
+   for(const b of w.list){
+    const p=b.parts[0],m=b.mesh;
+    m.count=1;m.instanceMatrix.array.set(p.matrices.subarray(0,16));
+    m.instanceColor.array.set(p.colors.subarray(0,3));b.info.array.set(p.info.subarray(0,4));
+   }
+   if(renderer.compileAsync)await renderer.compileAsync(w.scene,camera);
+   renderer.render(w.scene,camera);
+   for(const {mesh} of w.list){mesh.geometry.dispose();mesh.dispose()}
+   w.contact?.dispose();w.scene.clear();
+  }
+ }finally{
+  renderer.setRenderTarget(null);warm.dispose();
+  ({inside,build,group,home,cloth,timber,rug,detail}=saved);
+  origin(saved.ox,saved.oz,saved.angle);
+  U.warmth.value.copy(warmth);U.roomMask.value=saved.mask;
+ }
+}

@@ -48,7 +48,7 @@ function drawBus(v,base,box,part,person){
  }
  box(black,0,.886,3.86,1.09,.432,.06);
  for(let j=0;j<5;j++)box(steel,0,.735+.074*j,3.904,1.039,.023,.04);
- const slide=v.open?smooth(0,.35,transit.elapsed)*smooth(0,.35,busDwell-transit.elapsed):0;
+ const slide=v.open?smooth(0,.35,v.elapsed)*smooth(0,.35,busDwell-v.elapsed):0;
  for(const z of [-2.38,2.38])for(const side of [-1,1]){
   const Z=z+side*(.258+.48*slide);
   box(red,-1.129,1.09,Z,.065,.95,.508);
@@ -74,7 +74,7 @@ function drawBus(v,base,box,part,person){
  for(let i=0;i<2;i++){
   const z=i?-1.53:-2.98;
   const id=v.open?v.stop.people[i]:v.people[i];
-  if(!v.open||transit.elapsed>=3.85+i*.82)
+  if(!v.open||v.elapsed>=3.85+i*.82)
    person(id,v.x+.72*v.c+z*v.s,1.28,v.z-.72*v.s+z*v.c,v.a,'coat','sit');
  }
  person(29600+v.id*2,v.x+.56*v.c+2.86*v.s,1.31,v.z-.56*v.s+2.86*v.c,v.a,'driver','sit');
@@ -98,8 +98,8 @@ function drawStopPassengers(eye,person){
     continue;
    }
    const reach=Math.hypot(v.x-x,v.z-z)-.85;
-   const enter=sat((transit.elapsed-.4-i*.82)/3.45);
-   const exit=sat((transit.elapsed-.36-i*.82)/3.45);
+   const enter=sat((v.elapsed-.4-i*.82)/3.45);
+   const exit=sat((v.elapsed-.36-i*.82)/3.45);
    const step=u=>mix(.133,.82,smooth(.74,1,u));
    if(enter<1)show(stop.people[i],mix(front,2.38,enter),mix(-.48,reach,enter),step(enter),inward,enter>0,enter*reach);
    if(exit>0)show(v.people[i],mix(-2.38,rear,exit),mix(reach,-.48,exit),step(1-exit),inward+PI,exit<1,exit*reach);

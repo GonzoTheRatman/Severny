@@ -7,9 +7,9 @@ const lineOne=[
  [-309,332,[6,132]],[284,332,[7,60]],[284,24],[360,24],
  [360,-144],[195,-144,[8,-82]],[195,0],[0,0,[9,67]],[0,102]
 ];
-const transit={stops:[],fleet:[],phase:0,elapsed:0,durations:[],map:false};
+const transit={stops:[],fleet:[],clock:0,cycle:0,headway:0,map:false};
 let riding=null;
-const busDwell=5;
+const busDwell=5,busCount=8;
 function buildLine(){
  const points=[],stops=transit.stops;
  const segments=lineOne.map(([x,z,...calls],i)=>{
@@ -59,13 +59,12 @@ function buildLine(){
    s.path.push({...b,d:s.length});
   }
  }
- // The three legs run together. Use the longest to set their shared time.
- transit.spacing=stops.length/3;
- for(let i=0;i<stops.length;i++){
-  const longest=Math.max(...[0,1,2].map(j=>stops[(i+j*transit.spacing)%stops.length].length));
-  transit.durations.push(busDwell+2.5+longest/13);
- }
- for(let i=0;i<3;i++)transit.fleet.push({id:i,people:[29800+2*i,29801+2*i],offset:i*transit.spacing,halfWidth:1.13,halfLength:3.85});
+ // Each leg dwells at its start stop, then drives to the next. One loop clock
+ // runs the whole line, and the buses start one headway apart around it.
+ let cycle=0;
+ for(const s of stops){s.start=cycle;s.leg=busDwell+2.5+s.length/13;cycle+=s.leg}
+ transit.cycle=cycle;transit.headway=cycle/busCount;
+ for(let i=0;i<busCount;i++)transit.fleet.push({id:i,people:[29800+2*i,29801+2*i],halfWidth:1.13,halfLength:3.85});
  updateBuses(0);
 }
 function linePoint(stop,d){
@@ -77,26 +76,28 @@ function linePoint(stop,d){
 }
 function updateBuses(dt){
  const t=transit;
+ if(!t.cycle)return;
  for(const stop of t.stops)stop.since+=dt;
- t.elapsed+=dt;
- while(t.elapsed>=t.durations[t.phase]){
-  t.elapsed-=t.durations[t.phase];
-  t.phase=(t.phase+1)%t.stops.length;
- }
- const duration=t.durations[t.phase]-busDwell,age=Math.max(0,t.elapsed-busDwell);
- const ramp=Math.min(2.5,duration*.3);
- const u=(age<ramp?age*age/(2*ramp):age>duration-ramp?duration-ramp-(duration-age)**2/(2*ramp):age-ramp/2)/(duration-ramp);
+ t.clock=(t.clock+dt)%t.cycle;
  for(const v of t.fleet){
-  const stop=t.stops[(t.phase+v.offset)%t.stops.length],d=stop.length*u;
+  // Bus k trails bus 0 by k headways. Find its leg on the shared loop clock.
+  let local=(t.clock-v.id*t.headway)%t.cycle;
+  if(local<0)local+=t.cycle;
+  let i=0;
+  while(i<t.stops.length-1&&t.stops[i+1].start<=local)i++;
+  const stop=t.stops[i],elapsed=local-stop.start,duration=stop.leg-busDwell,age=Math.max(0,elapsed-busDwell);
+  const ramp=Math.min(2.5,duration*.3);
+  const u=(age<ramp?age*age/(2*ramp):age>duration-ramp?duration-ramp-(duration-age)**2/(2*ramp):age-ramp/2)/(duration-ramp);
+  const d=stop.length*u;
   if(v.stop!==stop)v.exchanged=false;
-  if(t.elapsed>=busDwell&&!v.exchanged){
+  if(elapsed>=busDwell&&!v.exchanged){
    [v.people,stop.people]=[stop.people,v.people];
    stop.since=age;v.exchanged=true;
   }
   const p=linePoint(stop,d),a=linePoint(stop,d-1),b=linePoint(stop,d+1);
   const angle=Math.atan2(b.x-a.x,b.z-a.z);
   if(riding===v)yaw+=Math.atan2(Math.sin(angle-v.a),Math.cos(angle-v.a));
-  Object.assign(v,p,{a:angle,s:Math.sin(angle),c:Math.cos(angle),stop,dist:d,open:t.elapsed<busDwell});
+  Object.assign(v,p,{a:angle,s:Math.sin(angle),c:Math.cos(angle),stop,dist:d,elapsed,open:elapsed<busDwell});
   if(riding===v)player.set(v.x-.58*v.c,.53,v.z+.58*v.s);
  }
 }
@@ -122,10 +123,9 @@ function busUse(){
  return true;
 }
 function busETA(stop){
- const t=transit,delta=(stop.index-t.phase+t.stops.length)%t.spacing;
- let eta=-t.elapsed;
- for(let i=0;i<(delta||t.spacing);i++)eta+=t.durations[(t.phase+i)%t.spacing];
- return Math.ceil(eta);
+ // Buses reach every stop one headway apart, so the next one is a modulo away.
+ const t=transit;
+ return Math.ceil(((stop.start-t.clock)%t.headway+t.headway)%t.headway);
 }
 function busPrompt(){
  if(inside||driving||intro||blow)return false;
@@ -135,7 +135,7 @@ function busPrompt(){
  const key=usingPad?'A':'E',next=transit.stops[(d.index+1)%transit.stops.length];
  let text=bi('Автобус 1','Bus 1')+'  ·  № '+d.id;
  if(v){
-  text+='   /   '+key+'  '+(riding?bi('Выйти','Get off'):bi('Сесть','Board'))+'  '+Math.ceil(busDwell-transit.elapsed)+'s';
+  text+='   /   '+key+'  '+(riding?bi('Выйти','Get off'):bi('Сесть','Board'))+'  '+Math.ceil(busDwell-v.elapsed)+'s';
  }else if(!riding)text+='   /   '+bi('Через ','Due in ')+busETA(d)+'s';
  if(riding||v)text+='   →   № '+next.id;
  target=v&&!riding?{type:'bus',vehicle:v,stop:d}:{type:'waiting'};
@@ -144,7 +144,7 @@ function busPrompt(){
 }
 
 // Keep the paper legible until the player requests the transit overlay.
-// Only the three position markers need to change while the map is open.
+// Only the bus position markers need to change while the map is open.
 function drawBusMap(g){
  const pins=$('busPins');pins.hidden=!transit.map;
  g.save();g.fillStyle='#17546b';g.textAlign='left';g.font='bold 14px Arial';
@@ -157,7 +157,7 @@ function drawBusMap(g){
    dot(g,'#17546b',d.x,d.z,4.4);dot(g,'#fff5cd',d.x,d.z,2.7);
    g.font='bold 10px Arial';g.fillStyle='#17546b';g.fillText(d.id,d.x+6,d.z-5);
   }
-  if(!pins.children.length)pins.innerHTML='<i></i><i></i><i></i>';
+  if(!pins.children.length)pins.innerHTML='<i></i>'.repeat(transit.fleet.length);
   updateBusMap();
  }
  g.restore();

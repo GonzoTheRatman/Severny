@@ -9,7 +9,7 @@ function saveRoam(){
  const w=workshop;
  try{
   localStorage.setItem(roamKey,JSON.stringify({
-   met:w.met,stock:w.stock,level:w.level,paint:[...w.owned.paint],horn:[...w.owned.horn],
+   renewed:sitesById.get(37).renewed,launcher:launcher.found,ruins:[...ruins].map(s=>s.id),decor:rememberHome(),met:w.met,stock:w.stock,level:w.level,paint:[...w.owned.paint],horn:[...w.owned.horn],
    fuel:w.fuel,condition:w.condition,nitro:w.nitro,seed:salvage.seed,taken:[...salvage.taken],
    car:driving?[player.x,player.z,yaw]:[ownCar.x,ownCar.z,ownCar.a],driving:!!driving,
    position:travelPosition(),yaw,pitch,door:inside?exteriorDoor.id:null,flat:flat?.id,
@@ -29,6 +29,10 @@ function resumeRoam(){
     data.door&&!d||data.flat&&!registry.has(data.flat)){
   storageUnavailable();return false;
  }
+ readDecor(data.decor);
+ if(data.renewed)renewWorks();
+ launcher.found=!!data.launcher;
+ for(const id of data.ruins||[])collapse(sitesById.get(id));
  const w=workshop;
  w.met=data.met;w.stock=data.stock;Object.assign(w.level,data.level);
  w.owned={paint:new Set(data.paint),horn:new Set(data.horn)};

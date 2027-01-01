@@ -11,10 +11,10 @@ const sources = [
   'world/culture', 'world/school', 'world/post-office', 'world/power-station',
   'world/landings', 'world/interiors', 'world/furniture', 'world/apartments', 'world/environment',
   'core/saves', 'gameplay/equipment', 'gameplay/navigation', 'gameplay/buses', 'gameplay/elevators',
-  'gameplay/vehicles', 'gameplay/household', 'gameplay/player', 'core/input', 'core/audio',
-  'freeplay/garage', 'core/renderer',
+  'gameplay/vehicles', 'gameplay/household', 'gameplay/props', 'gameplay/home', 'gameplay/player', 'core/input', 'core/audio',
+  'freeplay/garage', 'gameplay/rebuilding', 'freeplay/launcher', 'core/renderer',
   'story/chapters-1-3', 'story/story', 'story/cinematics',
-  'story/chapters-4-6', 'story/errands', 'story/interactions', 'story/mission-select',
+  'story/chapters-4-6', 'story/afterlife', 'story/errands', 'story/interactions', 'story/mission-select',
   'freeplay/save', 'freeplay/freeplay', 'freeplay/salvage', 'freeplay/upgrades', 'freeplay/work-order',
   'ui/interface', 'world/gait', 'world/wardrobe',
   'world/bus-model', 'world/residents', 'core/game'

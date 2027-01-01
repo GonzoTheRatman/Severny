@@ -69,7 +69,9 @@ function powerStation(){
  }
  disc(15,77.13,-7,3.11,.36,coal);lit(15,77.63,-7,.6,.87,.6,0xff351a);
  steam(15,77.3,-7);
- local(-81,0,0,()=>{
+ const mainStation=group;
+ townSite('tower',-154,-266,15,15,51,()=>{
+  zone(-154,-266,40,25);
   // Continuous concrete skirt below the cooling tower's lower ring.
   const shell=turned([[14.85,-.35],[14.85,.56],[14,3],[12,9],[10.45,16],[9.3,24],[8.65,32],[8.52,39],[8.86,45],[9.55,51],[9.12,51],[8.53,45],[8.21,39],[8,35]]);
   put(shell,stone,0xbab9af,0,0,0,1,1,1,0,0,0,1,12,6);
@@ -83,6 +85,7 @@ function powerStation(){
   ringAt(0,3.15,0,13.97,coal);ringAt(0,50.9,0,9.42,white);
   disc(0,.23,0,29.88,.62,steelBlue);
  });
+ group=mainStation;origin(-73,-266);
  for(const x of [-48,-14,22,48]){
   for(let k=0;k<2;k++){
    const X=x+k*1.2;

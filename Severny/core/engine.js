@@ -998,7 +998,7 @@ function cull(w,cam=camera,exclude=0){
  for(let i=0;i<w.groups.length;i++){
   const g=w.groups[i],s=g.sphere;
   const d=Math.max(0,Math.sqrt((eye.x-s.center.x)**2+(eye.z-s.center.z)**2)-g.range);
-  const eligible=(!g.mode||g.mode===(selectedMode||'story'))&&(!g.school||inSchool(eye.x,eye.z))&&(!g.station||inStation(eye.x,eye.z))&&(!g.postHall||inPost(eye.x,eye.z))&&(!g.auditorium||inHall(eye.x,eye.z))&&(!g.vehicle||g.vehicle!==driving)&&g.host!==exclude&&d<(U.upheaval.value> -5.&&U.upheaval.value<20.?430:g.horizon?470:w.rear?156:250);
+  const eligible=(g.renewed===undefined||g.renewed===!!g.site.renewed)&&(!g.site?.down||g.site.assembling)&&(!g.mode||g.mode===(selectedMode||'story'))&&(!g.school||inSchool(eye.x,eye.z))&&(!g.station||inStation(eye.x,eye.z))&&(!g.postHall||inPost(eye.x,eye.z))&&(!g.auditorium||inHall(eye.x,eye.z))&&(!g.vehicle||g.vehicle!==driving)&&g.host!==exclude&&d<(U.upheaval.value> -5.&&U.upheaval.value<20.?430:g.horizon?470:w.rear?156:250);
   const inView=eligible&&frustum.intersectsSphere(s);
   if(w===town){g.nearSun=eligible&&(inView||d<111);g.closeSun=d<80}
   const visible=inView||eligible&&w===town&&d<6;
