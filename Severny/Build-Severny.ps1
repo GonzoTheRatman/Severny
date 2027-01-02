@@ -3,9 +3,12 @@ $root = $PSScriptRoot
 . (Join-Path $root 'Severny-Console.ps1')
 $timer = [System.Diagnostics.Stopwatch]::StartNew()
 $success = $false
+$activity = 'Building Severny'
+$totalSteps = 3
 
 function Invoke-SevernyBuildStep {
-    param([string]$Arguments, [string]$Phase)
+    param([string]$Arguments, [string]$Phase, [int]$CompletedSteps)
+    Show-SevernyProgress -Activity $activity -CompletedSteps $CompletedSteps -TotalSteps $totalSteps -Phase $Phase
     $start = New-Object System.Diagnostics.ProcessStartInfo
     $start.FileName = (Get-Command node -ErrorAction Stop).Source
     $start.Arguments = $Arguments
@@ -18,40 +21,43 @@ function Invoke-SevernyBuildStep {
     $process = New-Object System.Diagnostics.Process
     $process.StartInfo = $start
     [void]$process.Start()
-    $stdout = $process.StandardOutput.ReadToEndAsync()
     $stderr = $process.StandardError.ReadToEndAsync()
-    $tick = 0
+    $stdout = New-Object System.Text.StringBuilder
     try {
-        while (-not $process.WaitForExit(100)) {
-            $position = $tick % 20
-            $bar = ('=' * $position) + '>' + ('.' * (19 - $position))
-            Write-Progress -Activity 'Building Severny' -Status "[$bar] $Phase" -PercentComplete -1
-            $tick++
+        # build.js reports the executable only after it has actually been written.
+        while ($null -ne ($line = $process.StandardOutput.ReadLine())) {
+            [void]$stdout.AppendLine($line)
+            Write-Host $line
+            if ($Arguments -eq 'build.js' -and $line.StartsWith('Built ')) {
+                Show-SevernyProgress -Activity $activity -CompletedSteps 1 -TotalSteps $totalSteps -Phase 'Running automated tests'
+            }
         }
-        $outText = $stdout.GetAwaiter().GetResult()
+        $process.WaitForExit()
+        $outText = $stdout.ToString()
         $errText = $stderr.GetAwaiter().GetResult()
-        if ($outText) { Write-Host $outText.TrimEnd() }
         if ($errText) { Write-Host $errText.TrimEnd() }
         if ($process.ExitCode -ne 0 -or ($outText + $errText).Contains('Automated tests failed')) {
             throw "$Phase failed."
         }
     }
     finally {
-        Write-Progress -Activity 'Building Severny' -Completed
         $process.Dispose()
     }
 }
 
 try {
-    Invoke-SevernyBuildStep 'build.js' 'Building and testing'
-    Invoke-SevernyBuildStep 'build.js --check' 'Verifying output'
+    Invoke-SevernyBuildStep 'build.js' 'Creating executable' 0
+    Invoke-SevernyBuildStep 'build.js --check' 'Verifying output' 2
     $success = $true
+    Show-SevernyProgress -Activity $activity -CompletedSteps $totalSteps -TotalSteps $totalSteps -Phase 'Finished'
+    Write-Progress -Activity $activity -Completed
     Show-SevernyThanks
 }
 catch {
     Write-Error -ErrorAction Continue $_
 }
 finally {
+    Write-Progress -Activity $activity -Completed
     $timer.Stop()
     $result = if ($success) { 'Success' } else { 'Fail' }
     $seconds = $timer.Elapsed.TotalSeconds.ToString('F2', [System.Globalization.CultureInfo]::InvariantCulture)

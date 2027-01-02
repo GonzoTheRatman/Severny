@@ -201,7 +201,7 @@ test('hidden windows and transitions do not skew refresh statistics and driving 
 
 test('title click waits for the ongoing preload and ignores duplicate choices',()=>{
   const g=game(section('ui/title.js','function beginChoice(', 'function finishChoice('),`
-    let chosenWorld='',atTitle=true,booted=false,selectedMode='',progressShare=0,usingPad=true,progressLabel='';
+    let chosenWorld='',atTitle=true,booted=false,selectedMode='',progressShare=0,progressPhase=1,usingPad=true,progressLabel='';
     const events=[],frames=[],tasks=[];
     function drawTitle(){events.push('busy:'+chosenWorld)}
     function requestAnimationFrame(fn){frames.push(fn)}
@@ -222,6 +222,7 @@ test('loading stages retain monotonic progress and yield through a display frame
   const g=game(section('core/startup.js','const loading=', "await loading('Инициализация'"),`
     let progressLabel='',progressShare=0,chosenWorld='wander';const window={};
     const frames=[],tasks=[],shown=[];
+    function loadingVisible(){return !!chosenWorld}
     function showProgress(){shown.push([progressLabel,progressShare])}
     function requestAnimationFrame(fn){frames.push(fn)}
     function setTimeout(fn){tasks.push(fn)}
@@ -234,4 +235,26 @@ test('loading stages retain monotonic progress and yield through a display frame
   assert.equal(g.run('progressShare'),.7);
   g.run('frames.shift()();tasks.shift()()');
   await second;
+});
+
+test('the loading display reports completed work phases rather than estimated time percentages',()=>{
+  const g=game(section('ui/title.js','function showProgress(){','setInterval('),`
+    const bootPhases=[['A','Engine'],['B','Town'],['C','Graphics'],['D','Apartments']];
+    let progressPhase=1,progressShare=0,progressLabel='Initializing';
+    const bi=(a,b)=>b,tr=s=>s,loadingMessage=()=> 'Loading message',loadingVisible=()=>true;
+    const segments=Array.from({length:4},()=>{const flags=new Set();return {flags,classList:{toggle:(k,on)=>on?flags.add(k):flags.delete(k)}}});
+    const nodes={loadPhase:{},loadTask:{},loadStage:{},loadPhaseCount:{},loadBar:{dataset:{},children:segments}};
+    function $(id){return nodes[id]}
+    const state=()=>[nodes.loadPhaseCount.textContent,segments.map(s=>[...s.flags])];
+  `);
+  g.run('showProgress()');
+  assert.equal(g.run('nodes.loadPhase.textContent'),'Loading message');
+  assert.equal(g.run('nodes.loadTask.textContent'),undefined);
+  assert.deepEqual(g.json('state()'),['1 / 4',[['current'],[],[],[]]]);
+  g.run('advanceBootPhase(2);progressShare=.99;showProgress()');
+  assert.deepEqual(g.json('state()'),['2 / 4',[['complete'],['current'],[],[]]]);
+  g.run('advanceBootPhase(1);advanceBootPhase(3);advanceBootPhase(4)');
+  assert.deepEqual(g.json('state()'),['4 / 4',[['complete'],['complete'],['complete'],['current']]]);
+  g.run('progressShare=1;showProgress()');
+  assert.deepEqual(g.json('state()'),['4 / 4',[['complete'],['complete'],['complete'],['complete']]]);
 });

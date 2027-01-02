@@ -114,7 +114,7 @@ test('all existing first-person hand meshes follow live glove changes',async()=>
     gloveForm=(...args)=>{const mesh=originalGloveForm(...args);gloveMeshes.add(mesh);return mesh};
     makeCockpit({});wrist=makeWrist();atlasView=makeHeldMap();strike.view=makeStrikeView();createLauncher();
     [
-      ['left driving grip',cockpit.grips[0].hand],['right driving grip',cockpit.grips[1].hand],
+      ['left driving grip',cockpit.grips[0].hand],['gear lever grip',cockpit.grips[1].hand],
       ['watch',wrist.arm],['left map grip',atlasView.left],['right map grip',atlasView.group.children[1]],
       ['punch and main weapon grip',strike.view.hand],['supporting weapon grip',strike.view.second],
       ['right bazooka grip',launcher.grips.children[0]],['left bazooka grip',launcher.grips.children[1]]
@@ -144,6 +144,46 @@ test('all existing first-person hand meshes follow live glove changes',async()=>
       assert.equal(mesh.material.map,snowflake?kit.snowflake:kit.weave,`${label} ${id}`);
     }
   }
+});
+
+test('shifting keeps the glove on the knob and the elbow beside the seat',async()=>{
+  const g=await gloveGame();
+  assert.ok(g.run(`
+    makeCockpit({});
+    const right=cockpit.grips[1],lever=cockpit.gearLever;
+    const elbow=()=>right.arm.localToWorld(new V(0,-310,0));
+    const anchor=elbow();
+    anchor.z>0 && anchor.y>lever.position.y && gearGates.every(([z,x])=>{
+      lever.rotation.set(x,0,z);right.pose(0);
+      return elbow().distanceTo(anchor)<1e-6 &&
+        right.hand.getWorldPosition(new V()).distanceTo(lever.localToWorld(new V(0,.171,.037)))<1e-6;
+    })
+  `));
+});
+
+test('the driver holds the wheel and gear lever, with clutch and pedals following shifts and driving inputs',async()=>{
+  const g=await gloveGame();
+  g.run('makeCockpit({})');
+  assert.equal(g.run('cockpit.grips[0].hand.parent===cockpit.wheel'),true);
+  assert.equal(g.run('cockpit.grips[1].hand.parent===cockpit.gearLever'),true);
+  g.run('for(let i=0;i<8;i++)animateDriverControls(cockpit,.02,0,1,false)');
+  assert.ok(g.run('cockpit.pedals[0].rotation.x')>.19);
+  assert.ok(g.run('cockpit.legs[0].foot.position.x')>-.57);
+  g.run('for(let i=0;i<20;i++)animateDriverControls(cockpit,.02,2,1,false)');
+  assert.equal(g.run('cockpit.driver.gear'),1);
+  assert.ok(g.run('cockpit.gearLever.rotation.x')<-.15);
+  assert.equal(g.run('cockpit.pedals[0].rotation.x'),0);
+  assert.ok(g.run('cockpit.pedals[2].rotation.x')>.15);
+  g.run('for(let i=0;i<30;i++)animateDriverControls(cockpit,.02,10,.5,false)');
+  assert.equal(g.run('cockpit.driver.gear'),3);
+  assert.ok(Math.abs(g.run('cockpit.pedals[2].rotation.x')-.08)<.005);
+  g.run('for(let i=0;i<30;i++)animateDriverControls(cockpit,.02,10,0,true)');
+  assert.ok(g.run('cockpit.pedals[1].rotation.x')>.18);
+  assert.ok(g.run('cockpit.legs[1].foot.position.x')<-.35);
+  assert.ok(g.run('cockpit.pedals[2].rotation.x')<.005);
+  g.run('resetDriverControls(cockpit);for(let i=0;i<30;i++)animateDriverControls(cockpit,.02,-2,-1,false)');
+  assert.equal(g.run('cockpit.driver.gear'),-1);
+  assert.ok(g.run('cockpit.gearLever.rotation.x')>.15);
 });
 
 test('punching, all melee weapons and the bazooka render the selected gloves',async()=>{

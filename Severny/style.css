@@ -8,7 +8,8 @@ canvas,#cover,#black,#lens{position:fixed;inset:0}
 #cover.off{opacity:0;pointer-events:none}
 #loader{height:2px;margin:3.4vh 0 0;background:#fff3;transition:opacity .5s}
 #loader.done{opacity:0}
-#loadBar{height:100%;width:0;background:#ffc58c;transition:width .35s ease-out}
+#loadBar{height:100%;width:100%;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+#loadBar span{background:#fff3}
 #row,footer,button,#region,footer span{display:flex;align-items:center}
 #row{justify-content:space-between;align-items:flex-end}
 #region{font-size:11px;letter-spacing:.32em;text-transform:uppercase;font-weight:bold;color:#ffdaaa;gap:15px}
@@ -19,6 +20,9 @@ footer span{gap:9px}kbd{font:12px Arial;display:inline-block;border:1px solid #f
 button{background:#12202b57;border:1px solid #fffc;color:inherit;padding:17px 26px;gap:15px;font:14px Arial;letter-spacing:.04em;border-radius:3px;margin-bottom:8px;cursor:pointer}
 button:hover{background:#fff2}
 #hint{position:fixed;top:66%;left:50%;transform:translateX(-50%);background:#101721bc;border-radius:4px;padding:10px 16px;pointer-events:none}
+#railFilm{display:none}
+body.railRide>#view~:is(div,section):not(#cover,#railFilm){display:none!important}
+body.railRide>#railFilm{display:block;position:fixed;inset:0;pointer-events:none;z-index:6;border-block:7vh solid #04080e;text-align:right;padding:2vh 3vw;font:13px Arial;transition:color .6s}
 #hint:empty{display:none}#black{background:#05070a;opacity:0;transition:opacity .23s;pointer-events:none}
 #paper:not([hidden])~:is(#hint,#workPin,#meter){display:none}
 #paper[hidden],#hint:empty{display:none}
@@ -152,7 +156,7 @@ button:hover{background:#fff2}
 #choices #start{background:var(--paper);color:var(--ink);border-color:transparent;border-left:5px solid var(--red)}
 #choices button:hover,#choices #start:hover{background:#f3ecda;color:var(--ink);border-color:var(--red)}
 #loader{position:absolute;bottom:0;left:0;width:100%;height:3px;margin:0}
-#loadBar{background:var(--red)}
+#loadBar span.complete{background:#e8c291}
 #cover:after{content:'';pointer-events:none;position:absolute;inset:0;opacity:.17;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='170'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23000' filter='url(%23n)' d='M0 0h170v170H0z'/%3E%3C/svg%3E")}
 #cover:not(.ready) #choices button{cursor:wait}
 #cover.off{visibility:hidden}:root{--fibres:linear-gradient(#e2ddc9e6,#e2ddc9e6),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='170'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23000' filter='url(%23n)' d='M0 0h170v170H0z'/%3E%3C/svg%3E")}
@@ -378,8 +382,12 @@ body:has(#hint.motor:not(:empty)) #speech{bottom:calc(4vh + 47px)}
 #cover.title:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#101614ef,rgba(23,29,25,.58) 26%,transparent 70%),linear-gradient(100deg,#181c1b42,transparent 65%),url("data:image/jpeg;base64,@titleCity") center/cover;filter:saturate(.58)}
 #cover.ready.busy #choices,#loadStatus[hidden],#loader[hidden]{display:none}
 #loadStatus{display:flex;justify-content:space-between;align-items:center;width:min(510px,88vw);box-sizing:border-box;padding:16px 18px;font:700 clamp(14px,1.8vh,19px) var(--type);color:var(--paper);background:#191e1ae6;border-left:5px solid var(--red)}
+#loadCopy{display:flex;flex-direction:column;gap:5px;min-width:0}
+#loadPhaseCount{flex:none;padding-left:14px;font-variant-numeric:tabular-nums;color:#e8c291}
 #cover.busy #loader{height:5px}
-#cover.busy #loadBar{background:#e8c291;transition:width .16s}
+#loadBar span.current{background:#e8c291;animation:loadPhasePulse 1.2s ease-in-out infinite alternate}
+@keyframes loadPhasePulse{from{opacity:.42}to{opacity:.85}}
+@media(prefers-reduced-motion:reduce){#loadBar span.current{animation:none;opacity:.65}}
 #buildTestWarning{position:fixed;top:12px;right:12px;z-index:1000;max-width:min(420px,90vw);padding:12px 14px;background:#30251a;color:#fff1cf;border:1px solid #d5a35b;font:14px/1.4 Arial;box-shadow:0 3px 14px #0006}
 #buildTestWarning[hidden]{display:none}
 #buildTestWarning button{margin-left:10px;background:transparent;color:inherit;border:1px solid currentColor;cursor:pointer;font:20px/1 Arial}

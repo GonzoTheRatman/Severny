@@ -102,7 +102,7 @@ function takeNpcCar(npc){
  const state=carState(npc);
  const v=createNpcCar(npc.id,npc.x,npc.z,npc.a+PI,npc.col);
  v.tune=state;v.factoryCol=npc.factoryCol;v.tuneCycle=inventory.cycle;npc.tune=null;
- setDents(v,npc.dents||0);
+ setDents(v,npc.dents||0,npc.dentLevels);
  passingCars.splice(passingCars.indexOf(npc),1);
  startCar(v);
 }
@@ -156,30 +156,52 @@ function carContact(hit,v,x,z,a,X,Z,hw,hl,A,other=null){
  hit.lever=hit.arm-gap;
  hit.depth=best;
 }
+function carPoseBlocked(v,x,z,a,from,X,Z,hw,hl,A,other,hit){
+ const contact={};carContact(contact,v,x,z,a,X,Z,hw,hl,A,other);
+ if(contact.depth<=0)return false;
+ // A rotating or displaced car can start a frame slightly interpenetrating
+ // another body. Allow it to separate or slide out of that existing contact.
+ if(from){
+  const before={};carContact(before,v,from.x,from.z,from.a,X,Z,hw,hl,A);
+  const away=(x-from.x)*before.x+(z-from.z)*before.z;
+  if(before.depth>0&&(contact.depth<before.depth-.00001||contact.depth<=before.depth+.00001&&away>=-.00001))return false;
+ }
+ if(hit)Object.assign(hit,contact);
+ return true;
+}
 // Landmark footprints share the same contact normals as walls and tree trunks.
 const carLandmarks=[
  [35.5,294,23.5,9],[30,271.5,18,13.5],[-213,-250,12,8],[-73,-266,60,16],
  [121,-263,22.5,8.5],[35,-91,11.5,5.5],[35,119,15,17],[-29,75,7,10.5],[-38,153,19,7]
 ];
-function carFits(v,x,z,a,hit=null){
+function carFits(v,x,z,a,hit=null,from=null,traffic=passingCars){
  const c=Math.cos(a),s=Math.sin(a),C=Math.abs(c),S=Math.abs(s);
  const w=v.w*.5+.047,d=v.l*.5+.083,W=w*C+d*S,D=w*S+d*C;
- for(const o of passingCars){
-  if(o===v||transit.fleet.includes(o))continue;
+ const blocked=(X,Z,hw,hl,A,other=null)=>carPoseBlocked(v,x,z,a,from,X,Z,hw,hl,A,other,hit);
+ // The driven car's stored parking box is stale while it is being driven.
+ // Test its live pose when resolving a pushed vehicle instead.
+ if(driving&&v!==driving&&Math.abs(x-player.x)<v.l+driving.l&&Math.abs(z-player.z)<v.l+driving.l&&
+  blocked(player.x,player.z,driving.w/2,driving.l/2,yaw,driving))return false;
+ for(const o of traffic){
+  if(o===v||o.replaced||transit.fleet.includes(o))continue;
   const u=x-o.x,t=z-o.z;
-  const hw=o.halfWidth||.857,hl=o.halfLength||2.14;
+  const hw=o.halfWidth||((o.w||1.73)*.5),hl=o.halfLength||((o.l||3.9)*.5);
   if(Math.abs(u)>9||Math.abs(t)>9)continue;
   const ca=Math.abs(c*o.c+s*o.s),sa=Math.abs(s*o.c-c*o.s);
   if(Math.abs(u*c-t*s)<w+hw*ca+hl*sa&&Math.abs(u*s+t*c)<d+hl*ca+hw*sa&&
      Math.abs(u*o.c-t*o.s)<hw+w*ca+d*sa&&Math.abs(u*o.s+t*o.c)<hl+d*ca+w*sa){
-   carContact(hit,v,x,z,a,o.x,o.z,hw,hl,o.a,o);return false;
+   if(blocked(o.x,o.z,hw,hl,o.a,o))return false;
   }
  }
- if(Math.abs(x)+W>=443||Math.abs(z)+D>=342)return false;
+ const edge=Math.max(Math.abs(x)+W-443,Math.abs(z)+D-342);
+ if(edge>=0){
+  if(!from)return false;
+  const fc=Math.abs(Math.cos(from.a)),fs=Math.abs(Math.sin(from.a));
+  const priorEdge=Math.max(Math.abs(from.x)+w*fc+d*fs-443,Math.abs(from.z)+w*fs+d*fc-342);
+  if(priorEdge<0||edge>=priorEdge)return false;
+ }
  for(const [X,Z,hw,hl] of carLandmarks){
-  if(Math.abs(x-X)<hw+W&&Math.abs(z-Z)<hl+D){
-   carContact(hit,v,x,z,a,X,Z,hw,hl,0);return false;
-  }
+  if(Math.abs(x-X)<hw+W&&Math.abs(z-Z)<hl+D&&blocked(X,Z,hw,hl,0))return false;
  }
  for(let j=0;j<town.boxes.length;j++){
   const o=town.boxes[j];
@@ -189,11 +211,8 @@ function carFits(v,x,z,a,hit=null){
    const other=cars.find(c=>c!==v&&c.bounds===o);
    if(other?.w&&other.l){
     // The parking box is only a broad phase once a hit has rotated the car.
-    const contact=hit||{};
-    carContact(contact,v,x,z,a,other.x,other.z,other.w/2,other.l/2,other.a,other);
-    if(contact.depth<=0)continue;
-   }else carContact(hit,v,x,z,a,(o.l+o.r)/2,(o.b+o.f)/2,hx,hz,0,other);
-   return false;
+    if(blocked(other.x,other.z,other.w/2,other.l/2,other.a,other))return false;
+   }else if(blocked((o.l+o.r)/2,(o.b+o.f)/2,hx,hz,0,other))return false;
   }
  }
  return true;
@@ -298,6 +317,15 @@ function updateCrashDebris(dt){
  }
  for(const m of [sparks,trim])if(m.count)m.instanceMatrix.needsUpdate=m.instanceColor.needsUpdate=true;
 }
+function displacedCarImpact(v,a,hit,closing){
+ if(closing<=2)return;
+ dentCar(v,a+(v.npcCar?PI:0),hit.x,hit.z,closing,hit.offset);
+ const other=hit.other;if(!other)return;
+ const velocity=other===driving?crashSlip:other.crashV??=new V();
+ velocity.x-=hit.x*closing*.58;velocity.z-=hit.z*closing*.58;
+ if(other.npcCar&&other.moving)other.crashHold=Math.max(other.crashHold||0,.3);
+ dentCar(other,other===driving?yaw:other.a+(other.npcCar?PI:0),-hit.x,-hit.z,closing);
+}
 function updateCrashCars(dt){
  updateCrashDebris(dt);
  for(const v of cars){
@@ -308,22 +336,17 @@ function updateCrashCars(dt){
   const step=dt/steps;
   for(let i=0;i<steps;i++){
    const X=x+velocity.x*step,Z=z+velocity.z*step,A=a+(v.crashSpin||0)*step;
-   const hit={};
-   if(carFits(v,X,Z,A,hit)){x=X;z=Z;a=A;continue}
+   const from={x,z,a};
+   if(carFits(v,X,Z,A,null,from)){x=X;z=Z;a=A;continue}
    v.crashSpin=0;
-   if(carFits(v,X,Z,a)){x=X;z=Z;continue}
+   const hit={};
+   if(carFits(v,X,Z,a,hit,from)){x=X;z=Z;continue}
    if(hit.x===undefined){velocity.setScalar(0);break}
-   const closing=-(velocity.x*hit.x+velocity.z*hit.z);
-   if(closing<=0){velocity.setScalar(0);break}
-   if(closing>2){
-    dentCar(v,a,hit.x,hit.z,closing,hit.offset);
-    if(hit.other){
-     const u=hit.other.crashV??=new V();
-     u.x-=hit.x*closing*.58;u.z-=hit.z*closing*.58;
-     dentCar(hit.other,hit.other.a+(hit.other.npcCar?PI:0),-hit.x,-hit.z,closing);
-    }
-   }
+   const closing=Math.max(0,-(velocity.x*hit.x+velocity.z*hit.z));
+   displacedCarImpact(v,a,hit,closing);
    velocity.x+=hit.x*closing*1.07;velocity.z+=hit.z*closing*1.07;
+   const slideX=x+velocity.x*step,slideZ=z+velocity.z*step;
+   if(carFits(v,slideX,slideZ,a,null,from)){x=slideX;z=slideZ}
    break;
   }
   // Update the parked mesh once per frame, even on a high-speed impact.
@@ -333,32 +356,48 @@ function updateCrashCars(dt){
   if(velocity.lengthSq()<.025&&Math.abs(v.crashSpin)<.03){v.crashV=null;v.crashSpin=0}
  }
 }
-// Traffic stays on its timetable. Let the displacement and yaw settle before
-// steering back, and never pull the car back through the player's bonnet.
-function recoverTrafficCar(v,dt){
+// Parked traffic stays where it was pushed. Only a moving car tries to
+// rejoin its timetable, and it must take collision-checked steps to do so.
+function recoverTrafficCar(v,dt,previous=null,traffic=passingCars){
  const o=v.crashOffset??=new V(),velocity=v.crashV;
+ const baseX=v.x,baseZ=v.z,baseA=v.a,oldAngle=v.crashAngle||0;
  v.crashHold=Math.max(0,(v.crashHold||0)-dt);
- const recovery=v.crashHold?1:Math.exp(-dt*1.35);
- let x=o.x*recovery,z=o.z*recovery;
- if(velocity){
-  x+=velocity.x*dt;z+=velocity.z*dt;
-  velocity.multiplyScalar(Math.exp(-dt*2.35));
-  if(velocity.lengthSq()<.025)v.crashV=null;
+ const recovering=v.moving&&!v.crashHold;
+ const recovery=recovering?Math.max(Math.exp(-dt*1.35),1-dt*4/Math.max(.001,Math.hypot(o.x,o.z))):1;
+ const angleRecovery=recovering?Math.exp(-dt*1.35):1;
+ v.w=1.73;v.l=3.9;
+ let x=previous?.x??baseX+o.x,z=previous?.z??baseZ+o.z,a=previous?.a??baseA+oldAngle;
+ const goalX=baseX+o.x*recovery+(velocity?.x||0)*dt,goalZ=baseZ+o.z*recovery+(velocity?.z||0)*dt;
+ const goalA=baseA+(oldAngle+(v.crashSpin||0)*dt)*angleRecovery;
+ const turn=Math.atan2(Math.sin(goalA-a),Math.cos(goalA-a));
+ const dx=goalX-x,dz=goalZ-z;
+ if(Math.abs(dx)+Math.abs(dz)+Math.abs(turn)>.00001){
+  const steps=Math.max(1,Math.ceil(Math.max(Math.hypot(dx,dz)/.15,Math.abs(turn)/.08)));
+  const sx=dx/steps,sz=dz/steps,sa=turn/steps;
+  for(let i=0;i<steps;i++){
+   const from={x,z,a},X=x+sx,Z=z+sz,A=a+sa;
+   if(carFits(v,X,Z,A,null,from,traffic)){x=X;z=Z;a=A;continue}
+   const hit={};v.crashSpin=0;
+   if(carFits(v,X,Z,a,hit,from,traffic)){x=X;z=Z;continue}
+   if(hit.x!==undefined){
+    const inward=Math.max(0,-(sx*hit.x+sz*hit.z));
+    const slideX=X+hit.x*inward,slideZ=Z+hit.z*inward;
+    if(carFits(v,slideX,slideZ,a,null,from,traffic)){x=slideX;z=slideZ}
+    if(velocity){
+     const closing=Math.max(0,-(velocity.x*hit.x+velocity.z*hit.z));
+     displacedCarImpact(v,a,hit,closing);
+     velocity.x+=closing*hit.x*1.07;velocity.z+=closing*hit.z*1.07;
+    }
+   }else if(velocity)velocity.setScalar(0);
+   if(v.moving)v.crashHold=Math.max(v.crashHold,.15);
+   break;
+  }
  }
- const limit=Math.max(1,Math.hypot(x,z)/6.5);
- x/=limit;z/=limit;
- const turn=((v.crashAngle||0)+(v.crashSpin||0)*dt)*recovery;
+ if(velocity){velocity.multiplyScalar(Math.exp(-dt*2.35));if(velocity.lengthSq()<.025)v.crashV=null}
  v.crashSpin=(v.crashSpin||0)*Math.exp(-dt*3);
- v.w=1.714;v.l=4.28;
- let clear=carFits(v,v.x+x,v.z+z,v.a+turn);
- if(clear&&driving&&!inside){
-  const hit={};
-  carContact(hit,driving,player.x,player.z,yaw,v.x+x,v.z+z,.857,2.14,v.a+turn);
-  if(hit.depth>0&&(x-o.x)*hit.x+(z-o.z)*hit.z>0)clear=false;
- }
- if(clear){o.set(x,0,z);v.crashAngle=turn}
- else{v.crashSpin=0;v.crashV=null}
- v.x+=o.x;v.z+=o.z;v.a+=v.crashAngle||0;
+ if(Math.abs(v.crashSpin)<.03)v.crashSpin=0;
+ o.set(x-baseX,0,z-baseZ);v.crashAngle=Math.atan2(Math.sin(a-baseA),Math.cos(a-baseA));
+ v.x=x;v.z=z;v.a=a;
  if(!v.crashHold&&!v.crashV&&o.lengthSq()<.0004&&Math.abs(v.crashAngle||0)<.005){
   v.crashOffset=null;v.crashAngle=v.crashSpin=0;
  }
@@ -383,6 +422,7 @@ function startCar(v,resume=false){
   padRumble(140,.07,.15);
  }
  if(!cockpit)makeCockpit();
+ resetDriverControls(cockpit);
  cockpit.paint.color.setHex(v.col);
  if(!resume&&selectedMode==='story')storyDrive(v);
  saveWalk();
@@ -414,11 +454,14 @@ function exitCar(){
  if(!fxPlay('carDoor')){pulse('noise',0,0,310,.27,.15);pulse('sine',91,48,140,.19,.19)}
  saveWalk();
 }
+function carThrottle(){
+ return (keys.KeyW?(padOwned.KeyW?padIn.gas:1):0)-(keys.KeyS?(padOwned.KeyS?padIn.reverse:1):0);
+}
 function drive(dt){
  const v=driving,asphalt=onLot(player.x,player.z)||roadAt(player.x,player.z),brake=keys.Space;
  const oldX=player.x,oldZ=player.z;
  const targetSteer=Math.max(-1,Math.min(1,(keys.KeyA?1:0)-(keys.KeyD?1:0)-padIn.lx));
- const throttle=(keys.KeyW?(padOwned.KeyW?padIn.gas:1):0)-(keys.KeyS?(padOwned.KeyS?padIn.reverse:1):0);
+ const throttle=carThrottle();
  const tune=tuning(),power=tune?updateMotor(dt,throttle,brake,tune):1;
  const braking=tune?1+.18*tune.brakes:1;
  const grip=tune?tune.handling+(asphalt?0:.5*tune.terrain):0;
@@ -448,14 +491,14 @@ function drive(dt){
   const next=yaw+curvature*step+bumper.turn*dt/n;
   const vx=-Math.sin(next)*speed+crashSlip.x,vz=-Math.cos(next)*speed+crashSlip.z;
   const x=player.x+vx*dt/n,z=player.z+vz*dt/n,hit={};
-  if(!carFits(v,x,z,next,hit)){
+  if(!carFits(v,x,z,next,hit,{x:player.x,z:player.z,a:yaw})){
    crashImpact(v,vx,vz,hit);
    // Spend the remaining frame sliding along the obstacle, checking corners.
    if(hit.x!==undefined){
     const along=vz*hit.x-vx*hit.z;
     for(let j=i;j<n&&Math.abs(along)>.05;j++){
      const X=player.x-hit.z*along*dt/n,Z=player.z+hit.x*along*dt/n;
-     if(!carFits(v,X,Z,yaw))break;
+     if(!carFits(v,X,Z,yaw,null,{x:player.x,z:player.z,a:yaw}))break;
      player.x=X;player.z=Z;
      movingBodyHit(X,Z,yaw,v.w*.5,v.l*.5,speed,true);
     }
@@ -559,13 +602,14 @@ function* cockpitSteps(preparedRear){
  piece(dark,.041,-.689,-.015,.207,.158,.878);
  piece(trim,.042,-.605,-.168,.155,.018,.193);
  for(let i=0;i<4;i++)piece(dark,.042,-.589+i*.021,-.168,.144-.025*i,.033,.171-.031*i);
- piece(trim,.042,-.477,-.151,.022,.163,.022,pole).rotation.x=.22;
- piece(vinyl,.042,-.394,-.131,.084,.093,.083,round);
- piece(trim,.042,-.353,-.131,.046,.006,.046,pole);
+ const gearLever=new T.Group();root.add(gearLever);gearLever.position.set(.042,-.565,-.168);
+ part(gearLever,pole,trim,0,.088,.017,.022,.18,.022).rotation.x=.22;
+ part(gearLever,round,vinyl,0,.171,.037,.084,.093,.083);
+ part(gearLever,pole,trim,0,.212,.037,.046,.006,.046);
  piece(dark,.039,-.557,.161,.043,.049,.309).rotation.x=-.31;
  piece(trim,.039,-.51,.012,.024,.021,.029);
  piece(dark,-.34,-.404,-.404,.086,.275,.086,pole).rotation.x=1.28;
- // Pedals pivot under the dashboard. The left footrest stays fixed.
+ // Clutch, brake and accelerator each pivot under the dashboard.
  const pedals=[];
  for(const [x,w,h] of [[-.556,.115,.091],[-.356,.126,.094],[-.178,.076,.152]]){
   const hinge=new T.Group();root.add(hinge);pedals.push(hinge);
@@ -576,6 +620,19 @@ function* cockpitSteps(preparedRear){
  }
  const footLight=new T.PointLight(0xffe6c6,.31,1.24,2);
  footLight.position.set(-.315,-.608,-.074);root.add(footLight);
+ const trousers=new T.MeshStandardMaterial({color:0x354046,roughness:.94,map:gloveKit.weave});
+ const leather=new T.MeshStandardMaterial({color:0x382d27,roughness:.65});
+ const sole=new T.MeshStandardMaterial({color:0x191818,roughness:.88});
+ const legs=[-.465,-.225].map(x=>{
+  const leg=new T.Group();root.add(leg);
+  const thigh=part(leg,round,trousers,0,0,0,.185,1,.181);
+  const shin=part(leg,round,trousers,0,0,0,.153,1,.156);
+  const foot=new T.Group();leg.add(foot);
+  part(foot,bevel,sole,0,-.031,-.066,.143,.043,.278);
+  part(foot,round,leather,0,.002,-.071,.136,.112,.268);
+  part(foot,round,leather,0,.053,.025,.134,.176,.162);
+  return {thigh,shin,foot,hip:new V(x,-.455,.225),knee:new V(),ankle:new V(),axis:new V(0,1,0),direction:new V()};
+ });
  yield;
  const panel=yield* fitDashboard(root,part,piece,dark,trim,vinyl,paintwork);
  const {wheel}=panel;
@@ -620,7 +677,7 @@ function* cockpitSteps(preparedRear){
  yield;
  const grips=[wheelGrip(wheel,-1)];
  yield;
- grips.push(wheelGrip(wheel,1));
+ grips.push(gearGrip(gearLever));
  // Only fixed, opaque siblings share a draw. Hinges, gauges, glass and the
  // deformable hood retain their own objects and local transforms.
  const fixed=new Map();
@@ -638,7 +695,60 @@ function* cockpitSteps(preparedRear){
   }
   root.add(mesh);
  }
- cockpit={root,...panel,grips,blades,light,pedals,paint:paintwork,rearCam,rearTarget,rearScene:preparedRear||makeRearScene()};
+ cockpit={root,...panel,grips,blades,light,pedals,gearLever,legs,driver:{},paint:paintwork,rearCam,rearTarget,rearScene:preparedRear||makeRearScene()};
+ resetDriverControls(cockpit);
+}
+// The gearbox is a visual automatic shift sequence. Road speed and actual
+// throttle select the gear, with hysteresis so the lever never chatters.
+const gearSpeeds=[4.7,8.7,13,18];
+const gearGates=[[-.21,.19],[0,0],[.21,-.19],[.21,.19],[0,-.19],[0,.19],[-.21,-.19]];
+function driverGear(velocity,throttle,gear){
+ if(velocity<-.25||Math.abs(velocity)<=.25&&throttle<-.05)return -1;
+ if(Math.abs(velocity)<=.25&&throttle<=.05)return 0;
+ let next=Math.max(1,gear);
+ while(next<5&&velocity>gearSpeeds[next-1]+.3)next++;
+ while(next>1&&velocity<gearSpeeds[next-2]-.7)next--;
+ return next;
+}
+function poseDriverLeg(leg,x,y,z,angle){
+ const {foot,hip,knee,ankle,thigh,shin,axis,direction}=leg;
+ foot.position.set(x,y,z);foot.rotation.x=angle;
+ knee.set(mix(hip.x,x,.45),-.476,-.07);
+ ankle.set(x,y+.045,z+.013);
+ thigh.position.copy(hip).lerp(knee,.5);thigh.scale.y=hip.distanceTo(knee)+.11;
+ thigh.quaternion.setFromUnitVectors(axis,direction.subVectors(knee,hip).normalize());
+ shin.position.copy(knee).lerp(ankle,.5);shin.scale.y=knee.distanceTo(ankle)+.09;
+ shin.quaternion.setFromUnitVectors(axis,direction.subVectors(ankle,knee).normalize());
+}
+function resetDriverControls(c){
+ Object.assign(c.driver,{gear:0,target:0,age:.46,clutch:0,brake:0,gas:0,rightBrake:0});
+ animateDriverControls(c,0,0,0,false);
+}
+function animateDriverControls(c,dt,velocity,throttle,braking){
+ const d=c.driver;
+ if(d.age>=.46){
+  d.gear=d.target;
+  const next=driverGear(velocity,throttle,d.gear);
+  if(next!==d.gear){d.target=next;d.age=0}
+ }
+ d.age=Math.min(.46,d.age+dt);
+ const from=gearGates[d.gear+1],to=gearGates[d.target+1];
+ const out=1-smooth(.115,.22,d.age),into=smooth(.22,.34,d.age);
+ c.gearLever.rotation.z=from[0]*out+to[0]*into;
+ c.gearLever.rotation.x=from[1]*out+to[1]*into;
+ const clutchReach=smooth(0,.075,d.age)*(1-smooth(.39,.46,d.age));
+ d.clutch=smooth(.045,.115,d.age)*(1-smooth(.34,.40,d.age));
+ const response=1-Math.exp(-dt*17);
+ d.rightBrake=mix(d.rightBrake,braking?1:0,response);
+ d.brake=mix(d.brake,braking?smooth(.3,.8,d.rightBrake):0,response);
+ d.gas=mix(d.gas,braking?0:Math.abs(throttle)*(1-smooth(.2,.7,d.rightBrake)),response);
+ c.pedals[0].rotation.x=.21*d.clutch;
+ c.pedals[1].rotation.x=.19*d.brake;
+ c.pedals[2].rotation.x=.16*d.gas;
+ // Follow the pedal travel while bracing the heels on the carpet.
+ poseDriverLeg(c.legs[0],mix(-.645,-.556,clutchReach),-.847,mix(-.21,-.271,clutchReach)-.044*d.clutch,.27-.13*d.clutch);
+ const press=mix(d.gas,d.brake,d.rightBrake);
+ poseDriverLeg(c.legs[1],mix(-.178,-.356,d.rightBrake),-.847,-.295-.044*press,.32-.12*press);
 }
 // Separate instance lists keep the main view intact while rendering the mirrors.
 function* rearSceneSteps(){
@@ -697,6 +807,8 @@ function rearView(){
  renderer.setRenderTarget(rearTarget);renderer.render(w.scene,rearCam);
 }
 function drivingPose(){
+ const throttle=carThrottle(),braking=keys.Space||throttle*speed<-.05;
+ animateDriverControls(cockpit,active?frameDelta:0,speed,throttle,braking);
  if(chase.enabled){chasePose();return}
  if(driving===army)army.mesh.visible=false;
  const tune=tuning(),damping=tune?1-.13*tune.handling:1;
@@ -707,9 +819,6 @@ function drivingPose(){
  cockpit.root.rotation.y=yaw;cockpit.wheel.rotation.z=steer*.72;
  drivingGloves(cockpit.wheel,cockpit.grips);
  cockpit.light.intensity=.71+U.day.value*1.11;
- const braking=keys.Space||(keys.KeyS&&speed>0)||(keys.KeyW&&speed<0);
- cockpit.pedals[1].rotation.x=braking?.19:0;
- cockpit.pedals[2].rotation.x=!braking&&(keys.KeyW||keys.KeyS)?.16:0;
  dashReadings(cockpit,tune);
  const t=wx.snow>.5?time*4.68:time*1.65;
  const a=.051+(wx.snow>.13?Math.max(0,Math.sin(t))*1.36:0);

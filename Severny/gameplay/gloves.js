@@ -103,11 +103,62 @@ function wheelGrip(wheel,side){
  gloveForm(arm,k.edge,[[0,-50,15,62,47],[0,-43,12,61,45],[0,-37,11,53,39]]);
  return {hand,arm,side,grip};
 }
+// A cupped palm over a round knob. Local +Y points along the fingers,
+// +Z out of the back of the glove. Measurements are in millimetres.
+function gearGrip(lever){
+ const k=gloveKit,hand=new T.Group(),arm=new T.Group();
+ lever.add(hand);hand.add(arm);
+ const grip=new V(0,.171,.037);
+ hand.position.copy(grip);hand.scale.setScalar(.001);
+ gloveForm(hand,k.back,[
+  [0,-82,35,32,21],[0,-68,37,36,23],[0,-51,40,41,23],
+  [0,-31,45,46,21],[1,-10,48,47,18],[1,4,47,45,15],[1,13,44,41,10],[1,18,42,34,4]
+ ]);
+ for(let i=0;i<4;i++){
+  const x=[-31,-10,12,32][i],w=[11,11.8,11,9.5][i],h=[-4,0,-3,-12][i];
+  gloveForm(hand,k.body,[[x,-9,48,w,13],[x,7,48,w,13],[x,24+h,41+h*.35,w,12],
+   [x,39+h,29,w,11],[x,47+h,12,w,10],[x*.96,47+h,-4,w,10],
+   [x*.91,40+h,-18,w*.93,9],[x*.84,32+h,-24,w*.66,6],[x*.8,29+h,-26,0,0]]);
+  gloveForm(hand,k.welt,[[x,14+h,46,w+.55,13],[x,18+h,44,w+.5,13],[x,21+h,42,w+.35,12.5]]);
+ }
+ gloveForm(hand,k.body,[[-21,-60,32,15,14],[-32,-44,27,19,18],[-44,-27,18,16,16],
+  [-49,-12,7,14,14],[-49,5,-1,13,13],[-44,16,-7,11,11],[-40,21,-8,5,6],[-38,23,-8,0,0]]);
+ arm.position.set(0,-71,36);
+ gloveForm(arm,k.cuff,[[0,-54,0,40,34],[0,-38,0,39,32],[0,-20,0,38,30],[0,1,0,37,27],[0,10,0,33,23]]);
+ gloveForm(arm,k.welt,[[0,-19,0,39,31],[0,-16,0,40,31],[0,-13,0,39,30]]);
+ const folds=[[0,-352,0,0,0],[0,-339,0,49,46],[0,-309,0,72,65],
+  [0,-254,0,69,62],[2,-228,0,68,61],[1,-208,0,62,56],[-2,-192,0,66,59],
+  [-2,-177,0,65,58],[0,-154,0,60,55],[1,-137,0,61,56],[-1,-125,0,56,51],
+  [1,-112,0,59,54],[2,-96,0,56,50],[0,-84,0,50,45],[0,-73,0,55,49],
+  [0,-62,0,53,47],[0,-52,0,45,38],[0,-43,0,38,32]];
+ gloveForm(arm,k.sleeve,folds);
+ gloveForm(arm,k.edge,[[0,-64,0,54,48],[0,-60,0,54,47],[0,-48,0,46,39],[0,-44,0,40,34]]);
+ // A raised seam follows the sleeve's outer folds.
+ gloveForm(arm,k.edge,folds.slice(2,-2).map(([x,y,z,w,d])=>[x-.64*w,y,z+.77*d,1.4,1.3]));
+ for(const x of [-17,0,17])gloveForm(hand,k.welt,[[x,-52,62,.3,.3],[x,-38,65,1.3,1.3],
+  [x,-23,66,1.3,1.3],[x,-8,66,.3,.3]]);
+ const elbow=new V(-.147,-.328,.263),axis=new V(0,-1,0),dir=new V(),inverse=new T.Quaternion();
+ function pose(release){
+  hand.position.copy(grip);
+  hand.position.x-=release*.115;hand.position.y-=release*.124;hand.position.z+=release*.18;
+  // Cancel the lever's tilt. The wrist follows its arc while the elbow stays by the seat.
+  dir.copy(hand.position).applyQuaternion(lever.quaternion).add(lever.position).sub(elbow).negate();
+  const yaw=Math.atan2(dir.x,dir.z);
+  hand.rotation.set(-Q-.105,yaw,-.16,'YXZ');
+  dir.applyQuaternion(inverse.copy(hand.quaternion).invert()).multiplyScalar(1000).sub(arm.position);
+  hand.quaternion.premultiply(inverse.copy(lever.quaternion).invert());
+  arm.scale.y=dir.length()/310;
+  arm.quaternion.setFromUnitVectors(axis,dir.normalize());
+ }
+ pose(0);
+ return {hand,arm,side:1,grip,pose};
+}
 function drivingGloves(wheel,grips){
- for(const {hand,arm,side,grip} of grips){
+ for(const {hand,arm,side,grip,pose} of grips){
   const reach=side<0?raise:mapRaise;
   const release=smooth(0,.52,reach);
   hand.visible=release<1;
+  if(pose){pose(release);continue}
   hand.position.set(grip.x-Math.sin(wheel.rotation.z)*release*.34,
    grip.y-Math.cos(wheel.rotation.z)*release*.34,release*.12);
   // Counter-rotate the forearm about the wrist as the wheel turns.

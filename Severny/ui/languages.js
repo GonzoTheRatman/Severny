@@ -96,6 +96,7 @@ Object.assign(english,{
  "Компиляция улиц": "Compiling streets",
  "Шейдеры изображения": "Render shaders",
  "Зеркала автомобиля": "Car mirrors",
+ "Зеркала квартир": "Apartment mirrors",
  "Подготовка кадра": "Preparing frame",
  "Рельеф материалов": "Material relief",
  "Геометрия города": "Town geometry",
@@ -114,6 +115,18 @@ Object.assign(english,{
  "Освещение и тени": "Lighting and shadows",
  "Буферы изображения": "Render buffers",
  "Подготовка изображения": "Preparing rendering",
+ "Расписание жителей": "Resident schedules",
+ "Печать карты": "Printing map",
+ "Карта и перчатки": "Map and gloves",
+ "Дороги": "Roads",
+ "Дворы": "Courtyards",
+ "Тротуары": "Pavements",
+ "Снежный рельеф": "Snow terrain",
+ "Уличное оборудование": "Street furniture",
+ "Окраины": "Outskirts",
+ "Парковки": "Parking areas",
+ "АЗС": "Filling station",
+ "Кладбище": "Cemetery",
  "Бумажная карта Северного": "Paper map of Severny",
  "ПЛАН ГОРОДА": "TOWN MAP",
  "Северный    /    План города": "Severny    /    Town map",
@@ -220,7 +233,7 @@ Object.assign(english,{
  "ПРИЛАВОК «ХЛЕБ»": "BREAD COUNTER",
  "МАГАЗИН «ПРОДУКТЫ»": "GROCERY STORE"
 });
-let progressLabel='Загрузка города',resetting=false,autoFilm=false,redrawGauges=null;
+let progressLabel='Инициализация',resetting=false,autoFilm=false,redrawGauges=null;
 function menuLanguage(){
  document.documentElement.lang=language;document.title=tr('Северный');
  $('languages').setAttribute('aria-label',tr('Язык'));

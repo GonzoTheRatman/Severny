@@ -309,7 +309,7 @@ function fxTick(indoor){
   if(driving)fxCar();else fxMix.gear=0;
   if(indoor){fxRoom();fxMix.bus=null}
   else{
-   fxTransit();
+   fxTransit();linesideSound();
    if(summerActive()){
     const breeze=.7+.3*Math.sin(time*.67);
     fxLoop('leaves','noise',0,2510,.049*breeze*wx.wind,-.52);

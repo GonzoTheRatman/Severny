@@ -129,14 +129,15 @@ function dashReadings(c,tune){
  c.reserve.visible=amount<10;c.beam.visible=headlights;
  // A creased bonnet is visible from the driver's seat. Update only on
  // vehicle change, impact or repair, without changing any driving inputs.
- const mask=driving.dents&12;
+ const left=dentLevel(driving,8),right=dentLevel(driving,4),mask=left*4+right;
  if(mask===c.bonnetMask)return;
  c.bonnetMask=mask;
  const g=c.hood.geometry,p=g.attributes.position;
  for(let i=0;i<p.count;i++){
   const x=p.getX(i),z=p.getZ(i),u=Math.abs(x);
-  const crush=mask&(x<0?8:4)?smooth(.12,.77,u)*smooth(.28,-.48,z):0;
-  p.setY(i,z*.045+.008*Math.exp(-((u-.61)**2)*1300)+crush*(.064+.062*Math.cos(21*z+u*4)));
+  const strength=[0,.44,.73,1][x<0?left:right];
+  const crush=strength*smooth(.06,.68,u)*smooth(.36,-.46,z);
+  p.setY(i,z*.045+.008*Math.exp(-((u-.61)**2)*1300)+crush*(.157+.084*Math.cos(22*z+u*5)+.028*Math.sin(37*z-u*11)));
  }
  p.needsUpdate=true;g.computeVertexNormals();
 }

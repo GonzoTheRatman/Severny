@@ -9,7 +9,7 @@
 <canvas id="view"></canvas><div id="lens"></div>
 <div id="paper" hidden><canvas id="sheet" width="2160" height="1800" aria-label="Бумажная карта Северного"></canvas>
 </div>
-<div id="hint"></div>
+<div id="railFilm"></div><div id="hint"></div>
 <div id="homeNote" hidden></div>
 <div id="renewNote" hidden></div>
 <div id="salvageNote" hidden></div>
@@ -26,8 +26,8 @@
  <div id="row"><div><div id="region">Российская Арктика - Атомград 322</div><h1>Северный</h1></div>
  <div id="choices"><button id="start"><svg width="17" height="23" viewBox="0 0 17 23" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="15" height="21" rx="7.5"/><path d="M8.5 5v5"/></svg><span id="label">Загрузка города…</span></button><button id="newStory"></button><button id="wander"></button><button id="newFree"></button><button id="controlsBtn"></button></div>
 </div><button id="mainMenu"></button>
- <div id="loadStatus" role="status" hidden><span id="loadStage"></span><span id="loadPercent"></span></div>
- <div id="loader"><div id="loadBar"></div></div>
+ <div id="loadStatus" role="status" hidden><div id="loadCopy"><span id="loadPhase"></span></div><span id="loadPhaseCount"></span></div>
+ <div id="loader" aria-hidden="true"><div id="loadBar"><span></span><span></span><span></span><span></span></div></div>
 </div><div id="saveWarning" role="status"></div><div id="black"></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script type="module">

@@ -20,7 +20,7 @@ function measureProp(b){
  b.extent=b.half.clone();b.radius=Math.min(.33,b.half.length()*.75);
  return true;
 }
-function loose(kind,draw,gate=null,wallArt=false,mountYaw=null){
+function loose(kind,draw,gate=null,wallArt=false,mountYaw=null,extraSlot=null){
  if(build===town&&stockSite&&kind)return publicItem(kind,draw);
  if(!kind||!build?.props)return draw();
  const w=build,first=w.actions.length,lights=w.lights.length;
@@ -29,7 +29,7 @@ function loose(kind,draw,gate=null,wallArt=false,mountYaw=null){
   fragile:fragileProps.has(kind),wet:['mug','bottle','teapot','vase'].includes(kind)};
  // New wall art has its own slots so existing belongings keep their save IDs.
  const artCount=w.props.filter(p=>p.wallArt===true).length,clockCount=w.props.filter(p=>p.wallArt==='clock').length;
- const slot=wallArt==='clock'?'clock-'+clockCount:wallArt?'wall-'+artCount:w.props.length-artCount-clockCount;
+ const slot=extraSlot??(wallArt==='clock'?'clock-'+clockCount:wallArt?'wall-'+artCount:w.props.length-artCount-clockCount-(w.extraProps||0));
  b.key=(w.cellarId||flat?.id)+':'+slot+':'+kind;
  if(!w.cellarId)b.recipe={kind,draw,x:ox,z:oz,a:angle,home,timber,cloth,state:home.r.state(),mountYaw};
  movingParts(b,draw,null);
@@ -39,8 +39,17 @@ function loose(kind,draw,gate=null,wallArt=false,mountYaw=null){
  for(const d of b.controls){d.owner=b;d.anchor=d.point.clone()}
  b.lamps=w.lights.slice(lights).map(l=>({l,anchor:new V(l.x,l.y,l.z)}));
  w.props.push(b);
+ if(extraSlot)w.extraProps=(w.extraProps||0)+1;
+ return b;
 }
 function propPose(b){
+ // Let the food settle onto the table if its dish is moved or removed.
+ if(b.servings&&inside?.moving&&(inside.held===b||inside.moving.has(b)||b.broken)){
+  for(const item of b.servings)if(!item.touched&&propOpen(item)){
+   item.touched=true;item.age=0;inside.moving.add(item);
+  }
+  b.servings=null;
+ }
  b.itemGroup?.sphere.center.copy(b.point);
  const m=b.transform.makeRotationFromQuaternion(b.orientation);
  const pos=propOffset.copy(b.origin).applyMatrix4(m).negate().add(b.point);
@@ -49,7 +58,7 @@ function propPose(b){
  for(const {p,start,rest} of b.parts){
   for(let i=0;i<rest.length;i+=16){
    propPiece.fromArray(rest,i).premultiply(m);
-   if(p.batch.mat===shade||b.empty&&b.kind==='mug'&&p.batch.geo===pole)propPiece.elements[13]-=60;
+   if(p.batch.mat===shade||b.empty&&(b.kind==='mug'&&p.batch.geo===pole&&p.batch.mat!==enamel||b.kind==='bottle'&&p.batch.geo===flaskCap))propPiece.elements[13]-=60;
    propPiece.toArray(p.matrices,start+i);
   }
   p.slot=-1;p.batch.dirty=true;
@@ -66,15 +75,53 @@ function propPose(b){
 }
 const propOffset=new V(),propTurn=new T.Quaternion(),propAxis=new V(),propBasis=new T.Matrix4();
 function propOpen(b){return !b.packed&&!b.broken&&(!b.gate||b.gate.on&&b.gate.t>.84)}
+const edibleProps=new Set(['sandwich','pirozhok','egg','apple','potato','sausage','cheese','produce','loaf']);
+function mealAction(b){
+ if(edibleProps.has(b.kind))return 'eat';
+ if(b.kind==='mug'||b.drinkable)return 'drink';
+ const source=b.imported?decor.imports[b.key]?.source:b.key;
+ if(source?.includes(':kitchen-pickles:'))return 'pickles';
+ if(!b.imported)return null;
+ const stock=publicItems.get(source);
+ if(stock?.stock.id!=='shop')return null;
+ if(['Milk','Kefir','Lemonade'].includes(stock.name?.[1]))return 'drink';
+ if(b.kind==='parcel'||b.kind==='tin'||stock.name?.[1]==='Biscuits')return 'eat';
+ return null;
+}
+function finishMeal(w,b){
+ if(b.meal==='drink'){
+  for(const t of [0,.16]){
+   pulse('sine',320,123,620,.037,.14,t);
+   pulse('noise',0,0,840,.028,.16,t);
+  }
+ }else{
+  pulse('noise',0,0,2400,.072,.135);
+  pulse('noise',0,0,1100,.039,.19,.093);
+ }
+ if(b.meal==='eat'){
+  w.held=null;target=null;b.packed=true;
+  if(b.imported)delete decor.imports[b.key];
+  else inventory.removed[b.key]=true;
+  delete decor.poses[b.key];delete inventory.temporary[b.key];
+  propPose(b);
+  if(w===town&&b.stockModel)removeStockModel(b);
+ }else{
+  b.empty=true;
+  if(b.imported&&decor.imports[b.key])decor.imports[b.key].empty=true;
+ }
+ saveWalk();
+}
 function grabProp(b){
  if(!propOpen(b)||inside?.seated)return;
  if(b.stock){b=takeStock(b);if(!b)return}
+ b.meal=mealAction(b);b.bite=0;
  b.touched=true;b.mounted=false;b.gate=null;b.velocity.setScalar(0);b.spin.setScalar(0);b.orientation.identity();
  b.extent.copy(b.half);(inside||town).moving.delete(b);(inside||town).held=b;
  target=null;if(!fxPlay('cloth',.48,null,1.35))click();
 }
 function releaseProp(throwIt){
  const w=inside||town,b=w.held;
+ if(b.bite){b.bite=0;b.orientation.identity()}
  w.held=null;b.mounted=false;w.moving.add(b);b.age=0;
  if(throwIt&&meleeWeapons[b.kind])melee.trackUntil=time+2.5;
  camera.getWorldDirection(b.velocity).multiplyScalar(throwIt?10/Math.sqrt(1+b.mass):.35);
@@ -127,8 +174,9 @@ function rehangProp(b){
 }
 function propHint(b){
  const key=controlKey('G','X','□'),use=controlKey('E','A','×');
+ const meal=b.meal?(b.empty?bi('Пусто','Empty'):controlKey(bi('ЛКМ','LMB'),'RT','R2')+'  '+(b.meal==='drink'?bi('Выпить','Drink'):bi('Съесть','Eat')))+'   /   ':'';
  target=b;
- $('hint').textContent=b===(inside||town).held?
+ $('hint').textContent=b===(inside||town).held?meal+
   (meleeWeapons[b.kind]?controlKey(bi('ЛКМ','LMB'),'RT','R2')+'  '+bi('Ударить','Attack')+'   /   ':'')+use+'  '+(wallMount(b)?bi('Повесить на стену','Hang on wall'):bi('Бросить','Throw'))+'   /   '+key+'  '+bi('Опустить','Drop')+'   /   '+controlKey('P','RB','R1')+'  '+bi('Упаковать','Pack'):
   key+'  '+bi('Взять в руки','Pick up')+(b.stock?' · '+itemName(b):'');
 }
@@ -414,9 +462,18 @@ function updateProps(w,dt){
  if(!w?.props||!dt)return;
  const held=w.held;
  if(w===town&&(held||w.moving.size))refreshPropObstacles();
- if(held){
-  camera.getWorldDirection(holdGoal).multiplyScalar(meleeWeapons[held.kind]?.55:1.09+held.radius).add(camera.position);
-  holdGoal.y-=.136;
+ let raise=0;
+ if(held?.bite){
+  held.bite+=dt;
+  raise=smooth(0,.35,held.bite)*(1-smooth(.53,.9,held.bite));
+  propAxis.set(1,0,0).applyQuaternion(camera.quaternion);
+  held.orientation.setFromAxisAngle(propAxis,raise*(held.meal==='drink'?1.05:.24));
+  if(held.bite>=.39&&!held.empty)finishMeal(w,held);
+  if(held.bite>=.9)held.bite=0;
+ }
+ if(w.held){
+  camera.getWorldDirection(holdGoal).multiplyScalar(mix(meleeWeapons[held.kind]?.55:1.09+held.radius,.243+held.radius,raise)).add(camera.position);
+  holdGoal.y-=.136-.071*raise;
   holdGoal.lerp(held.point,Math.exp(-dt*23));
   const steps=Math.max(1,Math.ceil(held.point.distanceTo(holdGoal)/.048));
   for(let i=steps;i>0;i--){

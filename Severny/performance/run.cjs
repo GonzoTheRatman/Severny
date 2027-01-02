@@ -221,7 +221,7 @@ async function main(){
     await evaluate('window.__severnyPerf.api.resume()');
     const state=await evaluate('window.__severnyPerf.api.state()');
     console.log('Game ready: '+state.renderer+'; '+state.width+'×'+state.height+'; observed idle '+number(1000/displayBudget,1)+' Hz.');
-    for(const name of ['home','mirror','street','kick','apartment-entry','apartment-exit','map','watch','driving']){
+    for(const name of ['home','mirror','street','kick','apartment-entry','apartment-exit','map','watch','driving','damaged-car']){
       console.log('Measuring '+name+' for '+o.sample/1000+' seconds.');
       await begin(name,'gameplay');
       await evaluate('window.__severnyPerf.api.scenario('+JSON.stringify(name)+')');

@@ -31,7 +31,13 @@ const replayKey=saveKey+'.replay';
 try{autoFilm=sessionStorage.getItem(replayKey)==='1';sessionStorage.removeItem(replayKey)}catch{}
 
 const launchKey=campaignKey+'.launch',worldChoices=['start','newStory','wander','newFree'];
-let atTitle=true,chosenWorld='',progressShare=0;
+let atTitle=true,chosenWorld='',progressShare=0,progressPhase=1;
+const bootPhases=[
+ ['Движок и ресурсы','Engine and assets'],
+ ['Город и жители','Town and residents'],
+ ['Графика улиц и снаряжение','Street graphics and equipment'],
+ ['Квартиры и подготовка игры','Apartments and final setup']
+];
 let autoExplore=false;
 try{
  const id=sessionStorage.getItem(launchKey);sessionStorage.removeItem(launchKey);
@@ -39,15 +45,29 @@ try{
  autoExplore=sessionStorage.getItem(afterlifeKey)==='1';
 }catch{}
 const autoBoot=!!chosenWorld||autoFilm||autoExplore;
+const loadingVisible=()=>!!chosenWorld||!booted&&(autoFilm||autoExplore);
 function showProgress(){
- const percent=Math.round(progressShare*100)+'%';
- $('loadStage').textContent=loadingMessage();
- $('loadPercent').textContent=percent;$('loadBar').style.width=percent;
+ const message=loadingMessage(),count=progressPhase+' / '+bootPhases.length;
+ const complete=progressShare===1,bar=$('loadBar');
+ if($('loadPhase').textContent!==message)$('loadPhase').textContent=message;
+ if($('loadPhaseCount').textContent!==count)$('loadPhaseCount').textContent=count;
+ const state=progressPhase+'/'+Number(complete);
+ if(bar.dataset.state!==state){
+  bar.dataset.state=state;
+  for(const [i,segment] of [...bar.children].entries()){
+   segment.classList.toggle('complete',complete||i<progressPhase-1);
+   segment.classList.toggle('current',!complete&&i===progressPhase-1);
+  }
+ }
 }
-setInterval(()=>{if(chosenWorld)showProgress()},1600);
+function advanceBootPhase(phase){
+ if(phase<=progressPhase)return;
+ progressPhase=phase;if(loadingVisible())showProgress();
+}
+setInterval(()=>{if(loadingVisible())showProgress()},1600);
 function drawTitle(){
  refreshControlsLabel();
- const cover=$('cover'),busy=!!chosenWorld||autoFilm||autoExplore&&!booted;
+ const cover=$('cover'),busy=loadingVisible();
  cover.classList.remove('paused','off');cover.classList.add('title','ready');
  cover.classList.toggle('busy',busy);
  $('loader').hidden=$('loadStatus').hidden=!busy;
@@ -65,7 +85,7 @@ function beginChoice(id){
  if(chosenWorld)return;
  if(!atTitle){startWalk();return}
  const rebuild=booted&&selectedMode&&id!==(selectedMode==='story'?'start':'wander');
- if(rebuild){progressShare=0;progressLabel='Загрузка города'}
+ if(rebuild){progressShare=0;progressPhase=1;progressLabel='Инициализация'}
  chosenWorld=id;drawTitle();
  if(rebuild){
   // Switching away from a live session requires clean mission scripts and

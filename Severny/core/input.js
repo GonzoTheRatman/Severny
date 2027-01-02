@@ -22,16 +22,16 @@ function recoverMouse(){
 }
 canvas.addEventListener('contextmenu',e=>{if(active)e.preventDefault()});
 canvas.addEventListener('mousedown',e=>{
- if(e.button!==2||!active||missionMenu.open||guideDialog.open||$('restartDialog').open)return;
+ if(railStop.ride||e.button!==2||!active||missionMenu.open||guideDialog.open||$('restartDialog').open)return;
  if(tool==='map')keys.mapMouse=true;
  else if(document.pointerLockElement===canvas)startStrike(true);
 });
 document.addEventListener('mouseup',e=>{if(e.button===2)keys.mapMouse=false});
 canvas.addEventListener('click',e=>{
-  if(e.button!==0||!active||missionMenu.open||guideDialog.open||$('restartDialog').open)return;
+  if(railStop.ride||e.button!==0||!active||missionMenu.open||guideDialog.open||$('restartDialog').open)return;
   if(document.pointerLockElement!==canvas){setInputDevice(false);startWalk();return}
   if(playerFall)return;
-  if(heldWeapon()){startStrike(false);return}
+  if(heldWeapon()||(inside||town).held?.meal){startStrike(false);return}
   if(canLaunch()){launch();return}
   if(canStrike()&&!(inside||town).held&&!snowPlay.held){startStrike(false);return}
   onKeyDown(fakeKey('KeyE'));
@@ -39,6 +39,10 @@ canvas.addEventListener('click',e=>{
 function onKeyDown(e,fromPad=false){
  if($('bag').open){bagKey(e);return}
  if(atTitle||doorDialog.open||!booted||$('restartDialog').open||guideDialog.open)return;
+ if(railStop.ride&&e.code!=='Escape'&&e.code!=='F10'){
+  if(active){e.preventDefault();if(!e.repeat&&e.code==='KeyE'&&railStop.ride.elapsed>.5)railStop.ride.skip=true}
+  return;
+ }
  if(active&&!menuVisible()&&!tool&&!lift&&!driving&&shiftTalking&&e.code==='Space'){e.preventDefault();if(!e.repeat){speechTime=0;nextShiftLine()}return}
  if(e.code==='Backquote'||e.key==='\u0060'){
   e.preventDefault();if(!e.repeat)toggleMissionMenu();return
@@ -173,7 +177,7 @@ document.addEventListener('keyup',e=>{
 });
 document.addEventListener('mousemove',e=>{
  if(document.pointerLockElement!==canvas)return;
- if(intro||story.step==='custody'||blow||story.step==='meltdown')return;
+ if(railStop.ride||intro||story.step==='custody'||blow||story.step==='meltdown')return;
  if(active&&tool==='map'){moveMapCursor(e.movementX,e.movementY,e);return}
  if(active&&!fading&&lookAllowed()&&!lift&&driving){
   driverLook(e.movementX*.002,e.movementY*.002);return;

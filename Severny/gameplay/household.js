@@ -135,7 +135,7 @@ function houseFocus(){
  for(const b of inside.props){
   if(!propOpen(b))continue;
   const before=best;
-  test(b,b.point,b.radius+.024,.21);
+  test(b,b.point,b.radius+.024,(b.kind==='spoon'||b.served) ? .35 : .21);
   if(before!==best&&b.controls.length)choice=b.controls[0];
  }
  return choice;
@@ -170,7 +170,7 @@ function cupboard(x,y,z,w,h,depth,c,mat,drawDoor,slot=''){
    const shelf=y+h*.04+.017;
    if(slot==='base5'){
     for(const t of [-1,1])bar(x+t*.29,shelf,z-.13,x+t*.29,y+h-.02,z-.13,.041,steel);
-    bottle(x-.17,shelf,z,.228,0x496585);
+    bottle(x-.17,shelf,z,.228,0x496585,true);
     for(let j=0;j<2;j++)box(x+.164,shelf+.033+j*.071,z,.198,.064,.125,j?home.pale:home.deep);
    }else if(slot==='wall0'||h>=1){
     for(let j=-1;j<2;j++)mug(x+j*.206,shelf,z,j?china:home.pale);
@@ -211,12 +211,12 @@ function refrigerator(){
   if(ice&&!home.quiet)for(let i=0;i<2;i++)loose('parcel',()=>box(3.86+i*.27,1.445,-4.36,.231,.106,.27,0xdac6a0),d);
   if(!ice){
    inside.enclosure=d;
-   if(!home.quiet)for(let i=0;i<3;i++)loose('bottle',()=>{
+   if(!home.quiet)for(let i=0;i<3;i++)drinkBottle(()=>{
     labelledBottle(3.79+i*.205,.487,-4.32,.105,.292,[china,0x8c4d39,0x546d46][i],home.handle,houseLabels,[1,0,3][i]);
    });
    inside.enclosure=null;
-   loose('parcel',()=>preservedFood(4,.945,-4.41),d);
-   if(!home.quiet)fridgePantry();
+   preservedFood(4,.945,-4.41,d);
+   if(!home.quiet)fridgePantry(d);
    reveal(d,()=>ball(4.32,1.21,-4.37,.06,.139,.08,0xffe6bc,bulb));
   }
  }

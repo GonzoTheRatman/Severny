@@ -139,7 +139,8 @@ function itemModel(item){
    const recipe=keepsakes.get(item.source);if(!recipe)return;
    home={...recipe.home,r:mulberry32(recipe.state)};
    timber=recipe.timber;cloth=recipe.cloth;origin(recipe.x,recipe.z,recipe.a);
-   loose(recipe.kind,recipe.draw,null,false,recipe.mountYaw);
+   const copy=loose(recipe.kind,recipe.draw,null,false,recipe.mountYaw);
+   if(copy)copy.drinkable=recipe.drinkable;
   }
   return w;
  }finally{

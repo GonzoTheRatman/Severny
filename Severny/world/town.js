@@ -705,7 +705,7 @@ async function townscape(){
  solid(62,8,6,6);
  });
  await loading("Железная дорога",.635);
- railway();
+ railway();buildRailStop();
  zone(0,-290);
  for(let s of [-1,1]){
   cyl(s*8,1.65,s*4,.14,3.3,metal);solid(s*8,s*4,.15,.15);
@@ -734,7 +734,7 @@ async function townscape(){
  // Groves grow in unused lots. Keep the road network and door approaches open.
  await loading('Строим город',.65);
  await publicPaving();await streetFurniture();await placeYards();
- const obstacles=town.boxes.concat(yards,approaches,rectangle(-216,-242,-210,-220),rectangle(-57,146,-19,160));
+ const obstacles=town.boxes.concat(yards,approaches,rectangle(218,-288,302,-274),rectangle(257,-274,263,-240),rectangle(-216,-242,-210,-220),rectangle(-57,146,-19,160));
  for(let i=-5;i<5;i++)for(let j=-4;j<4;j++){
   if(j===-4||j===0)await loading('Строим город',.65+(i+5)*.002);
   zone(i*90+45,j*87+43,76);

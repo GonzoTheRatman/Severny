@@ -469,6 +469,13 @@ async function prepareRuntimeGraphics(){
   await prepareMaterialTextures();
   snowMeshes();
   prepareCrashBits();
+  prepareRailway();
+  // The excursion renders straight to the display. Compile its display
+  // variants too, since the town's warm-up target uses linear HDR.
+  renderer.setRenderTarget(null);
+  if(renderer.compileAsync)await renderer.compileAsync(railStop.pass.scene,railStop.pass.cam);
+  renderer.setRenderTarget(warm);mountainShot(0);mountainShot(10);
+  if(renderer.compileAsync)await renderer.compileAsync(railStop.train,camera,scene);
   if(!town.props)prepareOutdoorItems();
   await flushRelief();
   if(!launcher.model)createLauncher();
@@ -539,6 +546,10 @@ async function prepareRuntimeGraphics(){
   try{
    renderer.setRenderTarget(hdr);renderer.render(town.scene,driver);
    await gpuBootYield('Салон автомобиля',.99);
+   // The gear lever and boots can be outside the forward-facing frustum.
+   driver.rotation.set(-1.06,yaw-.43,0,'YXZ');
+   renderer.render(town.scene,driver);
+   await gpuBootYield('Салон автомобиля',.99);
   }finally{root.visible=false}
   renderer.setRenderTarget(hdr);renderer.render(town.scene,camera);
   await gpuBootYield('Подготовка кадра',.99);
@@ -562,6 +573,7 @@ async function prepareRuntimeGraphics(){
 }
 
 // Assemble the town before initializing residents and the title camera.
+advanceBootPhase(2);
 await loading('Строим город',.499);
 await townscape();
 await loading('Сажаем деревья',.677);

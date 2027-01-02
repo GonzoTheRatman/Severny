@@ -1,3 +1,9 @@
+function Show-SevernyProgress {
+    param([string]$Activity, [int]$CompletedSteps, [int]$TotalSteps, [string]$Phase)
+    $percent = [int][Math]::Floor(100 * $CompletedSteps / $TotalSteps)
+    Write-Progress -Activity $Activity -Status "$CompletedSteps/$TotalSteps steps complete - $Phase" -PercentComplete $percent
+}
+
 function Show-SevernyThanks {
     # A small console-only banner with an offset shadow for depth.
     $font = @{

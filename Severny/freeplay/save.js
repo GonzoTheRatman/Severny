@@ -37,6 +37,11 @@ function resumeRoam(){
  const w=workshop;
  w.met=data.met;w.stock=data.stock.map(n=>Math.max(0,Math.floor(n)));
  if(data.admin)for(const key of Object.keys(freeplayAdmin))if(key in data.admin)freeplayAdmin[key]=data.admin[key];
+ // Fold the old separate admin bonus into the same level used by gym training.
+ const adminSprint=Math.max(0,Math.min(35,Math.floor(freeplayAdmin.sprintLevel||0)));
+ inventory.sprintUpgrades+=adminSprint;
+ if(freeplayAdmin.maxSprint)inventory.sprintUpgrades=Math.max(inventory.sprintUpgrades,36);
+ freeplayAdmin.maxSprint=false;freeplayAdmin.sprintLevel=0;
  salvage.seed=data.seed;salvage.taken=new Set(data.taken);
  hour=data.hour;civilDay=data.civilDay;time=data.time;restoreLights(data,!!data.driving);
  Object.assign(wx,data.wx);forecast.restore(data.forecast);

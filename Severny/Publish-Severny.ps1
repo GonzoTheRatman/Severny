@@ -22,6 +22,17 @@ function Invoke-PublishGit {
 }
 
 . (Join-Path $PSScriptRoot 'Severny-Console.ps1')
+$activity = if ($DryRun) { 'Severny dry run' } else { 'Publishing Severny' }
+$totalSteps = 6 + [int][bool]$VerifyCheckout
+if (-not $DryRun) { $totalSteps += 2 }
+$phase = 0
+
+function Start-PublishPhase {
+    param([string]$Name)
+    Show-SevernyProgress -Activity $activity -CompletedSteps $script:phase -TotalSteps $totalSteps -Phase $Name
+    $script:phase++
+    Write-Host "[$script:phase/$totalSteps] $Name"
+}
 
 try {
     Set-Location -LiteralPath $root
@@ -31,13 +42,15 @@ try {
         }
     }
 
-    Write-Host 'Building the game...'
+    Start-PublishPhase 'Building the game and running tests'
     & node build.js
     if ($LASTEXITCODE -ne 0) { throw 'Build failed. Nothing was pushed.' }
+    Start-PublishPhase 'Verifying output'
     & node build.js --check
     if ($LASTEXITCODE -ne 0) { throw 'Build verification failed. Nothing was pushed.' }
     # The build deliberately succeeds even when tests fail, so gate publishing
     # on the test runner's exit code separately.
+    Start-PublishPhase 'Running local automated tests'
     & node --test
     if ($LASTEXITCODE -ne 0) { throw 'Tests failed. Nothing was pushed.' }
 
@@ -51,12 +64,14 @@ try {
 
     $tempRoot = [System.IO.Path]::GetFullPath([System.IO.Path]::GetTempPath())
     $checkout = Join-Path $tempRoot ('severny-publish-' + [guid]::NewGuid().ToString('N'))
+    Start-PublishPhase 'Cloning publishing checkout'
     Invoke-PublishGit -Arguments @('clone', '--branch', 'main', '--single-branch', $remote, $checkout)
     $destination = Join-Path $checkout 'Severny'
     if (-not (Test-Path -LiteralPath $destination -PathType Container)) {
         throw 'The expected Severny/ directory is missing on main.'
     }
 
+    Start-PublishPhase 'Preparing and staging changes'
     $tags = @(Invoke-PublishGit -Arguments @('-C', $checkout, 'tag', '--list', 'v*'))
     $culture = [System.Globalization.CultureInfo]::InvariantCulture
     $versions = @($tags | Where-Object { $_ -match '^v\d+\.\d$' } |
@@ -97,6 +112,7 @@ try {
     $changed = @(Invoke-PublishGit -Arguments @('-C', $checkout, 'diff', '--cached', '--name-only'))
     if (-not $changed.Count) {
         Write-Host 'No changes to publish.'
+        $totalSteps = $phase + 1 # Only checkout cleanup remains.
         $completed = $true
         return
     }
@@ -108,6 +124,7 @@ try {
     Invoke-PublishGit -Arguments @('-C', $checkout, 'diff', '--cached', '--stat')
     # Optional second pass over the copied checkout.
     if ($VerifyCheckout) {
+        Start-PublishPhase 'Verifying and testing staged checkout'
         Push-Location -LiteralPath $destination
         try {
             & node build.js --check
@@ -125,6 +142,7 @@ try {
     }
 
     # Use the configured Git identity, with a neutral fallback for this checkout.
+    Start-PublishPhase 'Creating commit and tag'
     $name = & git -C $checkout config user.name
     if ($LASTEXITCODE -ne 0 -or -not $name) {
         Invoke-PublishGit -Arguments @('-C', $checkout, 'config', 'user.name', "Gonzo's Assistant")
@@ -137,6 +155,7 @@ try {
     Invoke-PublishGit -Arguments @('-C', $checkout, 'tag', '-a', $Version, '-m', "Severny $Version")
     $publishedCommit = Invoke-PublishGit -Arguments @('-C', $checkout, 'rev-parse', 'HEAD')
     # Atomic push rejects the update if main advanced or the tag already exists.
+    Start-PublishPhase 'Pushing commit and tag to GitHub'
     $pushAttempted = $true
     Invoke-PublishGit -Arguments @('-C', $checkout, 'push', '--atomic', 'origin', 'main', "refs/tags/$Version")
     $pushed = $true
@@ -153,6 +172,7 @@ catch {
 finally {
     Set-Location -LiteralPath $root
     if ($completed -and $checkout -and (Test-Path -LiteralPath $checkout)) {
+        Start-PublishPhase 'Cleaning up temporary checkout'
         # Only remove the uniquely named checkout created by this invocation.
         $resolved = (Resolve-Path -LiteralPath $checkout).Path
         $parent = [System.IO.Path]::GetDirectoryName($resolved)
@@ -161,6 +181,10 @@ finally {
             Remove-Item -LiteralPath $resolved -Recurse -Force
         }
     }
+    if ($completed) {
+        Show-SevernyProgress -Activity $activity -CompletedSteps $totalSteps -TotalSteps $totalSteps -Phase 'Finished'
+    }
+    Write-Progress -Activity $activity -Completed
     $timer.Stop()
     $result = if ($completed) { 'Success' } else { 'Fail' }
     $seconds = $timer.Elapsed.TotalSeconds.ToString('F2', [System.Globalization.CultureInfo]::InvariantCulture)

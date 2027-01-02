@@ -7,10 +7,10 @@ process.chdir(__dirname);
 // Order matters for top-level initializers, particularly materials and the town.
 const sources = [
   'ui/languages', 'ui/controls', 'core/controller', 'ui/loading-messages', 'ui/title', 'core/startup', 'core/engine',
-  'world/town', 'world/filling-station', 'world/buildings', 'world/landmarks', 'world/shops',
+  'world/town', 'world/filling-station', 'world/buildings', 'world/landmarks', 'world/railway', 'world/mountain-pass', 'world/shops',
   'world/culture', 'world/school', 'world/post-office', 'world/power-station',
   'world/landings', 'world/interiors', 'world/cellars', 'world/gallery', 'world/prints', 'world/furniture', 'world/zhiguli', 'world/wares', 'world/apartments', 'world/environment',
-  'core/saves', 'gameplay/gloves', 'gameplay/equipment', 'gameplay/held-map', 'gameplay/navigation', 'gameplay/buses', 'gameplay/elevators',
+  'core/saves', 'gameplay/gloves', 'gameplay/equipment', 'gameplay/held-map', 'gameplay/navigation', 'gameplay/buses', 'gameplay/rail-journey', 'gameplay/elevators',
   'gameplay/vehicles', 'gameplay/chase-camera', 'gameplay/dashboard', 'gameplay/household', 'gameplay/water', 'gameplay/windows', 'gameplay/mirrors', 'gameplay/props', 'gameplay/public-items', 'gameplay/home', 'gameplay/items', 'gameplay/inventory', 'gameplay/workbench', 'ui/inventory', 'gameplay/player', 'gameplay/snow', 'gameplay/ragdolls', 'gameplay/reactions', 'gameplay/melee', 'gameplay/strikes', 'core/input', 'core/audio',
   'freeplay/garage', 'gameplay/rebuilding', 'freeplay/launcher', 'freeplay/vegetation', 'core/effects', 'core/renderer',
   'story/chapters-1-3', 'story/story', 'story/cinematics',

@@ -11,6 +11,15 @@ function schoolHeight(x,z,prev){
  }
  return .24+4.4*Math.max(0,Math.min(2,Math.round((prev-.24)/4.4)));
 }
+// Shared by the stair landing and hall. The header spans the opening and
+// the two jambs stop at its underside, so no wall faces occupy the same plane.
+function schoolWestWall(){
+ return [
+  {z:291.15,d:12.3,bottom:.24,top:3.2},
+  {z:301.8,d:2.4,bottom:.24,top:3.2},
+  {z:294,d:18,bottom:3.2,top:4.24}
+ ];
+}
 async function school(){
  const r=rng('school 1976'),ivory=0xe6d9bb,teal=0x346460,ink=0x333632,oak=0x905330,
   pine=0xc28b52,red=0x8e3727,blue=0x456080,steel=0x777d74,tube=material(fleck,'DAYLIGHT');
@@ -69,11 +78,11 @@ async function school(){
  local(0,8.83,0,()=>skin(36,!level));local(0,-8.83,PI,()=>skin(36,false));
  local(17.83,0,Q,()=>skin(18,false));
  // Open the west end of the hall to the stair landings.
- for(const [z,d] of [[-2.85,12.3],[7.8,2.4]]){
+ for(const {z,d,bottom,top} of schoolWestWall()){
   await bootSlice("Школа",.65);
-  box(-17.83,2.19,z,.34,4.38,d,ivory,enamel);solid(-17.83,z,.34,d);
+  box(-17.83,(bottom+top)/2,z-294,.34,top-bottom,d,ivory,enamel);
+  if(bottom<1)solid(-17.83,z-294,.34,d);
  }
- box(-17.83,3.8,4.95,.34,1.2,3.3,ivory);
  sign(-17.63,3.46,4.95,3.21,.39,level?'ЛЕСТНИЦА':'ЛЕСТНИЦА • СПОРТЗАЛ','#245451','#ffedc5',Q);
  if(!level){
  door(0,.24,8.94,0,'school','school7');
@@ -325,7 +334,7 @@ async function school(){
   }
   for(const z of [288.6,300.72])face(12.38,F+2.01,z,2.58,2.53,0x849498,glass,Q,3,.78);
   local(22.912,291.15,-Q,()=>{
-   box(0,F+1.84,0,12.3,4,.081,ivory,enamel);
+   // The hall wall already supplies the plaster behind this trim.
    box(0,F+.68,.057,12.3,1.36,.06,teal,enamel);
    wood(0,F+1.38,.094,12.3,.089,.057);
   });

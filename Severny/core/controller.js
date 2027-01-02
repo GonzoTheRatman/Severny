@@ -262,6 +262,7 @@ function pollPad(){
    else keys[code]=false;
   }
  };
+ if(railStop.ride){clearPad();if(edge(9))pauseGame();else if(edge(0))press('KeyE');return}
  if(edge(9)&&down(8)||edge(8)&&down(9)){padBackUsed=true;clearPad();press('Backquote');return}
  if(edge(1)&&down(8)){
   padBackUsed=true;clearPad();resetKeys();pauseRequested=false;
@@ -282,7 +283,7 @@ function pollPad(){
  const map=tool==='map';
  if(!down(0))padHold('KeyE',false);
  if(!down(driving?2:12))padHold('KeyF',false);
- padHold('KeyZ',map&&down(8));
+ padHold('KeyZ',map&&(down(8)||down(5)));
  // LB or L3 toggles sprint on foot.
  if(!down(4))padSprintChord=false;
  if(!driving&&(edge(10)||edge(4)&&!down(8))){
@@ -299,7 +300,6 @@ function pollPad(){
  if(edge(11))return press('KeyC');
  if(map){
   if(edge(2))press('Delete');
-  if(edge(5))press('KeyB');
   if(edge(12))press('KeyT');
   return;
  }

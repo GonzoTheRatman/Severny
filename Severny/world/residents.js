@@ -100,8 +100,10 @@ const life=await (async()=>{
   profile([[-.5,0],[-.484,.99],[-.25,1.01],[.044,.98],[.27,.85],[.415,.558],[.5,0]],14),
   new T.PlaneGeometry(),carPane()
  ];
- const sizes=[3400,2900,2600,450,230,260,450,1450,2600,220,260,260,520,480,220,220,3600,1480,80,80,80,260,120,120,2];
- const trafficForms=forms.concat(zhiguli.shapes,cube,zhiguli.shapes[1],quad);
+ const carShapeStart=forms.length,carPlate=carShapeStart+6,carLampStart=carShapeStart+zhiguli.shapes.length;
+ const sizes=[3400,2900,2600,450,230,260,450,1450,2600,220,260,260,520,480,220,220,
+  4600,1480,80,80,80,260,2,...Array(zhiguli.shapes.length-7).fill(80),120,120];
+ const trafficForms=forms.concat(zhiguli.shapes,cube,zhiguli.shapes[1]);
  const ghostMaterials=new Map();
  function ghostMaterial(mat){
   if(ghostMaterials.has(mat))return ghostMaterials.get(mat);
@@ -114,7 +116,7 @@ const life=await (async()=>{
   return (outdoor&&!ghost?trafficForms:forms).map((src,i)=>{
    const geo=src.clone(),cap=ghost?Math.max(64,sizes[i]>>3):outdoor?sizes[i]:Math.max(32,sizes[i]>>4);
    const info=new T.InstancedBufferAttribute(new Float32Array(cap*4).fill(1),4);info.setUsage(T.DynamicDrawUsage);geo.setAttribute('info',info);
-   const mat=i===24?zhiguli.label:i===6?shade:i===9||i>=22?bulb:i>=16?plain:i>=14?pane:cloth;
+   const mat=i===carPlate?zhiguli.label:i===6?shade:i===9||i>=carLampStart?bulb:i>=carShapeStart?plain:i>=14?pane:cloth;
    const m=new T.InstancedMesh(geo,ghost?ghostMaterial(mat):mat,cap);
    m.instanceMatrix.setUsage(T.DynamicDrawUsage);
    m.instanceColor=new T.InstancedBufferAttribute(new Float32Array(cap*3),3).setUsage(T.DynamicDrawUsage);
@@ -1390,9 +1392,9 @@ const life=await (async()=>{
   const roll=tier===2?(driven?chase.travel:v.dist)/.314:0,turn=sin(roll),phase=cos(roll);
   for(const ref of zhiguli.parts){
    if(ref.tier>tier||ref.shape===6&&!driven)continue;
-   const p=v.dents&ref.zone?ref.bent:ref;
+   const p=damagedSedanPart(v,ref);
    const lamp=p.light&&(lit||p.light===2&&braking);
-   const m=batch[p.shape===6?24:(lamp?22:16)+p.shape],i=m.count;
+   const m=batch[p.shape===6?carPlate:(lamp?carLampStart:carShapeStart)+p.shape],i=m.count;
    if(i>=m.instanceMatrix.count)continue;
    if(p.hub){
     const a=p.matrix.elements,h=a[13]-.318,z=a[14]-p.hub;
@@ -1412,6 +1414,8 @@ const life=await (async()=>{
   if(!inside)passingCars.push(...transit.fleet);
   let nearest=32,tone=0;
   for(const v of fleet){
+   if(reset){v.crashV=v.crashOffset=null;v.crashAngle=v.crashSpin=v.crashHold=0}
+   const previous=v.crashV||v.crashOffset?{x:v.x,z:v.z,a:v.a}:null;
    let leg=v.run[0];
    for(const l of v.run)if(t>=l.start)leg=l;
    if(reset||leg!==v.key){v.delay=0;v.key=leg;v.braking=false;v.flow=1}
@@ -1428,7 +1432,7 @@ const life=await (async()=>{
    const [x,z,a]=sample(leg.route,dist,true);
    v.x=x;v.z=z;v.dist=leg.reverse?-dist:dist;v.moving=moving;v.v=moving?b.v:0;
    v.a=leg.reverse?PI+a:a;
-   if(v.crashV||v.crashOffset)recoverTrafficCar(v,active?frameDelta:0);
+   if(previous)recoverTrafficCar(v,active?frameDelta:0,previous,fleet);
    v.s=sin(v.a);v.c=cos(v.a);v.reverse=leg.reverse;
    v.replaced=npcCarReplaced(v);
    if(!v.replaced&&abs(v.x-eye.x)<12&&abs(v.z-eye.z)<12&&!inside)passingCars.push(v);

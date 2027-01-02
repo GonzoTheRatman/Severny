@@ -1,5 +1,8 @@
 // kind: Russian, English, category, scrap, parts, rare
 const catalogue={
+ sausage:['Колбаса','Sausage',0,0,0,0],cheese:['Сыр','Cheese',0,0,0,0],
+ sandwich:['Бутерброд','Sandwich',0,0,0,0],pirozhok:['Пирожок','Pirozhok',0,0,0,0],egg:['Яйцо','Egg',0,0,0,0],
+ apple:['Яблоко','Apple',0,0,0,0],potato:['Картофель','Potato',0,0,0,0],board:['Разделочная доска','Cutting board',0,1,0,0],
  scale:['Весы','Scales',1,3,2,0],register:['Кассовый аппарат','Cash register',1,4,3,0],
  coat:['Пальто','Coat',4,1,0,0],stamp:['Почтовый штемпель','Postal stamp',3,1,0,0],
  produce:['Овощи и фрукты','Produce',0,0,0,0],loaf:['Батон','Loaf',0,0,0,0],tray:['Поднос','Tray',0,2,0,0],

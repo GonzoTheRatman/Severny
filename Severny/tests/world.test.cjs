@@ -373,7 +373,7 @@ test('moving traffic and campaign traffic cannot be taken over or duplicated',()
 
 test('buses are excluded from physical car collisions but overlap is still detected',()=>{
   const g=game(section('gameplay/vehicles.js','function carContact(', 'function crashImpact(')+'\n'+section('gameplay/vehicles.js','function busCarOverlap(', 'function startCar('),`
-    let yaw=0;const player={x:0,z:0},town={boxes:[]},cars=[],passingCars=[],transit={fleet:[]};
+    let yaw=0,driving=null;const player={x:0,z:0},town={boxes:[]},cars=[],passingCars=[],transit={fleet:[]};
     const car={w:1.73,l:3.9},bus={x:0,z:0,c:1,s:0,a:0,halfWidth:1.25,halfLength:5};
     transit.fleet.push(bus);passingCars.push(bus);
   `);
@@ -525,7 +525,7 @@ test('title displays Continue only for a valid finite player position and save s
 
 test('Freeplay admin switchboard enforces day/night exclusivity, car availability and persisted toggles',()=>{
   const g=game(section('story/mission-select.js','function drawFreeAdmin(', 'function toggleMissionMenu('),`
-    const freeplayAdmin={light:'',summer:false,freeUpgrades:false,maxSprint:false},bi=(a,b)=>b,buttons=[],footer=[],hint={};
+    const freeplayAdmin={light:'',summer:false,freeUpgrades:false,maxSprint:false},inventory={sprintUpgrades:4},bi=(a,b)=>b,buttons=[],footer=[],hint={};
     const ac=null;let driving=null,saves=0,daylights=0,weathers=0,snowResets=0,target={},upgrades=0,spawns=0;
     const missionMenu={set innerHTML(s){buttons.length=footer.length=0},querySelector:k=>({append:b=>(k==='section'?buttons:footer).push(b)}),close(){}};
     const document={createElement:()=>({classList:{toggle(){}}})};
@@ -534,10 +534,14 @@ test('Freeplay admin switchboard enforces day/night exclusivity, car availabilit
     function maxUpgradeCar(){upgrades++} function spawnMaxCar(){spawns++;return true}
     function press(label){const b=buttons.find(b=>b.textContent.includes(label));if(!b.disabled)b.onclick()}
   `);
-  g.run("drawFreeAdmin();press('Always Day');press('Always Night');press('Summer');press('Free car upgrades');press('Max running speed');press('Fully upgrade current car')");
-  assert.deepEqual(g.json('[freeplayAdmin.light,freeplayAdmin.summer,freeplayAdmin.freeUpgrades,freeplayAdmin.maxSprint,snowResets,upgrades,saves]'),['night',true,true,true,1,0,5]);
+  g.run("drawFreeAdmin()");
+  assert.ok(g.run("buttons.some(b=>b.textContent.includes('Sprint enhancement level · 4 · 6.36 m/s'))"));
+  g.run("press('Always Day');press('Always Night');press('Summer');press('Free car upgrades');press('Increase sprint speed');press('Fully upgrade current car')");
+  assert.deepEqual(g.json('[freeplayAdmin.light,freeplayAdmin.summer,freeplayAdmin.freeUpgrades,inventory.sprintUpgrades,snowResets,upgrades,saves]'),['night',true,true,5,1,0,5]);
+  g.run("press('Decrease sprint speed')");
+  assert.equal(g.run('inventory.sprintUpgrades'),4);
   g.run("driving={};drawFreeAdmin();press('Fully upgrade current car');press('Spawn fully upgraded car');press('Always Night')");
-  assert.deepEqual(g.json('[upgrades,spawns,freeplayAdmin.light,saves]'),[1,1,'',8]);
+  assert.deepEqual(g.json('[upgrades,spawns,freeplayAdmin.light,saves]'),[1,1,'',9]);
 });
 
 async function rebuildGame(){

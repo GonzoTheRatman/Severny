@@ -74,7 +74,10 @@ function drawFreeAdmin(message=''){
   weather(0);daylight(0);
  });
  toggle('Бесплатные улучшения','Free car upgrades',a.freeUpgrades,()=>{a.freeUpgrades=!a.freeUpgrades});
- toggle('Максимальный бег','Max running speed',a.maxSprint,()=>{a.maxSprint=!a.maxSprint});
+ const sprintLevel=inventory.sprintUpgrades;
+ add(t('Уровень усилителей бега','Sprint enhancement level')+' · '+sprintLevel+' · '+(3.96+.6*sprintLevel).toFixed(2)+' m/s',()=>{},false,true);
+ add(t('Уменьшить скорость бега','Decrease sprint speed'),()=>{inventory.sprintUpgrades=Math.max(0,sprintLevel-1)},false,sprintLevel===0);
+ add(t('Увеличить скорость бега','Increase sprint speed'),()=>{inventory.sprintUpgrades=sprintLevel+1});
  add(t('Улучшить текущую машину','Fully upgrade current car'),()=>{maxUpgradeCar(driving);return t('Машина улучшена','Car fully upgraded')},false,!driving);
  add(t('Создать улучшенную машину','Spawn fully upgraded car'),()=>spawnMaxCar()?t('Машина появилась рядом','Car spawned nearby'):t('Нет свободного места','No clear space nearby'));
  const close=document.createElement('button');close.textContent=t('Закрыть','Close');close.onclick=()=>missionMenu.close();missionMenu.querySelector('footer').append(close);

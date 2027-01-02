@@ -9,8 +9,14 @@ function frame(now){
  pollPad();
  if(atTitle){last=now;requestAnimationFrame(frame);return}
  if(!first&&!active&&!fading&&now-last<32){requestAnimationFrame(frame);return}
+ if(railStop.ride){
+  const elapsed=Math.max(0,(now-last)/1000);last=now;
+  journeyFrame(elapsed);requestAnimationFrame(frame);return;
+ }
  if(active&&now-last<140)adjustQuality(now-last);
- if(active&&selectedMode&&!document.hidden)updateBuses(Math.max(0,(now-last)/1000));
+ if(active&&selectedMode&&!document.hidden){
+  const elapsed=Math.max(0,(now-last)/1000);updateBuses(elapsed);updateRailway(elapsed);
+ }
  const dt=Math.max(0,Math.min(.052,(now-last)/1000));last=now;frameDelta=dt;
  if(active||(!inside&&!detained()))time+=dt;
  if(selectedMode==='story'&&finale()){disasterFrame(dt);performanceProbe?.rendered(now,performance.now()-frameStarted,tier);requestAnimationFrame(frame);return}
@@ -67,8 +73,11 @@ function frame(now){
  if(kickStarted!==null)trace.kickDraw=performance.now()-kickStarted;
  performanceProbe?.rendered(now,performance.now()-frameStarted,tier,trace);requestAnimationFrame(frame);
 }
+advanceBootPhase(3);
 await loading('Шейдеры',.692);
-await flushRelief();await prepareStreets();await prepareSun();await prepareWrist();await prepareHeldMap();await prepareHomes();await flushRelief();await prepareRuntimeGraphics();
+await flushRelief();await prepareStreets();await prepareSun();await prepareWrist();await prepareHeldMap();
+advanceBootPhase(4);
+await prepareHomes();await flushRelief();await prepareRuntimeGraphics();
 deferRelief=false;
 await loading('Запуск игры',.99);
 last=performance.now();frame(last);
@@ -117,10 +126,15 @@ if(performanceProbe)performanceProbe.connect({
    if(name==='map'||name==='watch')toggleTool(name);
    keys.KeyW=true;return;
   }
-  if(name==='driving'){
+  if(name==='driving'||name==='damaged-car'){
    const v=recentCar||ownCar||cars[0];
    if(!v)throw Error('No car for benchmark');
-   relocate(v,-104,-80,0);startCar(v);keys.KeyW=true;return;
+   relocate(v,-104,-80,0);startCar(v);
+   if(name==='damaged-car'){
+    dentCar(v,yaw,0,1,16);dentCar(v,yaw,-1,0,10);dentCar(v,yaw,0,-1,8,-.4);
+    drivingCamera(true);chase.orbit=PI*.72;chase.tilt=.08;chase.wait=10;return;
+   }
+   keys.KeyW=true;return;
   }
   throw Error('Unknown performance scenario: '+name);
  },

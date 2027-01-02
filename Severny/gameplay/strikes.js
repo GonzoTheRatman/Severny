@@ -6,6 +6,11 @@ function canStrike(){
 }
 function startStrike(kick){
  if(!canStrike()||strike.duration)return;
+ const held=(inside||town).held;
+ if(!kick&&held?.meal){
+  if(!held.empty&&!held.bite)held.bite=.001;
+  return;
+ }
  strike.weapon=kick?null:heldWeapon();
  strike.kick=kick;strike.duration=kick?.59:strike.weapon?meleeWeapons[strike.weapon.kind].duration:.37;strike.age=0;strike.hit=false;
  if(!fxPlay('swing',strike.weapon?1:.76,null,kick?.83:strike.weapon?1.12:1.55))

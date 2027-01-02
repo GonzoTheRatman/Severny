@@ -45,6 +45,7 @@ function pickWorld(id){
  startWalk();
 }
 $('mainMenu').onclick=()=>{
+ if(railStop.ride)leaveRailway();
  saveWalk();atTitle=true;active=false;resetKeys();target=null;if(ac)ac.suspend();drawTitle();
 };
 $('restart').onclick=e=>{

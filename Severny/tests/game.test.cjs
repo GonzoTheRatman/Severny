@@ -79,6 +79,7 @@ test('wiki search matches categories, bindings and explanations in both language
 function controllerGame() {
   return game(section('ui/controls.js','const psButtonNames=', 'function controlSearchMatches(') +
     '\n' + read('core/controller.js'), `
+    const railStop={ride:null};
     let clock=1000;
     const pads=[],navigator={getGamepads:()=>pads},calls=[],keys={},performance={now:()=>clock};
     const document={addEventListener(){},querySelector:()=>null,body:{classList:{toggle(){}}}},window={addEventListener(){}};
@@ -203,6 +204,31 @@ test('map waypoint toggles and clears without changing story routes', () => {
   assert.equal(g.run('navigation.goal'), null);
   g.run("selectedMode='story'; mapKey({code:'KeyE',preventDefault(){}})");
   assert.equal(g.run('navigation.goal'), null);
+});
+
+test('mountain service arrives every ten minutes and only boards on the platform during its stop', () => {
+  const g=game(read('world/railway.js')+'\n'+read('gameplay/rail-journey.js'), `
+    const player={x:260,z:-286},trackZ=()=>-290,controlKey=()=>'E',bi=(a,b)=>b;
+    const smooth=(a,b,x)=>Math.max(0,Math.min(1,(x-a)/(b-a)));
+    const document={body:{classList:{add(){},remove(){}}}},$=()=>({}),performance={now:()=>1};
+    let target,last,filmLast,driving=false,inside=false,riding=false,intro=false,blow=false,fading=false,
+        windowFall=false,playerFall=false,shiftTalking=false,ac=null;
+    function resetKeys(){} function pulse(){}
+  `);
+  g.run('const r=railStop;r.stock=[];r.train={};r.clock=0;updateRailway(0)');
+  assert.equal(g.run('railwayPrompt()&&target.boarding'),true);
+  g.run('updateRailway(45);useRailway()');
+  assert.equal(g.run('r.ride'),null);
+  g.run('updateRailway(554.95);railwayPrompt()');
+  assert.equal(g.run('target.boarding'),false);
+  g.run('updateRailway(.1);railwayPrompt();useRailway()');
+  assert.equal(g.run('r.ride.elapsed'),0);
+  g.run('r.ride.elapsed=60;leaveRailway();driving=true');
+  assert.equal(g.run('railwayPrompt()'),false);
+  g.run('driving=false;updateRailway(4);railwayPrompt();useRailway()');
+  assert.equal(g.run('r.period-r.clock'),18);
+  assert.equal(g.run('target.boarding'),false);
+  assert.equal(g.run('player.z=-295;railwayPrompt()'),false);
 });
 
 test('bus arrivals wrap around the timetable', () => {
@@ -412,6 +438,53 @@ test('an off-centre hit rotates a parked car and can shove it into another car',
     for(let i=0;i<10;i++)updateCrashCars(.016);
   `);
   assert.ok(g.run('Math.abs(first.a)>.01&&first.z< -2&&next.crashV.z<0&&next.dents'));
+});
+
+test('a parked traffic car can be knocked well beyond its old displacement limit and stays there',()=>{
+  const g=drivingGame();
+  g.run(`
+    const npc={npcCar:true,moving:false,x:30,z:0,a:0,s:0,c:1};
+    function tickNpc(){
+      const previous={x:npc.x,z:npc.z,a:npc.a};npc.x=30; npc.z=0; npc.a=0;
+      recoverTrafficCar(npc,1/60,previous,[npc]);
+    }
+    for(let n=0;n<4;n++){
+      npc.crashV=new V();npc.crashV.set(12,0,0);
+      for(let i=0;i<120;i++)tickNpc();
+    }
+    for(let i=0;i<240;i++)tickNpc();
+    const settled=npc.x;
+    for(let i=0;i<120;i++)tickNpc();
+  `);
+  assert.ok(g.run('npc.x>43 && npc.crashOffset.x>13'),'parked car stopped at an artificial displacement boundary');
+  assert.ok(g.run('Math.abs(npc.x-settled)<.01'),'parked car drifted back to its original timetable position');
+  g.run('town.boxes.push({l:npc.x+2.5,r:npc.x+3.5,b:-3,f:3});const wallX=town.boxes[0].l;npc.crashV=new V();npc.crashV.set(12,0,0);for(let i=0;i<120;i++)tickNpc()');
+  assert.ok(g.run('npc.x+npc.w*.5<=wallX+.01'),'parked car passed through a physical wall');
+});
+
+test('overlapping cars can separate but cannot move further into contact',()=>{
+  const g=drivingGame();
+  g.run(`
+    const parkedCar={id:1,x:0,z:-1.6,a:0,w:1.73,l:3.9,bounds:{l:-.865,r:.865,b:-3.55,f:.35}};
+    cars.push(parkedCar);town.boxes.push(parkedCar.bounds);
+    const from={x:player.x,z:player.z,a:yaw};
+  `);
+  assert.equal(g.run('carFits(driving,0,2.2,0,null,from)'),true);
+  assert.equal(g.run('carFits(driving,0,2.0,0,null,from)'),false);
+  assert.equal(g.run('carFits(driving,0,2.2,0)'),false,'a fresh overlapping placement must remain invalid');
+});
+
+test('pushed cars use the driver’s live position and ignore the stale parking footprint',()=>{
+  const g=drivingGame();
+  g.run(`
+    driving.bounds={l:20,r:22,b:20,f:24};town.boxes.push(driving.bounds);
+    const parkedCar={id:1,x:0,z:6.25,a:0,w:1.73,l:3.9};
+    const hit={},from={x:0,z:6.25,a:0};
+  `);
+  assert.equal(g.run('carFits(parkedCar,0,6.0,0,hit,from)'),false);
+  assert.equal(g.run('hit.other===driving'),true);
+  assert.equal(g.run('carFits(parkedCar,0,6.5,0,null,from)'),true);
+  assert.equal(g.run('carFits(parkedCar,21,22,0)'),true);
 });
 
 for (const mode of ['story','free']) {
@@ -933,12 +1006,24 @@ test('gym boost increments sprint speed repeatedly and closes each conversation'
   assert.ok(Math.abs(g.run('sprintSpeed()')-33.96)<1e-10);
 });
 
-test('leaving the gym does not grant a boost and max sprint admin is Freeplay-only', () => {
+test('leaving the gym does not grant a boost', () => {
   const g=gymGame();
-  g.run("openGymTrainer();gymTrainerKey('ArrowDown');gymTrainerKey('KeyE');freeplayAdmin.maxSprint=true");
-  assert.deepEqual(g.json('[inventory.sprintUpgrades,tool,sprintSpeed()]'),[0,'',25]);
+  g.run("openGymTrainer();gymTrainerKey('ArrowDown');gymTrainerKey('KeyE')");
+  assert.deepEqual(g.json('[inventory.sprintUpgrades,tool,sprintSpeed()]'),[0,'',3.96]);
   g.run("selectedMode='story'");
   assert.equal(g.run('sprintSpeed()'),3.96);
+});
+
+test('sprint speed uses the existing training level',()=>{
+  const g=gymGame();
+  g.run('inventory.sprintUpgrades=4');
+  assert.ok(Math.abs(g.run('sprintSpeed()')-6.36)<1e-10);
+  g.run('inventory.sprintUpgrades=3');
+  assert.ok(Math.abs(g.run('sprintSpeed()')-5.76)<1e-10);
+  g.run('inventory.sprintUpgrades=2');
+  assert.ok(Math.abs(g.run('sprintSpeed()')-5.16)<1e-10);
+  g.run("selectedMode='story'");
+  assert.ok(Math.abs(g.run('sprintSpeed()')-5.16)<1e-10);
 });
 
 function upgradeGame() {
@@ -1318,6 +1403,18 @@ test('controller face buttons, equipment, D-pad and triggers map to the on-foot 
     for(const i of [0,1,2,3,11,12,13,14,15,5,7,6,10,4])tap(i)
   `);
   assert.deepEqual(g.json('calls'),['KeyE','Space','KeyG','KeyM','KeyC','KeyF','KeyI','KeyJ','KeyV','KeyP','punch','kick','ShiftLeft','ShiftLeft']);
+});
+
+test('holding R1 on the map zooms without toggling the bus route',()=>{
+  const g=controllerGame();
+  g.run('function drawMap(){}');
+  g.run("driving=false;tool='map';const p=connect('Xbox 360 Controller');p.buttons[5].pressed=true;pollPad()");
+  assert.equal(g.run('keys.KeyZ'),true);
+  assert.deepEqual(g.json('calls'),[]);
+  g.run('p.buttons[5].pressed=false;pollPad()');
+  assert.equal(g.run('keys.KeyZ'),false);
+  g.run('p.buttons[8].pressed=true;pollPad()');
+  assert.equal(g.run('keys.KeyZ'),true,'Back still zooms');
 });
 
 test('controller driving uses analog triggers, brake, lights, horn and camera without firing on-foot attacks',()=>{

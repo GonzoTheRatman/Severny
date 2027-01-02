@@ -111,6 +111,8 @@ function makeMapBase(mode,renewed){
   rect(g,'#989178',x-w/2,z-d/2,w,d);border(x-w/2,z-d/2,w,d,ink);
  }
  mapTarget(0,-290,1000,9,tr('ЖЕЛЕЗНАЯ ДОРОГА'));
+ rect(g,'#989178',226,-287,68,12);border(226,-287,68,12,ink);
+ mapTarget(260,-281,68,12,bi('Вокзал','Railway station'));
  for(const b of blocks){
   const side=Math.abs(Math.sin(b.a))>.5,w=side?15:b.width,d=side?b.width:15;
   if(mode==='free'&&b.id===GARAGE_BLOCK){
@@ -126,6 +128,7 @@ function makeMapBase(mode,renewed){
  }
  // A narrow paper-coloured halo keeps small names clear across road edges.
  const captions=[
+  [bi('Вокзал','Railway station'),260,-265],
   [bi('АЗС','Gas station'),38,-275],
   ['Северная АЭС',-73,-266],[names[1],-154,-244],['Почта',121,-281],
   [names[3],199,-244],['Дом культуры',39,146],['Магазин',-35,56],
@@ -177,7 +180,7 @@ function drawMap(){
  };
  const location=currentBlock?tr(currentBlock.name)+tr('    /    Дом ')+currentBlock.id+(flat?tr('    /    Кв. ')+flat.num:''):tr('Северный    /    План города');
  if(currentBlock)label(location,1039,52,16,ink,'right','Consolas');
- else label((controlKey('Z','Back'))+bi(' · Приблизить',' · Hold to inspect'),1039,52,16,ink,'right');
+ else label(bi('Северный / План города','Severny / Town plan'),1039,52,16,ink,'right');
  g.save();g.translate(540,444);g.beginPath();g.rect(-503,-365,1006,730);g.clip();
  // The player's own flat and car, as small house and car icons. Each icon is hidden while
  // the player is inside that place, since the player is then standing in it.
@@ -215,9 +218,8 @@ function drawMap(){
  }
  g.restore();
  drawNavigation(g);
- const tunnelKey=controlKey('T','D-pad Up','D-pad ↑');
- label(tunnelKey+' · '+bi('Подземные тоннели','Underground tunnels')+' · '+
-  (survey.tunnels?bi('вкл.','on'):bi('выкл.','off')),38,859,19,'#215c55','left');
+ const zoomKey=controlKey('Z / RMB','RB','R1');
+ label(zoomKey+bi(' · Удерживать для приближения',' · Hold to zoom'),38,859,19,'#215c55','left');
  atlasView.ink.needsUpdate=true;
 }
 // First-person wrist model. It has its own near-field camera so walls cannot

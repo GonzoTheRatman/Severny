@@ -1,5 +1,5 @@
 // 12 · Web Audio. Filtered noise, resonators and a short room reflection.
-let ac,noiseBuffer,bus,echo,windSound,hum,hiss,tvSound,nextDog=11,nextTrain=23;
+let ac,noiseBuffer,bus,echo,windSound,hum,hiss,tvSound,nextDog=11;
 let stageShowing=()=>false; // set by the residents module once the town's duties exist
 const soundR=rng('sound');
 // Automated browsers can capture this stream without sending sound to speakers.
@@ -140,10 +140,7 @@ function audio(){
   nextDog=time+25+soundR()*41;
   if(!indoorHere&&!plantRoom)for(let i=0;i<3;i++)pulse('triangle',362,119,630,.023,.29,i*.43);
  }
- if(time>nextTrain){
-  nextTrain=time+70+soundR()*55;
-  if(!indoorHere)for(let f of [172,214,258])pulse('sine',f,f*.934,450,.017,5);
- }
+
 }
 // 12b · Stage music. While the evening show is on and the player is in the hall, the
 // four singers are heard as a slow, original hymn-like choral pad (sawtooth voices,

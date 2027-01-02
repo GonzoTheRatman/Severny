@@ -8,7 +8,7 @@ Run the live Chromium benchmark separately to exercise the actual game and GPU o
 node build.js --perf --json performance/latest.json
 ```
 
-The runner uses Edge or Chrome with no additional dependencies. It opens a valid disposable Freeplay save through the actual Continue button, switches languages repeatedly throughout loading, opens the controls wiki, walks through apartments and town, checks a bathroom mirror, kicks repeatedly, enters and leaves another apartment, displays the map and watch, drives a car and opens/resumes the live Escape menu. It never uses the regular browser profile or its saves.
+The runner uses Edge or Chrome with no additional dependencies. It opens a valid disposable Freeplay save through the actual Continue button, switches languages repeatedly throughout loading, opens the controls wiki, walks through apartments and town, checks a bathroom mirror, kicks repeatedly, enters and leaves another apartment, displays the map and watch, drives a car, renders a heavily damaged car in third person and opens/resumes the live Escape menu. It never uses the regular browser profile or its saves.
 
 If the game is already built, run just the browser benchmark with `node performance/run.cjs --json performance/latest.json`.
 

@@ -13,7 +13,7 @@ let selectedMode='';
 const loading=(text,share)=>{
  progressLabel=text;progressShare=Math.max(progressShare,Math.min(.99,share));
  window.__severnyPerf?.stage(text,progressShare);
- if(chosenWorld)showProgress();
+ if(loadingVisible())showProgress();
  return new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
 };
 // Chunk large deterministic boot loops without changing their random streams.

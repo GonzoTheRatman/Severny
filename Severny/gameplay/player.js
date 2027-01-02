@@ -123,6 +123,7 @@ function interact(){
  if((inside||town).held){if(!rehangProp((inside||town).held))releaseProp(true);return}
  if(target?.type==='bench'){openBag(true);return}
  if(inside?.seated){standUp();return}
+ if(!tool&&!lift&&!fading&&target?.type==='rail'){useRailway();return}
  if(!tool&&!lift&&!fading&&busUse())return;
  if(driving){exitCar();return}
  if(selectedMode==='story'&&storyInteraction())return;
@@ -200,6 +201,7 @@ function facing(){
  if(housePrompt(near))return;
  if(benchFocus())return;
  if(selectedMode==='free'&&freeplayPrompt(near))return;
+ if(!near&&railwayPrompt())return;
  if(!near&&busPrompt())return;
  if(!near)near=snowFocus();
  // Check the time again even if the player is still looking at the same bed.
@@ -365,7 +367,7 @@ function surface(x=player.x,z=player.z){
  if(roadAt(x,z,walkWidth)||approaches.some(a=>contains(a,x,z)))return 'concrete';
  return summerActive()?'grass':'snow';
 }
-const sprintSpeed=()=>Math.max(3.96+.6*inventory.sprintUpgrades,selectedMode==='free'&&freeplayAdmin.maxSprint?25:0);
+const sprintSpeed=()=>3.96+.6*inventory.sprintUpgrades;
 let gymChoice=0;
 function openGymTrainer(){
  gymChoice=0;resetKeys();toggleTool('gym');drawGymTrainer();
