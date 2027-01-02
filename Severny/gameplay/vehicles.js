@@ -5,6 +5,22 @@ let ownCar=null; // the player's own parked car, set by parkCars()
 let recentCar=null; // Last driven vehicle in Freeplay.
 let headlights=false;
 let driving=null,speed=0,steer=0,glance=0,drivingTip=0;
+const driftDrive={charge:0,grace:0,active:false};
+function carDrifting(rate,turn,brake){
+ return rate>12&&Math.abs(turn)>.72||brake&&rate>5&&Math.abs(turn)>.35;
+}
+function updateDriftDrive(dt,forward,turn,brake){
+ const d=driftDrive;
+ d.active=forward>0&&carDrifting(forward,turn,brake);
+ if(d.active){
+  d.charge=Math.min(.30,d.charge+dt*.04);
+  d.grace=4;
+ }else{
+  const decayTime=Math.max(0,dt-d.grace);
+  d.grace=Math.max(0,d.grace-dt);
+  d.charge=Math.max(0,d.charge-decayTime*.025);
+ }
+}
 const crashSlip=new V();
 let crashJolt=0,crashSoundAt=-Infinity;
 function parkCars(){
@@ -172,6 +188,7 @@ function crashImpact(v,vx,vz,hit){
  // A fast sideswipe can tear up a panel even with little inward speed.
  const slide=Math.abs(vx*nz-vz*nx);
  const impact=Math.max(closing,slide*.27);
+ if(impact>3){driftDrive.charge*=.5;driftDrive.grace=0}
  if(impact>.65){
   const power=Math.min(1,impact/13);
   crashJolt=Math.max(crashJolt,.17*Math.min(1,impact/10));
@@ -229,6 +246,7 @@ function busCarOverlap(v,b){
 function startCar(v,resume=false){
  if(selectedMode==='free'){recentCar=v;carState(v)}
  driving=v;speed=steer=glance=0;drivingTip=6;target=null;resetKeys();
+ driftDrive.charge=driftDrive.grace=0;driftDrive.active=false;
  crashSlip.setScalar(0);crashJolt=0;v.crashV=null;
  $('hint').textContent='';$('hint').className='motor';
  if(!resume){spawn(v.x,groundLevel(v.x,v.z),v.z,v.a);pitch=-.081}
@@ -259,6 +277,7 @@ function exitCar(){
  }
  if(!clear){$('hint').textContent=tr('Переставьте машину на свободное место');drivingTip=2;return}
  relocate(v,X,Z,a);driving=null;speed=0;resetKeys();target=null;cockpit.root.visible=false;$('hint').className='';
+ driftDrive.charge=driftDrive.grace=0;driftDrive.active=false;
  stopPadRumble();
  if(selectedMode==='free'&&garageParked()){
   setDents(v,0);
@@ -277,15 +296,17 @@ function drive(dt){
  const boost=tune&&workshop.boost,braking=tune?1+.18*tune.brakes:1;
  const grip=tune?tune.handling+(asphalt?0:.5*tune.terrain):0;
  steer=mix(steer,targetSteer,1-Math.exp(-dt*(6.2+grip*.61)));
+ updateDriftDrive(dt,speed,steer,brake);
  let maxSpeed=v===army?(asphalt?16:7):asphalt?19:5.2;
  if(tune)maxSpeed=(maxSpeed+(asphalt?2.4*tune.speed:1.5*tune.terrain)+(boost?7+tune.nitro:0))*power;
+ maxSpeed*=1+driftDrive.charge;
  if(brake||!throttle){
   const decel=brake?11.2*braking:asphalt?1.76:4.4;
   const remaining=Math.max(0,Math.abs(speed)-decel*dt);
   speed=remaining?Math.sign(speed)*remaining:0;
  }else{
   const changing=throttle*speed<0;
-  const torque=tune?(4.65*(1+.13*tune.engine)+(boost?6:0))*power:4.65;
+  const torque=(tune?(4.65*(1+.13*tune.engine)+(boost?6:0))*power:4.65)+(driftDrive.active?2.4:0);
   speed+=dt*throttle*(changing?8.6*braking:throttle>0?torque:3.26);
   if(changing&&throttle*speed>0)speed=0;
  }

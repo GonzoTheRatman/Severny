@@ -478,13 +478,11 @@ async function prepareRuntimeGraphics(){
    renderer.render(scene,camera);
    await gpuBootYield('Эффекты и снаряжение',.94);
   }finally{gun.visible=launcher.grips.visible=false}
-  strike.view??=makeStrikeView();
-  const {scene:arms,eye,hand,boot,weapons}=strike.view;
-  const views=[{scene:arms,camera:eye},{scene:wrist.world,camera:wrist.cam},{scene:atlasView.world,camera:atlasView.cam}];
+  await prepareStrikeGraphics();
+  const views=[{scene:wrist.world,camera:wrist.cam},{scene:atlasView.world,camera:atlasView.cam}];
   for(const {scene:w,camera:cam} of views){
    await loading('Эффекты и снаряжение',.95);
    renderer.setRenderTarget(warm);
-   if(w===arms){hand.visible=boot.visible=true;for(const weapon of Object.values(weapons))weapon.visible=true}
    if(renderer.compileAsync)await renderer.compileAsync(w,cam);
    renderer.render(w,cam);
    await gpuBootYield('Эффекты и снаряжение',.95);

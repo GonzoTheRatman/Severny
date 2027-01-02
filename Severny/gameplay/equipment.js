@@ -175,7 +175,7 @@ function drawMap(){
  const label=(title,x,y,size,color=ink,align='center',face='Arial',weight='bold')=>{
   g.fillStyle=color;g.textAlign=align;g.font=weight+' '+size+'px '+face;g.textBaseline='middle';g.fillText(tr(title),x,y);
  };
- const location=currentBlock?tr(currentBlock.name)+tr('    /    Дом ')+currentBlock.id+tr('    /    Этаж ')+floorHere()+(flat?tr('    /    Кв. ')+flat.num:''):tr('Северный    /    План города');
+ const location=currentBlock?tr(currentBlock.name)+tr('    /    Дом ')+currentBlock.id+(flat?tr('    /    Кв. ')+flat.num:''):tr('Северный    /    План города');
  if(currentBlock)label(location,1039,52,16,ink,'right','Consolas');
  else label((controlKey('Z','Back'))+bi(' · Приблизить',' · Hold to inspect'),1039,52,16,ink,'right');
  g.save();g.translate(540,444);g.beginPath();g.rect(-503,-365,1006,730);g.clip();
@@ -214,7 +214,11 @@ function drawMap(){
   line(g,rust,2,s.x-5,s.z+5,s.x+5,s.z-5);
  }
  g.restore();
- drawNavigation(g);atlasView.ink.needsUpdate=true;
+ drawNavigation(g);
+ const tunnelKey=controlKey('T','D-pad Up','D-pad ↑');
+ label(tunnelKey+' · '+bi('Подземные тоннели','Underground tunnels')+' · '+
+  (survey.tunnels?bi('вкл.','on'):bi('выкл.','off')),38,859,19,'#215c55','left');
+ atlasView.ink.needsUpdate=true;
 }
 // First-person wrist model. It has its own near-field camera so walls cannot
 // clip the glove. The LCD is a dynamic canvas on the recessed watch face.

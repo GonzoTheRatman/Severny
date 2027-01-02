@@ -269,8 +269,7 @@ async function postOffice(){
   const t=i*PI/6;
   bar(.55*Math.sin(t),2.961+.55*Math.cos(t),-4.744,.674*Math.sin(t),2.961+.674*Math.cos(t),-4.744,.042,ink);
  }
- bar(0,2.961,-4.71,-.357,3.106,-4.71,.067,ink);
- bar(0,2.961,-4.7,.276,3.482,-4.7,.033,ink);
+ clockFace(0,2.961,-4.69,1.34);
  });
  for(let j=-2;j<=2;j++)for(const z of [-2.48,2.11,6.17]){
   await bootSlice("Почта",.65);

@@ -495,6 +495,19 @@ Object.assign(english,{
  "Запуск игры": "Starting game",
  "Звуки": "Sound effects",
  "Текстуры": "Textures",
+ "Загрузка текстур": "Loading textures",
+ "Зерно текстур": "Texture grain",
+ "Текстуры атласов": "Atlas textures",
+ "Текстуры земли": "Ground textures",
+ "Подготовка теней": "Preparing shadows",
+ "Салон автомобиля": "Car interior",
+ "Буферы улиц": "Street buffers",
+ "Компиляция улиц": "Compiling streets",
+ "Шейдеры изображения": "Render shaders",
+ "Зеркала автомобиля": "Car mirrors",
+ "Подготовка кадра": "Preparing frame",
+ "Рельеф материалов": "Material relief",
+ "Геометрия города": "Town geometry",
  "Материалы": "Materials",
  "Районы и дома": "Districts and buildings",
  "Интерьеры": "Interiors",
@@ -1184,6 +1197,14 @@ function padLook(dt){
  if(driving)driverLook(padIn.rx*k,padIn.ry*k);
  else{yaw-=padIn.rx*k;pitch=Math.max(-1.48,Math.min(1.48,pitch-padIn.ry*k))}
 }
+// Source: ui/loading-messages.js
+// Filled from loading-messages.csv by build.js for offline play.
+const loadingMessages=[["Asking the snow to settle","Просим снег осесть"],["Waking the tram inspector","Будим трамвайного контролёра"],["Counting the courtyard pigeons","Считаем голубей во дворе"],["Polishing the Lenin plaques","Протираем памятные таблички"],["Cooling the district radiator","Охлаждаем районную батарею"],["Locating the spare kettle","Ищем запасной чайник"],["Folding the town map","Складываем карту города"],["Checking the bakery clock","Проверяем часы пекарни"],["Tuning the kitchen radio","Настраиваем кухонное радио"],["Sweeping snow from the benches","Сметаем снег со скамеек"],["Giving the buses their coats","Выдаём автобусам пальто"],["Waiting for the lift","Ждём лифт"],["Recounting the lift buttons","Пересчитываем кнопки лифта"],["Stocking the bread counter","Выкладываем хлеб на прилавок"],["Straightening the apartment rugs","Расправляем ковры в квартирах"],["Untangling the trolley wires","Распутываем троллейбусные провода"],["Checking the boiler pressure","Проверяем давление в котельной"],["Stamping the paperwork","Ставим печати на документы"],["Warming the street lamps","Прогреваем уличные фонари"],["Sorting the lost gloves","Разбираем потерянные перчатки"],["Inspecting the drainpipes","Осматриваем водосточные трубы"],["Filling the thermos","Наполняем термос"],["Adjusting the bus timetable","Поправляем автобусное расписание"],["Painting the road markings","Красим дорожную разметку"],["Checking the garage keys","Проверяем гаражные ключи"],["Stacking the newspapers","Складываем газеты"],["Setting the kitchen table","Накрываем кухонный стол"],["Measuring the courtyard wind","Измеряем ветер во дворе"],["Counting the stairwell doors","Считаем двери на лестнице"],["Fitting the clouds overhead","Размещаем облака над городом"],["Shovelling a very small path","Расчищаем очень маленькую тропинку"],["Adjusting the radio antenna","Поправляем радиоантенну"],["Inspecting the pharmacy shelves","Проверяем полки аптеки"],["Checking the river ice","Проверяем речной лёд"],["Polishing the dashboard","Протираем приборную панель"],["Organising the cellar jars","Расставляем банки в подвале"],["Preparing tomorrow's bread","Готовим завтрашний хлеб"],["Measuring the snowbanks","Измеряем сугробы"],["Securing the balcony laundry","Закрепляем бельё на балконе"],["Checking the spare tyres","Проверяем запасные шины"],["Rounding up the shopping bags","Собираем хозяйственные сумки"],["Warming the bus seats","Подогреваем автобусные сиденья"],["Checking the water taps","Проверяем водопроводные краны"],["Aligning the apartment windows","Выравниваем квартирные окна"],["Restocking the garage shelves","Пополняем гаражные полки"],["Finding a quieter floorboard","Ищем более тихую половицу"],["Checking the school bell","Проверяем школьный звонок"],["Gathering the autumn leaves","Собираем осенние листья"],["Sorting the town postcards","Разбираем городские открытки"],["Adjusting the sunset","Поправляем закат"],["Counting the parked cars","Считаем припаркованные машины"],["Checking the street signs","Проверяем уличные таблички"],["Preparing a cup of tea","Готовим чашку чая"],["Discussing the weather with a pigeon","Обсуждаем погоду с голубем"],["Locating the other sock","Ищем второй носок"],["Asking the lift to hurry","Просим лифт поторопиться"],["Checking if the snow is still cold","Проверяем холодный ли снег"],["Rehearsing a very serious nod","Репетируем серьёзный кивок"],["Waiting for the kettle to click","Ждём щелчка чайника"],["Issuing permits to the clouds","Выдаём облакам разрешения"],["Reminding the bread to rise","Напоминаем хлебу подняться"]];
+const loadingMessageStart=performance.now();
+function loadingMessage(now=performance.now()){
+ const index=Math.floor(Math.max(0,now-loadingMessageStart)/1600)%loadingMessages.length;
+ return loadingMessages[index][language==='ru'?1:0];
+}
 // Source: ui/title.js
 // The title has no renderer or world dependencies. It runs before Three.js loads.
 const WORLD=817033;
@@ -1230,9 +1251,10 @@ let beginBoot;
 const bootChoice=new Promise(resolve=>{beginBoot=resolve});
 function showProgress(){
  const percent=Math.round(progressShare*100)+'%';
- $('loadStage').textContent=tr(progressLabel)+'…';
+ $('loadStage').textContent=loadingMessage();
  $('loadPercent').textContent=percent;$('loadBar').style.width=percent;
 }
+setInterval(()=>{if(chosenWorld)showProgress()},1600);
 function drawTitle(){
  refreshControlsLabel();
  const cover=$('cover'),busy=!!chosenWorld||autoFilm||autoExplore&&!booted;
@@ -2598,7 +2620,7 @@ window.blocks=blocks;
 // 05 · Apartment registry. Key = building/posted number. Story furnishings are
 // placed in the front room unless their concept explicitly calls for the hall.
 const stories={
- '1/1':['widow',2,0,'His coat still hangs by the clock stopped at five.'],
+ '1/1':['widow',2,0,'His coat still hangs by the clock.'],
  '1/2':['repair',1,3,'A father is repainting the nursery between shifts.'],
  '1/7':['portraits',3,1,'Three generations of photographs watch one chair and a television.'],
  '2/1':['paper',1,5,'No one has picked up the mail since the last thaw.'],
@@ -2622,7 +2644,7 @@ const stories={
  '19/1':['candles',0,0,'The power is out on the longest night.'],
  '20/10':['jam',2,1,'The whole summer harvest is bottled here.'],
  '21/4':['chess',1,0,'Two chairs wait on opposite sides of the chess board.'],
- '23/8':['clocks',2,2,'The watchmaker keeps a dozen different times.'],
+ '23/8':['clocks',2,2,'The watchmaker keeps a dozen clocks.'],
  '26/1':['camp',3,5,'One sleeping bag in an empty apartment.'],
  '30/6':['cinema',2,4,'A homemade cinema fills the sitting room.'],
  '33/1':['twins',3,3,'Two matching cots face the first light.'],
@@ -4675,8 +4697,7 @@ async function pharmacy(){
   const a=i*PI/6;
   bar(.407*Math.sin(a),2.563+.407*Math.cos(a),-4.744,.49*Math.sin(a),2.563+.49*Math.cos(a),-4.744,.026,black);
  }
- bar(0,2.563,-4.726,-.245,2.735,-4.726,.038,black);
- bar(0,2.563,-4.72,.341,2.779,-4.72,.024,black);
+ clockFace(0,2.563,-4.71,1.02);
  emblem(0,1.235,-4.811,.86);
  // Walnut dispensing counter with inset painted panels and brass trim.
  solid(0,-1.98,15.516,1.024);counterTop(1.483);
@@ -5336,7 +5357,7 @@ async function school(){
  bar(3.43,2.47,2.83,3.43,2.47,2.969,1.023,ink);
  bar(3.43,2.47,2.97,3.43,2.47,3,.932,ivory);
  for(let i=0;i<12;i++)ball(3.43+.4*Math.sin(i*PI/6),2.47+.4*Math.cos(i*PI/6),3.02,.054,.054,.021,ink);
- bar(3.43,2.47,3.03,3.193,2.591,3.03,.042,ink);bar(3.43,2.47,3.04,3.58,2.804,3.04,.024,ink);
+ clockFace(3.43,2.47,3.05,.92);
  }
  schoolY=0;
  // A straight flight on each storey, with a return corridor on the east.
@@ -5951,8 +5972,7 @@ async function postOffice(){
   const t=i*PI/6;
   bar(.55*Math.sin(t),2.961+.55*Math.cos(t),-4.744,.674*Math.sin(t),2.961+.674*Math.cos(t),-4.744,.042,ink);
  }
- bar(0,2.961,-4.71,-.357,3.106,-4.71,.067,ink);
- bar(0,2.961,-4.7,.276,3.482,-4.7,.033,ink);
+ clockFace(0,2.961,-4.69,1.34);
  });
  for(let j=-2;j<=2;j++)for(const z of [-2.48,2.11,6.17]){
   await bootSlice("Почта",.65);
@@ -6984,7 +7004,7 @@ function tableau(id,r){
   lampStand(-1.411,0,-.655);
   table(-.762,-4.341,1.841,.633,.75);
   pastime(-.991,.797,-4.305,'needlework');vase(-.111,.797,-4.331,.264,home.pale);
-  // The spare coat and the stopped clock belong together in this flat.
+  // The spare coat hangs beside the clock.
   box(.235,1.927,-4.85,.244,.079,.057,timber);
   bar(.235,1.933,-4.84,.235,1.961,-4.699,.023,brass);
   pad(.235,1.286,-4.725,.389,1.196,.158,0x3e403a);
@@ -6992,7 +7012,7 @@ function tableau(id,r){
   for(let j=0;j<4;j++)ball(.235,1.573-j*.158,-4.639,.027,.027,.023,brass);
   framePrint(-1.431,1.67,-4.871,.651,.835,8);
   framePrint(-.798,1.722,-4.871,.445,.522,9);
-  timepiece(-.274,1.91,-4.863,.366,true);
+  timepiece(-.274,1.91,-4.863,.366);
   chinaHutch(2.832,-.858,-Q);
   break;
  case 'repair':
@@ -7371,6 +7391,11 @@ function cellarLinks(b,e,entryIndex=null){
  const bounds=footprint(b),links=[];
  const entries=id=>entryIndex?entryIndex.get(id)||[]:town.doors.filter(d=>d.type==='enter'&&d.id.startsWith(id+':')&&!d.site?.down);
  const ours=entries(b.id);
+ const addLink=(from,to,length)=>{
+  const dx=to.x-from.x,dz=to.z-from.z;
+  links.push({to:to.id,length,dx:dx*Math.cos(b.a)-dz*Math.sin(b.a),dz:dx*Math.sin(b.a)+dz*Math.cos(b.a)});
+ };
+ let connected=false;
  for(const other of blocks){
   if(other.id===b.id||other.district!==b.district||Math.hypot(other.x-b.x,other.z-b.z)>110)continue;
   const t=footprint(other);
@@ -7382,9 +7407,19 @@ function cellarLinks(b,e,entryIndex=null){
    const distance=Math.hypot(a.x-d.x,a.z-d.z);
    if(distance<best){best=distance;pair=b.id<other.id?[a,d]:[d,a]}
   }
-  if(!pair||pair[0].id!==b.id+':'+e)continue;
-  const dx=pair[1].x-pair[0].x,dz=pair[1].z-pair[0].z;
-  links.push({to:pair[1].id,length:Math.max(12,best-12),dx:dx*Math.cos(b.a)-dz*Math.sin(b.a),dz:dx*Math.sin(b.a)+dz*Math.cos(b.a)});
+  if(!pair)continue;
+  connected=true;
+  if(pair[0].id===b.id+':'+e)addLink(pair[0],pair[1],Math.max(12,best-12));
+ }
+ // The heating basements of neighbouring entrances form one connected
+ // building. Enter from any stairwell to reach its existing external links.
+ if(connected){
+  const ordered=[...ours].sort((a,d)=>+a.id.split(':')[1]-+d.id.split(':')[1]);
+  const i=ordered.findIndex(d=>d.id===b.id+':'+e);
+  if(i>=0)for(const to of [ordered[i-1],ordered[i+1]])if(to){
+   const from=ordered[i],distance=Math.hypot(to.x-from.x,to.z-from.z);
+   addLink(from,to,Math.max(4,distance-18));
+  }
  }
  const slots=[
   {side:'left',x:-9,z:3.25,a:-Q},{side:'right',x:9,z:3.25,a:Q},
@@ -7418,20 +7453,22 @@ function cellarTunnels(b,stone,lime){
  const y=-2*b.level,gray=0x9b998d;
  for(const t of inside.tunnels){
   const L=t.length,dx=Math.sin(t.a),dz=Math.cos(t.a);
-  t.bounds={l:Math.min(t.x,t.x+dx*L)-(Math.abs(dz)*.8+.04),r:Math.max(t.x,t.x+dx*L)+(Math.abs(dz)*.8+.04),
-   b:Math.min(t.z,t.z+dz*L)-(Math.abs(dx)*.8+.04),f:Math.max(t.z,t.z+dz*L)+(Math.abs(dx)*.8+.04)};
+  const x=t.x-dx*.45,z=t.z-dz*.45;
+  t.bounds={l:Math.min(x,t.x+dx*L)-(Math.abs(dz)*.8+.04),r:Math.max(x,t.x+dx*L)+(Math.abs(dz)*.8+.04),
+   b:Math.min(z,t.z+dz*L)-(Math.abs(dx)*.8+.04),f:Math.max(z,t.z+dz*L)+(Math.abs(dx)*.8+.04)};
   zone(t.x+dx*L/2,t.z+dz*L/2,L/2+4,y+1);
   origin(0,0);
   local(t.x,t.z,t.a,()=>{
    const [dest,entry]=t.to.split(':');
-   sign(0,y+2.39,-.095,1.44,.24,'ДОМ '+dest+'  /  '+entry+'  ·  −2','#4a585b','#eee7d3',PI);
+   const label=(+dest===b.id?'ПОДЪЕЗД '+entry:'ДОМ '+dest+'  /  '+entry)+'  ·  −2';
+   sign(0,y+2.39,-.095,1.44,.24,label,'#4a585b','#eee7d3',PI);
    box(0,y-.1,L/2,1.76,.2,L+.2,gray,stone);
    box(0,y+2.3,L/2,1.92,.2,L+.2,gray,lime);
    for(const s of [-1,1])wall(s*.88,L/2,.16,L+.2,2.2,gray,lime,y);
    wall(0,L+.08,1.92,.16,2.2,gray,lime,y);
    // A plain service door transfers to the neighbouring basement.
    box(0,y+1.04,L-.025,1.48,2.08,.04,0x59615d);
-   sign(0,y+1.69,L-.052,.94,.22,'ДОМ '+dest+'  ·  −2','#4a585b','#eee7d3',PI);
+   sign(0,y+1.69,L-.052,1.34,.22,label,'#4a585b','#eee7d3',PI);
    door(0,y,L-.4,PI,'tunnel',t.to);
    const lamps=Math.ceil(L/3);
    for(let i=0;i<=lamps;i++)cellarLamp(0,y+2.07,i*L/lamps);
@@ -8003,10 +8040,6 @@ const prints=material(await atlasBoot(9,128,function artwork(g,r,i,s){
  if(i>=36||[27,29,30,32,34].includes(i))galleryPrint(g,r,i);
  else if(i<11||i>=16){
   drawEdition(g,r,i);
- }else if(i===11){
-  rect(g,'#a23229',0,0,s,44);type('ДЕКАБРЬ',18,32,28,cream);
-  for(let j=0;j<31;j++)type(String(j+1),8+j%7*26,74+Math.floor(j/7)*25,15,j%7>4?'#a23229':dark);
-  g.strokeStyle='#9f352c';g.lineWidth=2;g.beginPath();g.arc(97,143,12,0,TAU);g.stroke();
  }else if(i===12||i===13){
   type(i===12?'СИБИРЬ':'ВЕСТНИК',8,30,29);
   for(let j=0;j<3;j++)for(let n=0;n<36;n++)rect(g,'#413e39',8+j*61,41+n*4,40+r()*14,1.37);
@@ -8422,7 +8455,7 @@ function chair(x,z,a=0){
  });
 }
 // A shared print sheet: painted landscapes, linocuts, family photographs,
-// stationery, a tear-off calendar, music sleeves and local newspapers.
+// stationery, music sleeves and local newspapers.
 function framePrint(x,y,z,w,h,i,a=0){
  const small=w<.31&&h<.39;
  // Choose once so packed paintings retain the same image on display.
@@ -8446,16 +8479,41 @@ function journal(x,y,z,i=12,a=0){
   });
  });
 }
-function timepiece(x,y,z,diam=.37,stopped=false){
+// Clock faces share a texture, refreshed once per wristwatch minute.
+const clockDisc=new T.CircleGeometry(.5,32);
+let clockTexture=null,clockFaceMaterial=null,clockMinute=-1;
+function clockHandsAt(h){
+ return [h%12/12*TAU,(h*60%60)/60*TAU];
+}
+function updateClockFaces(){
+ if(!clockTexture)return;
+ const minute=Math.floor(hour*60)%1440;
+ if(minute===clockMinute)return;
+ clockMinute=minute;
+ const g=clockTexture.image.getContext('2d'),[h,m]=clockHandsAt(minute/60);
+ g.fillStyle='#e8dfca';g.fillRect(0,0,256,256);
+ g.save();g.translate(128,128);
+ for(let i=0;i<12;i++){
+  const a=i*PI/6;
+  line(g,'#262722',i%3?4:6,Math.sin(a)*98,-Math.cos(a)*98,Math.sin(a)*110,-Math.cos(a)*110);
+ }
+ for(const [a,len,width] of [[h,63,10],[m,91,6]])
+  line(g,'#242520',width,0,0,Math.sin(a)*len,-Math.cos(a)*len);
+ dot(g,'#242520',0,0,8);g.restore();clockTexture.needsUpdate=true;
+}
+function clockFace(x,y,z,diam){
+ if(!clockTexture){
+  clockTexture=paint(256,256,()=>{},false);
+  clockFaceMaterial=material(clockTexture);
+  updateClockFaces();
+ }
+ put(clockDisc,clockFaceMaterial,whiteC,x,y,z,diam,diam,1);
+}
+function timepiece(x,y,z,diam=.37){
  loose('clock',()=>{
  bar(x,y,z-.03,x,y,z+.016,diam,home.deep);
  bar(x,y,z+.011,x,y,z+.022,diam*.86,china);
- for(let i=0;i<12;i++){
-  const t=i*PI/6;
-  ball(x+diam*.36*Math.sin(t),y+diam*.36*Math.cos(t),z+.025,.016,.016,.006,ink);
- }
- bar(x,y,z+.03,x+diam*(stopped?.085:-.21),y+diam*(stopped?-.148:.13),z+.03,.014,ink);
- bar(x,y,z+.033,x+diam*(stopped?0:.15),y+diam*.28,z+.033,.009,ink);
+  clockFace(x,y,z+.03,diam*.86);
  },null,'clock',angle);
 }
 function ceilingFixture(x,z,H,power,small=false){
@@ -8811,7 +8869,7 @@ function kitchen(r){
    mug(-.527,.843,.236);mug(-.071,.843,-.289,home.accent);
   }
  });
- local(7.375,-1.574,-Q,()=>{timepiece(0,1.875,0);face(.764,1.478,.004,.364,.471,whiteC,prints,0,11)});
+ local(7.375,-1.574,-Q,()=>{timepiece(0,1.875,0)});
 }
 function bath(tile){
  bathroomControls();
@@ -10062,7 +10120,7 @@ function drawMap(){
  const label=(title,x,y,size,color=ink,align='center',face='Arial',weight='bold')=>{
   g.fillStyle=color;g.textAlign=align;g.font=weight+' '+size+'px '+face;g.textBaseline='middle';g.fillText(tr(title),x,y);
  };
- const location=currentBlock?tr(currentBlock.name)+tr('    /    Дом ')+currentBlock.id+tr('    /    Этаж ')+floorHere()+(flat?tr('    /    Кв. ')+flat.num:''):tr('Северный    /    План города');
+ const location=currentBlock?tr(currentBlock.name)+tr('    /    Дом ')+currentBlock.id+(flat?tr('    /    Кв. ')+flat.num:''):tr('Северный    /    План города');
  if(currentBlock)label(location,1039,52,16,ink,'right','Consolas');
  else label((controlKey('Z','Back'))+bi(' · Приблизить',' · Hold to inspect'),1039,52,16,ink,'right');
  g.save();g.translate(540,444);g.beginPath();g.rect(-503,-365,1006,730);g.clip();
@@ -10101,7 +10159,11 @@ function drawMap(){
   line(g,rust,2,s.x-5,s.z+5,s.x+5,s.z-5);
  }
  g.restore();
- drawNavigation(g);atlasView.ink.needsUpdate=true;
+ drawNavigation(g);
+ const tunnelKey=controlKey('T','D-pad Up','D-pad ↑');
+ label(tunnelKey+' · '+bi('Подземные тоннели','Underground tunnels')+' · '+
+  (survey.tunnels?bi('вкл.','on'):bi('выкл.','off')),38,859,19,'#215c55','left');
+ atlasView.ink.needsUpdate=true;
 }
 // First-person wrist model. It has its own near-field camera so walls cannot
 // clip the glove. The LCD is a dynamic canvas on the recessed watch face.
@@ -10335,12 +10397,9 @@ function makeHeldMap(){
   dot(g,'#a93222',0,0,3);
  });
  cursor.renderOrder=3;playerPin.renderOrder=2;
- const floorInk=paint(320,80,()=>{},false);floorInk.colorSpace=T.SRGBColorSpace;
- const floorPin=new T.Mesh(quad,new T.MeshBasicMaterial({map:floorInk,transparent:true,depthWrite:false,toneMapped:false}));
- floorPin.scale.set(144,36,1);floorPin.renderOrder=4;floorPin.visible=false;group.add(floorPin);
  const linework=new T.Mesh(new T.BufferGeometry(),new T.MeshBasicMaterial({color:0x72409c,side:T.DoubleSide,toneMapped:false}));
  linework.visible=false;group.add(linework);
- return {world,cam,group,key,ink,page,left,playerPin,cursor,linework,floorPin,floorInk,floorText:'',
+ return {world,cam,group,key,ink,page,left,playerPin,cursor,linework,
   reduced:matchMedia('(prefers-reduced-motion: reduce)')};
 }
 function paperRoute(m,path){
@@ -10367,22 +10426,6 @@ function placeStamp(pin,x,z,a=0){
  pin.position.set(x,6-z,paperDepth(x,6-z)+10);
  pin.rotation.z=a;
 }
-function showMapFloor(m,x,z){
- let floor=floorHere();
- if(!currentBlock&&inSchool(player.x,player.z))floor=Math.round((player.y-.24)/4.4)+1;
- if(!currentBlock&&balconyVisit)floor=registry.get(balconyVisit.id)?.floor||floor;
- const tunnel=tunnelHere();
- m.floorPin.visible=floor<0||floor>1;
- if(!m.floorPin.visible)return;
- const text=bi('Этаж ','Floor ')+String(floor).replace('-','−')+(tunnel?' → № '+tunnel.to.split(':')[0]:'');
- if(text!==m.floorText){
-  m.floorText=text;const g=m.floorInk.image.getContext('2d');g.clearRect(0,0,320,80);
-  rect(g,'#f7efd5',3,5,314,70);rect(g,'#38605e',3,5,5,70);
-  g.font='bold 35px Arial';g.fillStyle='#283c3b';g.textAlign='center';g.textBaseline='middle';g.fillText(text,160,40,300);
-  m.floorInk.needsUpdate=true;
- }
- placeStamp(m.floorPin,x+(x>415?-86:86),z+18);
-}
 function drawHeldMap(dt){
  if(!active){mapRaise=mapFocus=0;return}
  if(!mapRaise&&tool!=='map')return;
@@ -10404,7 +10447,6 @@ function drawHeldMap(dt){
  m.key.intensity=inside?2.1:1.55+.87*U.day.value;
  const [x,z]=mapPosition();
  placeStamp(m.playerPin,x,z,mapHeading());
- showMapFloor(m,x,z);
  placeStamp(m.cursor,survey.x,survey.z);
  paperRoute(m,navigation.path);
  renderer.autoClear=false;renderer.clearDepth();renderer.render(m.world,cam);renderer.autoClear=true;
@@ -10422,7 +10464,7 @@ async function prepareHeldMap(){
 // Source: gameplay/navigation.js
 // The paper map is 1080 x 900 logical units, one per world metre.
 // Keep pointer lock while inspecting it so closing the map resumes mouse look.
-const survey={x:0,z:0,targets:[],hover:null,tunnels:false};
+const survey={x:0,z:0,targets:[],hover:null,tunnels:true};
 const navigation={goal:null,path:[],arrows:null,lastX:Infinity,lastZ:Infinity};
 function mapTarget(x,z,w,d,title,block,service){
  survey.targets.push({x,z,w,d,title,block,service});
@@ -10503,11 +10545,12 @@ function drawTunnelMap(g){
   for(const d of town.doors)if(d.type==='enter'&&!d.site?.down){
    const id=+d.id.split(':')[0];if(!entries.has(id))entries.set(id,[]);entries.get(id).push(d);doors.set(d.id,d);
   }
-  g.translate(540,444);g.strokeStyle='#38605e';g.lineWidth=2.3;g.setLineDash([6,4]);
+  g.translate(540,444);g.strokeStyle='#215c55';g.lineWidth=3.5;g.setLineDash([7,4]);
   for(const b of blocks)for(const d of entries.get(b.id)||[]){
    const e=+d.id.split(':')[1];
    for(const t of cellarLinks(b,e,entries)){
-    const to=doors.get(t.to);if(!to||+to.id.split(':')[0]<=b.id)continue;
+    const to=doors.get(t.to),[block,entry]=t.to.split(':').map(Number);
+    if(!to||block<b.id||block===b.id&&entry<=e)continue;
     g.beginPath();g.moveTo(d.x,d.z);g.lineTo(to.x,to.z);g.stroke();
     for(const p of [d,to]){dot(g,'#f5edce',p.x,p.z,4.2);dot(g,'#38605e',p.x,p.z,2.9)}
    }
@@ -10975,6 +11018,22 @@ let ownCar=null; // the player's own parked car, set by parkCars()
 let recentCar=null; // Last driven vehicle in Freeplay.
 let headlights=false;
 let driving=null,speed=0,steer=0,glance=0,drivingTip=0;
+const driftDrive={charge:0,grace:0,active:false};
+function carDrifting(rate,turn,brake){
+ return rate>12&&Math.abs(turn)>.72||brake&&rate>5&&Math.abs(turn)>.35;
+}
+function updateDriftDrive(dt,forward,turn,brake){
+ const d=driftDrive;
+ d.active=forward>0&&carDrifting(forward,turn,brake);
+ if(d.active){
+  d.charge=Math.min(.30,d.charge+dt*.04);
+  d.grace=4;
+ }else{
+  const decayTime=Math.max(0,dt-d.grace);
+  d.grace=Math.max(0,d.grace-dt);
+  d.charge=Math.max(0,d.charge-decayTime*.025);
+ }
+}
 const crashSlip=new V();
 let crashJolt=0,crashSoundAt=-Infinity;
 function parkCars(){
@@ -11142,6 +11201,7 @@ function crashImpact(v,vx,vz,hit){
  // A fast sideswipe can tear up a panel even with little inward speed.
  const slide=Math.abs(vx*nz-vz*nx);
  const impact=Math.max(closing,slide*.27);
+ if(impact>3){driftDrive.charge*=.5;driftDrive.grace=0}
  if(impact>.65){
   const power=Math.min(1,impact/13);
   crashJolt=Math.max(crashJolt,.17*Math.min(1,impact/10));
@@ -11199,6 +11259,7 @@ function busCarOverlap(v,b){
 function startCar(v,resume=false){
  if(selectedMode==='free'){recentCar=v;carState(v)}
  driving=v;speed=steer=glance=0;drivingTip=6;target=null;resetKeys();
+ driftDrive.charge=driftDrive.grace=0;driftDrive.active=false;
  crashSlip.setScalar(0);crashJolt=0;v.crashV=null;
  $('hint').textContent='';$('hint').className='motor';
  if(!resume){spawn(v.x,groundLevel(v.x,v.z),v.z,v.a);pitch=-.081}
@@ -11229,6 +11290,7 @@ function exitCar(){
  }
  if(!clear){$('hint').textContent=tr('Переставьте машину на свободное место');drivingTip=2;return}
  relocate(v,X,Z,a);driving=null;speed=0;resetKeys();target=null;cockpit.root.visible=false;$('hint').className='';
+ driftDrive.charge=driftDrive.grace=0;driftDrive.active=false;
  stopPadRumble();
  if(selectedMode==='free'&&garageParked()){
   setDents(v,0);
@@ -11247,15 +11309,17 @@ function drive(dt){
  const boost=tune&&workshop.boost,braking=tune?1+.18*tune.brakes:1;
  const grip=tune?tune.handling+(asphalt?0:.5*tune.terrain):0;
  steer=mix(steer,targetSteer,1-Math.exp(-dt*(6.2+grip*.61)));
+ updateDriftDrive(dt,speed,steer,brake);
  let maxSpeed=v===army?(asphalt?16:7):asphalt?19:5.2;
  if(tune)maxSpeed=(maxSpeed+(asphalt?2.4*tune.speed:1.5*tune.terrain)+(boost?7+tune.nitro:0))*power;
+ maxSpeed*=1+driftDrive.charge;
  if(brake||!throttle){
   const decel=brake?11.2*braking:asphalt?1.76:4.4;
   const remaining=Math.max(0,Math.abs(speed)-decel*dt);
   speed=remaining?Math.sign(speed)*remaining:0;
  }else{
   const changing=throttle*speed<0;
-  const torque=tune?(4.65*(1+.13*tune.engine)+(boost?6:0))*power:4.65;
+  const torque=(tune?(4.65*(1+.13*tune.engine)+(boost?6:0))*power:4.65)+(driftDrive.active?2.4:0);
   speed+=dt*throttle*(changing?8.6*braking:throttle>0?torque:3.26);
   if(changing&&throttle*speed>0)speed=0;
  }
@@ -13633,7 +13697,11 @@ function interactionLabel(d){
   case 'gymTrainer':return bi('Поговорить с тренером','Talk to trainer');
   case 'bed':return 'Лечь спать';
   case 'enter':return 'Войти';
-  case 'tunnel':return bi('Перейти в дом '+d.id.split(':')[0]+' · −2','Go to building '+d.id.split(':')[0]+' · −2');
+  case 'tunnel':{
+   const [b,e]=d.id.split(':');
+   return +b===currentBlock?.id?bi('Перейти в подъезд '+e+' · −2','Go to entrance '+e+' · −2'):
+    bi('Перейти в дом '+b+' / '+e+' · −2','Go to building '+b+' / '+e+' · −2');
+  }
   case 'exit':return 'Выйти на улицу';
   case 'back':return 'Выйти из квартиры';
   case 'lift':return 'Воспользоваться лифтом';
@@ -14741,20 +14809,11 @@ function prepareWeaponMotions(){
  }
  return motions;
 }
-function stretchSleeve(arm,stretch){
- if(arm.scale.y===stretch)return;
- arm.scale.y=stretch;
- for(const mesh of arm.children)if(mesh.material!==gloveKit.sleeve)mesh.scale.y=1/stretch;
-}
-function weaponSleeve(view,grip,forearm,shoulderX,mirror,carrying=false){
+function weaponSleeve(view,grip,forearm,shoulderX,mirror){
  const {axis,toward,inverse}=view;
- toward.set(shoulderX,-.50,.10).sub(grip.position);
- const stretch=carrying?Math.max(1,Math.sqrt(Math.max(0,(toward.length()/grip.scale.y)**2-155**2))/275):1;
- stretchSleeve(forearm,stretch);
- const sleeveAxis=carrying?view.carryAxis.set(0,-275*stretch,155).normalize():axis;
- toward.normalize();
+ toward.set(shoulderX,-.50,.10).sub(grip.position).normalize();
  toward.applyQuaternion(inverse.copy(grip.quaternion).invert());
- toward.x*=mirror;forearm.quaternion.setFromUnitVectors(sleeveAxis,toward);
+ toward.x*=mirror;forearm.quaternion.setFromUnitVectors(axis,toward);
 }
 function weaponPose(view,kind,t){
  const {hand,arm,second,secondArm,toward,motions,opposite}=view;
@@ -14774,38 +14833,6 @@ function weaponPose(view,kind,t){
   second.quaternion.copy(hand.quaternion).multiply(opposite);
   weaponSleeve(view,second,secondArm,-.42,1);
  }
-}
-// Position the existing grips against the carried item's actual camera-space
-// bounds. Small objects use the right hand; larger ones use both hands.
-function carryPose(view,prop,snow){
- const {hand,arm,second,secondArm,carryCenter}=view;
- camera.worldToLocal(carryCenter.copy(snow?snow.p:prop.point));
- let width,height,depth;
- if(snow)width=height=depth=snow.r;
- else{
-  const {x,y,z}=prop.extent||prop.half,e=camera.matrixWorldInverse.elements;
-  width=Math.abs(e[0])*x+Math.abs(e[4])*y+Math.abs(e[8])*z;
-  height=Math.abs(e[1])*x+Math.abs(e[5])*y+Math.abs(e[9])*z;
-  depth=Math.abs(e[2])*x+Math.abs(e[6])*y+Math.abs(e[10])*z;
- }
- const size=Math.max(width,height,depth),large=size>.32;
- second.visible=size>.19;
- function grip(model,sleeve,side){
-  const dx=Math.max(.025,width*(large?.5:.67))*side,dy=-height*(large?.19:.60);
-  const front=snow?Math.sqrt(Math.max(0,snow.r**2-dx*dx-dy*dy)):depth*.80;
-  model.position.set(carryCenter.x+dx,carryCenter.y+dy-.015,Math.min(-.20,carryCenter.z+front+.025));
-  // Large snowballs and furniture can fill the view. Keep the grasp on the
-  // visible part of their near face without moving the carried object itself.
-  if(large){
-   const h=-model.position.z*Math.tan(camera.fov*PI/360)*.84,w=h*camera.aspect;
-   model.position.x=Math.max(carryCenter.x-width,Math.min(carryCenter.x+width,Math.max(-w,Math.min(w,model.position.x))));
-   model.position.y=Math.max(carryCenter.y-height,Math.min(carryCenter.y+height,Math.max(-h,Math.min(h,model.position.y))));
-  }
-  model.rotation.set(-.58,.18*side,.61*side,'YXZ');
-  weaponSleeve(view,model,sleeve,.4*side,-side,true);
- }
- grip(hand,arm,1);
- if(second.visible)grip(second,secondArm,-1);
 }
 function makeStrikeView(){
  const scene=new T.Scene(),eye=new T.PerspectiveCamera(61,1,.035,3.2);
@@ -14834,37 +14861,67 @@ function makeStrikeView(){
  const cloth=new T.MeshStandardMaterial({color:0x354046,roughness:1});
  detail(oval,cloth,0,.357,.031,.186,.56,.17).rotation.x=.14;
  for(let j=0;j<3;j++)detail(oval,cloth,0,.14+j*.043,.004+j*.006,.15+j*.009,.086,.165).rotation.x=.12;
+ // The leg is rigid in the kick animation. Combine its static pieces by
+ // geometry and material so a kick only submits four draws.
+ const batches=new Map();
+ for(const mesh of boot.children){
+  const key=mesh.geometry.id+'/'+mesh.material.id;
+  if(!batches.has(key))batches.set(key,[]);
+  batches.get(key).push(mesh);
+ }
+ for(const pieces of batches.values()){
+  const mesh=new T.InstancedMesh(pieces[0].geometry,pieces[0].material,pieces.length);
+  for(const [i,piece] of pieces.entries()){
+   piece.updateMatrix();mesh.setMatrixAt(i,piece.matrix);boot.remove(piece);
+  }
+  mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();boot.add(mesh);
+ }
  const weapons=weaponGrips(hand,block);
  return {scene,eye,hand,arm,second,secondArm,boot,key,weapons,motions:prepareWeaponMotions(),
-  axis:new V(0,-275,155).normalize(),toward:new V(),inverse:new T.Quaternion(),carryCenter:new V(),carryAxis:new V(),
+  axis:new V(0,-275,155).normalize(),toward:new V(),inverse:new T.Quaternion(),
   opposite:new T.Quaternion().setFromAxisAngle(new V(0,1,0),PI)};
 }
-function drawStrike(){
- const weapon=heldWeapon(),prop=(inside||town).held,snow=snowPlay.held;
- const carrying=!weapon&&!!(prop||snow)&&canStrike();
- if(!strike.duration&&!carrying&&(!weapon||!canStrike()))return;
- const view=strike.view??=makeStrikeView(),{scene,eye,hand,arm,second,boot,key,weapons}=view;
- const t=strike.duration?strike.age/strike.duration:0,u=smooth(.08,.42,t)*(1-smooth(.44,1,t));
+function poseStrikeView(view,kind,kicking,t){
+ const {eye,hand,arm,second,boot,key,weapons}=view;
+ const u=smooth(.08,.42,t)*(1-smooth(.44,1,t));
  const up=smooth(0,.27,t)*(1-smooth(.58,1,t));
- const kicking=!!strike.duration&&strike.kick;
- hand.visible=!kicking||carrying;boot.visible=kicking;second.visible=false;
- for(const kind in weapons)weapons[kind].visible=kind===weapon?.kind;
+ hand.visible=!kicking;boot.visible=kicking;second.visible=false;
+ for(const name in weapons)weapons[name].visible=!kicking&&name===kind;
  if(kicking){
   boot.position.set(.16-.105*u,-.62+.24*up+.16*u,-.31-.38*u);
   boot.rotation.set(2.73-.86*u,.19-.09*u,-.075);
- }
- if(carrying){
-  carryPose(view,prop,snow);
- }else if(!kicking&&weapon){
-  weaponPose(view,weapon.kind,t);
- }else if(!kicking){
-  stretchSleeve(arm,1);
+ }else if(kind){
+  weaponPose(view,kind,t);
+ }else{
   arm.rotation.set(.58,0,0);
   hand.position.set(.245-.199*u,-.37+.21*up+.127*u,-.27-.265*u);
   hand.rotation.set(-.51-.32*u,.12+.17*u,.63-.23*u,'YXZ');
  }
- eye.fov=carrying?camera.fov:61;eye.aspect=camera.aspect;eye.updateProjectionMatrix();key.intensity=2.1-U.night.value*1.1;
+ eye.aspect=camera.aspect;eye.updateProjectionMatrix();key.intensity=2.1-U.night.value*1.1;
+}
+function renderStrikeView({scene,eye}){
  renderer.autoClear=false;renderer.clearDepth();renderer.render(scene,eye);renderer.autoClear=true;
+}
+function drawStrike(){
+ const weapon=heldWeapon();
+ if(!strike.duration&&(!weapon||!canStrike()))return;
+ const view=strike.view??=makeStrikeView();
+ poseStrikeView(view,weapon?.kind,!!strike.duration&&strike.kick,strike.duration?strike.age/strike.duration:0);
+ renderStrikeView(view);
+}
+async function prepareStrikeGraphics(){
+ const view=strike.view??=makeStrikeView();
+ const poses=[[null,true,.42],[null,false,.42],...Object.keys(meleeWeapons).map(kind=>[kind,false,meleeWeapons[kind].contact])];
+ // Compile and submit each actual pose to the default framebuffer, where
+ // the overlay uses the display tone mapping and output colour space.
+ for(const [kind,kicking,t] of poses){
+  await loading('Эффекты и снаряжение',.95);
+  poseStrikeView(view,kind,kicking,t);
+  renderer.setRenderTarget(null);
+  if(renderer.compileAsync)await renderer.compileAsync(view.scene,view.eye);
+  renderStrikeView(view);
+  await gpuBootYield('Эффекты и снаряжение',.95);
+ }
 }
 // Source: core/input.js
 // Any key on the menu starts the walk, the same as clicking it.
@@ -15601,7 +15658,7 @@ function outsideOnFoot(){
  return selectedMode==='free'&&!balconyVisit&&!windowFall&&!inside&&!driving&&!riding&&!tool&&!fading;
 }
 function canLaunch(){
- if(!outsideOnFoot()||!launcher.armed||town.held||snowPlay.held||playerFall)return false;
+ if(!outsideOnFoot()||!launcher.armed||heldWeapon()||playerFall)return false;
  for(const s of sitesById.values())if(!siteRange(s))return false;
  return true;
 }
@@ -15912,14 +15969,12 @@ function fxSample(name,variant=0){
   }
   case 'switch':rub(0,4900,1100,.29,.042);tone(.002,970,430,.068,.054);thump(.021,279,.082);break;
   case 'door':{
-   // Handle, two latch clicks, the hinge under load and a hollow frame.
-   thump(0,387,.14);rub(.035,2800,640,.21,.069);tone(.061,1086,991,.033,.17);
-   for(let j=0;j<7;j++){
-    const f=195+19*j+r()*13;
-    tone(.083+j*.034,f,f+28,.044,.126);
-    tone(.083+j*.034,2.1*f,2.17*f,.013,.105);
-   }
-   thump(.38,105,.24);tone(.39,176,168,.049,.32);rub(.42,1500,440,.17,.13);break;
+   // A quiet latch release and a short, soft wooden movement.
+   rub(0,1800,620,.075,.045,.009);
+   tone(.006,310,218,.032,.055);
+   rub(.031,680,320,.085,.24,.055);
+   tone(.05,148,123,.019,.19);
+   break;
   }
   case 'cupboard':case 'shut':case 'carDoor':{
    const car=name==='carDoor',close=name==='shut',at=car?.081:close?.145:.245;
@@ -16094,7 +16149,7 @@ function fxCar(){
  const road=onLot(player.x,player.z)||roadAt(player.x,player.z);
  fxLoop('rolling','noise',0,road?745+rate*34:392+rate*15,Math.min(.164,rate*(road?.006:.014)));
  fxLoop('rush','noise',0,390+rate*25,Math.min(.18,.00023*rate*rate),.2);
- if(keys.Space&&rate>5||rate>12&&Math.abs(steer)>.72){
+ if(keys.Space&&rate>5||carDrifting(rate,steer,keys.Space)){
   fxLoop('slide','noise',0,road?2450:1100,.11,-steer*.46);
   if(road&&ac.currentTime-(fxMix.last.get('skid')??-1)>.55)fxPlay('skid',.33);
  }
@@ -16653,13 +16708,11 @@ async function prepareRuntimeGraphics(){
    renderer.render(scene,camera);
    await gpuBootYield('Эффекты и снаряжение',.94);
   }finally{gun.visible=launcher.grips.visible=false}
-  strike.view??=makeStrikeView();
-  const {scene:arms,eye,hand,boot,weapons}=strike.view;
-  const views=[{scene:arms,camera:eye},{scene:wrist.world,camera:wrist.cam},{scene:atlasView.world,camera:atlasView.cam}];
+  await prepareStrikeGraphics();
+  const views=[{scene:wrist.world,camera:wrist.cam},{scene:atlasView.world,camera:atlasView.cam}];
   for(const {scene:w,camera:cam} of views){
    await loading('Эффекты и снаряжение',.95);
    renderer.setRenderTarget(warm);
-   if(w===arms){hand.visible=boot.visible=true;for(const weapon of Object.values(weapons))weapon.visible=true}
    if(renderer.compileAsync)await renderer.compileAsync(w,cam);
    renderer.render(w,cam);
    await gpuBootYield('Эффекты и снаряжение',.95);
@@ -21977,7 +22030,10 @@ function frame(now){
  if(selectedMode==='free'){freeplayHUD(dt);guideRoad()}
  const w=inside||town;illumination(w,lift?carEye:player);cull(w);
  if(trace)trace.culling=performance.now()-frameStarted-trace.simulation-trace.equipment-trace.residents;
- renderView(w,trace);drawWrist(dt);drawHeldMap(dt);drawStrike();
+ updateClockFaces();renderView(w,trace);drawWrist(dt);drawHeldMap(dt);
+ const kickStarted=trace&&strike.duration&&strike.kick?performance.now():null;
+ drawStrike();
+ if(kickStarted!==null)trace.kickDraw=performance.now()-kickStarted;
  performanceProbe?.rendered(now,performance.now()-frameStarted,tier,trace);requestAnimationFrame(frame);
 }
 await loading('Шейдеры',.692);
@@ -22011,6 +22067,11 @@ if(performanceProbe)performanceProbe.connect({
   if(name==='home'){if(!flat)spawnAtHome();keys.KeyW=true;return}
   if(driving){speed=0;crashSlip.setScalar(0);exitCar();if(driving)throw Error('Cannot leave benchmark vehicle')}
   if(inside)changeDoor({type:'exit'});
+  if(name==='kick'){
+   startStrike(true);
+   if(!strike.duration||!strike.kick)throw Error('Could not start benchmark kick');
+   return;
+  }
   if(name==='apartment-entry'){
    const apartment=registry.get('8/6');
    const door=town.doors.find(d=>d.id===apartment.blockId+':'+apartment.entrance);

@@ -435,7 +435,7 @@ function tableau(id,r){
   lampStand(-1.411,0,-.655);
   table(-.762,-4.341,1.841,.633,.75);
   pastime(-.991,.797,-4.305,'needlework');vase(-.111,.797,-4.331,.264,home.pale);
-  // The spare coat and the stopped clock belong together in this flat.
+  // The spare coat hangs beside the clock.
   box(.235,1.927,-4.85,.244,.079,.057,timber);
   bar(.235,1.933,-4.84,.235,1.961,-4.699,.023,brass);
   pad(.235,1.286,-4.725,.389,1.196,.158,0x3e403a);
@@ -443,7 +443,7 @@ function tableau(id,r){
   for(let j=0;j<4;j++)ball(.235,1.573-j*.158,-4.639,.027,.027,.023,brass);
   framePrint(-1.431,1.67,-4.871,.651,.835,8);
   framePrint(-.798,1.722,-4.871,.445,.522,9);
-  timepiece(-.274,1.91,-4.863,.366,true);
+  timepiece(-.274,1.91,-4.863,.366);
   chinaHutch(2.832,-.858,-Q);
   break;
  case 'repair':

@@ -148,8 +148,31 @@ test('every configured basement tunnel has a reciprocal destination and unique e
   const g=townGame();
   g.run('const links=new Map();for(const b of blocks)for(let e=1;e<=b.entries;e++)links.set(b.id+":"+e,cellarLinks(b,e))');
   assert.ok(g.run('[...links.values()].flat().length>20'));
-  assert.equal(g.run('[...links].every(([id,ls])=>ls.every(l=>l.length>=12&&links.get(l.to).some(o=>o.to===id&&Math.abs(o.length-l.length)<1e-8)))'),true);
+  assert.equal(g.run('[...links].every(([id,ls])=>ls.every(l=>l.length>=(id.split(":")[0]===l.to.split(":")[0]?4:12)&&links.get(l.to).some(o=>o.to===id&&Math.abs(o.length-l.length)<1e-8)))'),true);
   assert.equal(g.run('[...links.values()].every(ls=>new Set(ls.map(l=>l.x+","+l.z)).size===ls.length)'),true);
+});
+
+test('every stairwell in a connected building can reach its external basement tunnels',()=>{
+  const g=townGame();
+  const graph=new Map(g.json(`blocks.flatMap(b=>Array.from({length:b.entries},(_,i)=>[
+    b.id+':'+(i+1),cellarLinks(b,i+1).map(l=>l.to)
+  ]))`));
+  assert.ok(graph.get('5:2').includes('5:1'));
+  assert.ok(graph.get('5:1').includes('3:2'));
+  function reachable(start){
+    const seen=new Set([start]),queue=[start];
+    for(let i=0;i<queue.length;i++)for(const next of graph.get(queue[i])||[]){
+      if(!seen.has(next)){seen.add(next);queue.push(next)}
+    }
+    return seen;
+  }
+  assert.ok(reachable('5:2').has('3:2'));
+  assert.ok(reachable('5:2').has('6:2'));
+  const linkedBuildings=new Set([...graph].filter(([id,links])=>links.some(to=>to.split(':')[0]!==id.split(':')[0])).map(([id])=>id.split(':')[0]));
+  for(const id of graph.keys()){
+    const block=id.split(':')[0];
+    if(linkedBuildings.has(block))assert.ok([...reachable(id)].some(to=>to.split(':')[0]!==block),id+' is isolated from the network');
+  }
 });
 
 test('basement links exclude destroyed entrances and different districts',()=>{
@@ -157,6 +180,20 @@ test('basement links exclude destroyed entrances and different districts',()=>{
   g.run('const b=blocks[2];for(const d of town.doors)if(d.id.startsWith("4:"))d.site={down:true}');
   assert.equal(g.run('Array.from({length:b.entries},(_,i)=>cellarLinks(b,i+1)).flat().some(l=>l.to.startsWith("4:"))'),false);
   assert.equal(g.run('Array.from({length:b.entries},(_,i)=>cellarLinks(b,i+1)).flat().every(l=>blocks[Number(l.to.split(":")[0])-1].district===b.district)'),true);
+});
+
+test('front-facing tunnel floors connect continuously to the second basement',()=>{
+  const g=game(section('world/cellars.js','function cellarTunnels(', 'function cellarLevels(')+'\n'+
+    section('world/interiors.js','function stairHeight(', '// Occupant-specific'),`
+    const PI=Math.PI,currentBlock={id:8,level:3,floors:9},inside={tunnels:[{to:'7:3',x:-6,z:1.44,a:PI,length:12}]};
+    const sat=x=>Math.max(0,Math.min(1,x));
+    function zone(){} function origin(){} function local(x,z,a,fn){fn()}
+    function box(){} function wall(){} function sign(){} function door(){} function cellarLamp(){}
+  `);
+  g.run('cellarTunnels(currentBlock,{},{})');
+  for(const z of [1.6,1.51,1.499,1.48,1.44,1,.1,-5,-10]){
+    assert.equal(g.run(`stairHeight(-6,${z},-6)`),-6,'Gap in the tunnel floor at z='+z);
+  }
 });
 
 test('stairs clamp to the top floor and second basement and allow underground tunnels',()=>{
@@ -522,7 +559,7 @@ test('Aftermath ghosts cannot pass into building footprints or outside the town'
 async function launcherGame(){
   const T=await three;
   const g=game(section('freeplay/launcher.js','const launcher=', 'function startBlast(')+'\n'+section('freeplay/launcher.js','function launcherFrame('),`
-    const V=T.Vector3,PI=Math.PI,Q=PI/2,camera=new T.PerspectiveCamera(),player=new V(),sitesById=new Map(),hint={},keys={},events=[],town={held:null},snowPlay={held:null};
+    const V=T.Vector3,PI=Math.PI,Q=PI/2,camera=new T.PerspectiveCamera(),player=new V(),sitesById=new Map(),hint={},keys={},events=[];
     const a={id:1,x:0,z:-10,w:2,d:2,h:5},b={id:2,x:0,z:-20,w:2,d:2,h:5};sitesById.set(1,a);sitesById.set(2,b);
     camera.position.set(0,1.6,0);camera.lookAt(0,1.6,-10);camera.updateMatrixWorld();
     let selectedMode='free',inside=null,balconyVisit=null,windowFall=null,driving=null,riding=null,tool='',fading=false,playerFall=false,active=true,time=0,target=null;

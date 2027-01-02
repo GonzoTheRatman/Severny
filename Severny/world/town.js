@@ -24,7 +24,7 @@ window.blocks=blocks;
 // 05 · Apartment registry. Key = building/posted number. Story furnishings are
 // placed in the front room unless their concept explicitly calls for the hall.
 const stories={
- '1/1':['widow',2,0,'His coat still hangs by the clock stopped at five.'],
+ '1/1':['widow',2,0,'His coat still hangs by the clock.'],
  '1/2':['repair',1,3,'A father is repainting the nursery between shifts.'],
  '1/7':['portraits',3,1,'Three generations of photographs watch one chair and a television.'],
  '2/1':['paper',1,5,'No one has picked up the mail since the last thaw.'],
@@ -48,7 +48,7 @@ const stories={
  '19/1':['candles',0,0,'The power is out on the longest night.'],
  '20/10':['jam',2,1,'The whole summer harvest is bottled here.'],
  '21/4':['chess',1,0,'Two chairs wait on opposite sides of the chess board.'],
- '23/8':['clocks',2,2,'The watchmaker keeps a dozen different times.'],
+ '23/8':['clocks',2,2,'The watchmaker keeps a dozen clocks.'],
  '26/1':['camp',3,5,'One sleeping bag in an empty apartment.'],
  '30/6':['cinema',2,4,'A homemade cinema fills the sitting room.'],
  '33/1':['twins',3,3,'Two matching cots face the first light.'],

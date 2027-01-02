@@ -40,6 +40,26 @@ function summarize(phase,targetHz=165,displayBudget=1000/60){
   }
   const failures=[];
   const isGameplay=phase.kind==='gameplay'&&phase.frames.length>1;
+  const kickOnsets=[];
+  if(phase.name==='kick'){
+    let kick=null;
+    for(let i=0;i<phase.frames.length;i++){
+      const current=phase.frames[i],next=phase.frames[i+1];
+      if(!Number.isFinite(current.trace?.kickDraw)){kick=null;continue}
+      const gap=next?next.timestamp-current.timestamp:null;
+      if(!kick){
+        kick={drawMs:current.trace.kickDraw,workMs:current.work,nextFrameMs:gap,maxDrawMs:0,maxFrameMs:0};
+        kickOnsets.push(kick);
+      }
+      kick.maxDrawMs=Math.max(kick.maxDrawMs,current.trace.kickDraw);
+      kick.maxFrameMs=Math.max(kick.maxFrameMs,gap??0);
+    }
+    if(!kickOnsets.length)failures.push('No kick animation was rendered');
+    if(kickOnsets.some(k=>k.nextFrameMs>cadenceBudget*1.5))failures.push('Kick onset missed display cadence');
+    else if(kickOnsets.some(k=>k.maxFrameMs>cadenceBudget*1.5))failures.push('Kick animation missed display cadence');
+    if(kickOnsets.some(k=>k.drawMs>targetBudget))failures.push('Kick onset draw exceeded '+targetBudget.toFixed(2)+' ms');
+    else if(kickOnsets.some(k=>k.maxDrawMs>targetBudget))failures.push('Kick animation draw exceeded '+targetBudget.toFixed(2)+' ms');
+  }
   const stutterLimit=Math.max(25,cadenceBudget*2.5).toFixed(1);
   if(phase.kind!=='baseline'){
     if(raf.stutters)failures.push('Browser frame gaps > '+stutterLimit+' ms: '+raf.stutters+' ('+raf.severeStutters+' ≥ 50 ms)');
@@ -59,7 +79,7 @@ function summarize(phase,targetHz=165,displayBudget=1000/60){
     if(displayCanMeasure&&frames.fps<targetHz*.95)failures.push('Gameplay average FPS below 95% of '+targetHz+' Hz');
   }
   return {name:phase.name,kind:phase.kind,elapsedMs:phase.end-phase.start,targetHz,targetBudget,displayBudget,displayCanMeasure,
-    gameplay:isGameplay,raf,frames,work,stageWork,timerDelays:delays,longTasks,longTaskSupported:phase.longTaskSupported,
+    gameplay:isGameplay,raf,frames,work,stageWork,kickOnsets,timerDelays:delays,longTasks,longTaskSupported:phase.longTaskSupported,
     clickInput,clickPaint,clickResponse,clicks:phase.clicks,tiers:[...new Set(phase.frames.map(f=>f.tier))],
     slowStages:phase.kind==='loading'?[...slowStages.values()].sort((a,b)=>b.maxMs-a.maxMs):[],failures};
 }

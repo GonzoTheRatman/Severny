@@ -6,7 +6,7 @@ process.chdir(__dirname);
 
 // Order matters for top-level initializers, particularly materials and the town.
 const sources = [
-  'ui/languages', 'ui/controls', 'core/controller', 'ui/title', 'core/startup', 'core/engine',
+  'ui/languages', 'ui/controls', 'core/controller', 'ui/loading-messages', 'ui/title', 'core/startup', 'core/engine',
   'world/town', 'world/filling-station', 'world/buildings', 'world/landmarks', 'world/shops',
   'world/culture', 'world/school', 'world/post-office', 'world/power-station',
   'world/landings', 'world/interiors', 'world/cellars', 'world/gallery', 'world/prints', 'world/furniture', 'world/zhiguli', 'world/wares', 'world/apartments', 'world/environment',
@@ -45,7 +45,18 @@ const sections = [];
 let code = '';
 const firstLine = html.slice(0, html.indexOf('// @game')).split('\n').length;
 for (const file of sources) {
-  const text = read(file);
+  let text = read(file);
+  if (file === 'ui/loading-messages.js') {
+    const rows = read('ui/loading-messages.csv').trim().split('\n');
+    if (rows.shift() !== 'en,ru') throw Error('Expected en,ru loading message header');
+    const messages = rows.filter(Boolean).map(row => {
+      const fields = row.match(/"(?:[^"]|"")*"|[^,]+/g) || [];
+      if (fields.length !== 2) throw Error('Invalid loading message: ' + row);
+      return fields.map(field => field.startsWith('"') ? field.slice(1,-1).replace(/""/g,'"') : field);
+    });
+    if (!messages.length) throw Error('Loading messages are empty');
+    text = text.replace('__LOADING_MESSAGES__', () => JSON.stringify(messages).replace(/</g,'\\u003c'));
+  }
   if (/<\/script\b/i.test(text)) throw Error('Escape the script closing tag in ' + file);
   code += '// Source: ' + file + '\n';
   sections.push({ file, start: firstLine + code.split('\n').length - 1 });

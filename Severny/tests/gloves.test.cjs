@@ -40,7 +40,7 @@ async function gloveGame(){
     const sheet=canvas(1,1),note={};function $(id){return id==='sheet'?sheet:note}
     let redrawGauges=null,selectedMode='free',active=true,inside=null,driving=null,riding=null,lift=null,tool='',blow=false;
     let playerFall=false,intro=false,fading=false,windowFall=null,balconyVisit=null,time=0,target=null;
-    const story={step:'car'},town={held:null},snowPlay={held:null},player=new V(),sitesById=new Map(),keys={},U={night:{value:0}};
+    const story={step:'car'},town={held:null},player=new V(),sitesById=new Map(),keys={},U={night:{value:0}};
     const clicks=[],saved=[];function click(){clicks.push(true)}function saveWalk(){saved.push(gloves.id)}
     function detained(){return false}function finale(){return false}function nearestRuin(){return {site:null,range:Infinity}}
     function rebuild(){} const rebuildRange=18;
@@ -172,73 +172,32 @@ test('punching, all melee weapons and the bazooka render the selected gloves',as
   assert.equal(g.run('launcher.model.visible'),false);
 });
 
-test('ordinary objects use the selected grips in town and apartments, following the actual held position',async()=>{
+test('loading submits the real kick pose and all four boot batches to the display framebuffer',async()=>{
   const g=await gloveGame();
-  const view=g.run(`
-    camera.position.set(12,1.6,-4);camera.rotation.y=.7;camera.updateMatrixWorld();
-    town.held={kind:'mug',point:new V(0,-.136,-1.2).applyQuaternion(camera.quaternion).add(camera.position),extent:new V(.06,.08,.06)};
-    wearGloves('purple');drawStrike();strike.view
-  `),kit=g.run('gloveKit');
-  assert.equal(g.run('renderer.drawn'),view.scene);
-  assert.equal(view.hand.visible,true);
-  assert.equal(view.second.visible,false);
-  assert.equal(view.boot.visible,false);
-  assert.ok(view.carryCenter.distanceTo(new (await three).Vector3(0,-.136,-1.2))<1e-8);
-  assert.equal(view.eye.fov,g.run('camera.fov'));
-  assert.equal(kit.body.color.getHexString(),palette.purple);
-  assert.ok(view.arm.scale.y>1);
-  const start=view.hand.position.clone();
-  g.run('town.held.point.add(new V(.12,0,0));drawStrike()');
-  assert.ok(view.hand.position.distanceTo(start)>.05);
-  // Apartment furniture and wall art use the same held-object path.
-  g.run('town.held=null;inside={held:{kind:"frame",point:new V(0,-.15,-1.2).applyQuaternion(camera.quaternion).add(camera.position),half:new V(.36,.42,.04)}};drawStrike()');
-  assert.equal(view.hand.visible,true);
-  assert.equal(view.second.visible,true);
-  for(const [id,hex] of Object.entries(palette)){
-    g.run(`wearGloves(${JSON.stringify(id)});drawStrike()`);
-    assert.equal(kit.body.color.getHexString(),hex);
-    assert.equal(kit.back.map,id==='polar'?kit.snowflake:kit.weave);
-    assert.ok(Object.values(view.weapons).every(weapon=>!weapon.visible));
-  }
-  g.run('tool="map";renderer.drawn=null;drawStrike()');
-  assert.equal(g.run('renderer.drawn'),null);
-  g.run('tool="";inside.held=null;renderer.drawn=null;drawStrike()');
-  assert.equal(g.run('renderer.drawn'),null);
-});
-
-test('small and rolled snowballs show coloured grips, even while kicking, and release them when put down or thrown',async()=>{
-  const g=await gloveGame();
-  const view=g.run(`
-    wearGloves('dark-green');snowPlay.held={p:new V(.25,-.21,-.55),r:.105};drawStrike();strike.view
-  `),kit=g.run('gloveKit');
-  assert.equal(view.hand.visible,true);
-  assert.equal(view.second.visible,false);
-  assert.equal(kit.body.color.getHexString(),palette['dark-green']);
-  const first=view.hand.position.clone();
-  for(const r of [.35,.85]){
-    g.run(`snowPlay.held.r=${r};snowPlay.held.p.set(.25,-.2-${r}*.09,-.55-Math.max(0,${r}-.105));wearGloves('white');drawStrike()`);
-    assert.equal(view.second.visible,true);
-    assert.equal(kit.body.color.getHexString(),palette.white);
-    for(const hand of [view.hand,view.second]){
-      const screen=hand.position.clone().project(view.eye);
-      assert.ok(Math.abs(screen.x)<1&&Math.abs(screen.y)<1,'Large snowball grips remain in view');
-    }
-  }
-  assert.ok(view.hand.position.distanceTo(first)>.1);
-  g.run('launcher.found=launcher.armed=true;strike.duration=.59;strike.age=.12;strike.kick=true;drawStrike()');
-  assert.equal(g.run('canLaunch()'),false);
-  assert.equal(view.boot.visible,true);
-  assert.equal(view.hand.visible,true);
-  assert.equal(view.second.visible,true);
-  g.run('snowPlay.held=null;drawStrike()');
-  assert.equal(view.hand.visible,false);
-  assert.equal(view.second.visible,false);
-  g.run('strike.duration=0;strike.kick=false;launcher.armed=false;renderer.drawn=null;drawStrike()');
-  assert.equal(g.run('renderer.drawn'),null);
-  g.run('town.held={kind:"axe"};drawStrike()');
-  assert.equal(view.hand.visible,true);
-  assert.equal(view.second.visible,true);
-  assert.equal(view.arm.scale.y,1);
-  assert.equal(view.secondArm.scale.y,1);
-  assert.equal(view.eye.fov,61);
+  g.run(`
+    const warmDraws=[],compiled=[],fences=[];
+    let renderTarget='offscreen';
+    function loading(){}function gpuBootYield(){fences.push(true)}
+    renderer.setRenderTarget=value=>{renderTarget=value};
+    renderer.compileAsync=async(world,eye)=>{compiled.push(renderTarget)};
+    renderer.render=(world,eye)=>{
+      world.updateMatrixWorld(true);eye.updateMatrixWorld(true);
+      const {boot,hand,second,weapons}=strike.view;
+      const frustum=new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(eye.projectionMatrix,eye.matrixWorldInverse));
+      warmDraws.push({target:renderTarget,boot:boot.visible,hand:hand.visible,second:second.visible,
+        batches:boot.children.filter(m=>frustum.intersectsObject(m)).length,
+        pieces:boot.children.reduce((sum,m)=>sum+m.count,0),weapons:Object.keys(weapons).filter(k=>weapons[k].visible)});
+    };
+  `);
+  await g.run('prepareStrikeGraphics()');
+  const draws=JSON.parse(JSON.stringify(g.run('warmDraws')));
+  assert.equal(draws.length,5);
+  assert.ok(draws.every(draw=>draw.target===null));
+  assert.ok(Array.from(g.run('compiled')).every(target=>target===null));
+  assert.equal(g.run('fences.length'),5);
+  assert.deepEqual(draws[0],{target:null,boot:true,hand:false,second:false,batches:4,pieces:19,weapons:[]});
+  assert.equal(draws[1].hand,true);
+  assert.deepEqual(draws.slice(2).map(draw=>draw.weapons),[['knife'],['axe'],['hockeyStick']]);
+  assert.equal(g.run('strike.duration'),0);
+  assert.equal(g.run('strike.hit'),false);
 });

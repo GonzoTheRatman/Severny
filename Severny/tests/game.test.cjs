@@ -31,6 +31,15 @@ function section(file, start, end) {
 const streetDefinitions = section('world/town.js', 'const northSouth=', 'function cutStrip(');
 const navigation = read('gameplay/navigation.js');
 
+test('analogue clock hands follow the wristwatch time',()=>{
+  const g=game(section('world/furniture.js','function clockHandsAt(','function updateClockFaces('),'const TAU=2*Math.PI');
+  for(const [hour,h,m] of [[0,0,0],[3,Math.PI/2,0],[6.5,13*Math.PI/12,Math.PI],[15,Math.PI/2,0]]){
+    const hands=g.json('clockHandsAt('+hour+')');
+    assert.ok(Math.abs(hands[0]-h)<1e-9);
+    assert.ok(Math.abs(hands[1]-m)<1e-9);
+  }
+});
+
 test('automated audio routes to capture without connecting speakers', () => {
   const source = section('core/audio.js', 'function testAudioRequested()', 'function voice(');
   const browser = {location:{search:'?severnyTestAudio=1'}};
@@ -582,6 +591,22 @@ function openRoad(mode = 'free') {
 }
 
 for (const mode of ['story', 'free']) {
+  test(mode + ' drifting builds and stacks temporary top speed', () => {
+    const g=openRoad(mode);
+    g.run("hold('KeyW');run(10);hold('KeyW','KeyA');run(3.2)");
+    const first=g.run('driftDrive.charge');
+    assert.ok(first>.10 && first<.14, 'first drift: '+first);
+    g.run("hold('KeyW');run(1);hold('KeyW','KeyD');run(3.2)");
+    assert.ok(g.run('driftDrive.charge')>first+.08, 'second drift stacks');
+    g.run("hold('KeyW');run(2)");
+    assert.ok(g.run('speed>22'), 'stacked speed exceeds normal 19 m/s');
+    g.run("hold('KeyW','KeyA');run(10)");
+    assert.ok(g.run('driftDrive.charge<=.30 && driftDrive.charge>=.29'));
+    g.run("hold('KeyW');run(20)");
+    assert.equal(g.run('driftDrive.charge'),0);
+    assert.ok(g.run('Math.abs(speed-19)<.1'));
+  });
+
   test(mode + ' car accelerates, brakes without reversing and then backs up slowly', () => {
     const g = openRoad(mode);
     g.run("hold('KeyW');run(15)");
@@ -607,6 +632,12 @@ for (const mode of ['story', 'free']) {
     assert.ok(g.run('yaw<0'), 'D should turn right');
   });
 }
+
+test('slow turns and reversing do not earn drift charge',()=>{
+  const g=openRoad();
+  g.run('updateDriftDrive(5,4,1,false);updateDriftDrive(5,-16,1,false);updateDriftDrive(5,16,0,false)');
+  assert.equal(g.run('driftDrive.charge'),0);
+});
 
 test('the military truck has a lower top speed than a car', () => {
   const g = openRoad('story');
@@ -1131,10 +1162,11 @@ test('bus and underground map layers toggle independently in both modes',()=>{
     const transit={map:true};
     function drawMap(){draws++}
   `);
+  assert.equal(g.run('survey.tunnels'),true,'tunnels are visible by default');
   g.run("mapKey({code:'KeyT'});mapKey({code:'KeyB'})");
-  assert.deepEqual(g.json('[survey.tunnels,transit.map,draws]'),[true,false,2]);
+  assert.deepEqual(g.json('[survey.tunnels,transit.map,draws]'),[false,false,2]);
   g.run("selectedMode='free';mapKey({code:'KeyB'});mapKey({code:'KeyT'});mapKey({code:'KeyT',repeat:true})");
-  assert.deepEqual(g.json('[survey.tunnels,transit.map,draws]'),[false,true,4]);
+  assert.deepEqual(g.json('[survey.tunnels,transit.map,draws]'),[true,true,4]);
 });
 
 function pauseGameFixture(){

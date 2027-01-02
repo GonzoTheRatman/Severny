@@ -8,7 +8,7 @@ Run the live Chromium benchmark separately to exercise the actual game and GPU o
 node build.js --perf --json performance/latest.json
 ```
 
-The runner uses Edge or Chrome with no additional dependencies. It opens a valid disposable Freeplay save through the actual Continue button, switches languages repeatedly throughout loading, opens the controls wiki, walks through apartments and town, enters and leaves another apartment, displays the map and watch, drives a car and opens/resumes the live Escape menu. It never uses the regular browser profile or its saves.
+The runner uses Edge or Chrome with no additional dependencies. It opens a valid disposable Freeplay save through the actual Continue button, switches languages repeatedly throughout loading, opens the controls wiki, walks through apartments and town, kicks repeatedly, enters and leaves another apartment, displays the map and watch, drives a car and opens/resumes the live Escape menu. It never uses the regular browser profile or its saves.
 
 If the game is already built, run just the browser benchmark with `node performance/run.cjs --json performance/latest.json`.
 
@@ -25,6 +25,6 @@ Useful options:
 - `--boot-timeout 600` allows more time for initial loading.
 - `--report-only` records budget violations without returning a failing process exit code. The normal live benchmark exits with status 1 for measured violations.
 
-The report includes FPS, frame-time percentiles, missed display intervals, severe stutters, main-thread long tasks, CPU render submission time, timer drift, loading stage attribution, clicked-button processing delay, time to the expected UI state, and an upper bound on the next paint.
+The report includes FPS, frame-time percentiles, missed display intervals, severe stutters, main-thread long tasks, CPU render submission time, timer drift, loading stage attribution, clicked-button processing delay, time to the expected UI state, and an upper bound on the next paint. Kick measurements also track the first and worst render submission for each animation and fail if any kick frame misses a refresh interval or its draw exceeds the target CPU budget.
 
 The fast tests run on every build. The live benchmark takes longer because it actually loads the game, samples GPU rendering and exercises the browser UI; its timing is hardware- and resolution-dependent. Compare repeated live runs using the same display and viewport.

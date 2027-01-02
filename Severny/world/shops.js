@@ -511,8 +511,7 @@ async function pharmacy(){
   const a=i*PI/6;
   bar(.407*Math.sin(a),2.563+.407*Math.cos(a),-4.744,.49*Math.sin(a),2.563+.49*Math.cos(a),-4.744,.026,black);
  }
- bar(0,2.563,-4.726,-.245,2.735,-4.726,.038,black);
- bar(0,2.563,-4.72,.341,2.779,-4.72,.024,black);
+ clockFace(0,2.563,-4.71,1.02);
  emblem(0,1.235,-4.811,.86);
  // Walnut dispensing counter with inset painted panels and brass trim.
  solid(0,-1.98,15.516,1.024);counterTop(1.483);

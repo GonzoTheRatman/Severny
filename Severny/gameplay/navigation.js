@@ -1,6 +1,6 @@
 // The paper map is 1080 x 900 logical units, one per world metre.
 // Keep pointer lock while inspecting it so closing the map resumes mouse look.
-const survey={x:0,z:0,targets:[],hover:null,tunnels:false};
+const survey={x:0,z:0,targets:[],hover:null,tunnels:true};
 const navigation={goal:null,path:[],arrows:null,lastX:Infinity,lastZ:Infinity};
 function mapTarget(x,z,w,d,title,block,service){
  survey.targets.push({x,z,w,d,title,block,service});
@@ -81,11 +81,12 @@ function drawTunnelMap(g){
   for(const d of town.doors)if(d.type==='enter'&&!d.site?.down){
    const id=+d.id.split(':')[0];if(!entries.has(id))entries.set(id,[]);entries.get(id).push(d);doors.set(d.id,d);
   }
-  g.translate(540,444);g.strokeStyle='#38605e';g.lineWidth=2.3;g.setLineDash([6,4]);
+  g.translate(540,444);g.strokeStyle='#215c55';g.lineWidth=3.5;g.setLineDash([7,4]);
   for(const b of blocks)for(const d of entries.get(b.id)||[]){
    const e=+d.id.split(':')[1];
    for(const t of cellarLinks(b,e,entries)){
-    const to=doors.get(t.to);if(!to||+to.id.split(':')[0]<=b.id)continue;
+    const to=doors.get(t.to),[block,entry]=t.to.split(':').map(Number);
+    if(!to||block<b.id||block===b.id&&entry<=e)continue;
     g.beginPath();g.moveTo(d.x,d.z);g.lineTo(to.x,to.z);g.stroke();
     for(const p of [d,to]){dot(g,'#f5edce',p.x,p.z,4.2);dot(g,'#38605e',p.x,p.z,2.9)}
    }

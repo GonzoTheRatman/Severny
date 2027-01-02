@@ -72,6 +72,11 @@ function cellarLinks(b,e,entryIndex=null){
  const bounds=footprint(b),links=[];
  const entries=id=>entryIndex?entryIndex.get(id)||[]:town.doors.filter(d=>d.type==='enter'&&d.id.startsWith(id+':')&&!d.site?.down);
  const ours=entries(b.id);
+ const addLink=(from,to,length)=>{
+  const dx=to.x-from.x,dz=to.z-from.z;
+  links.push({to:to.id,length,dx:dx*Math.cos(b.a)-dz*Math.sin(b.a),dz:dx*Math.sin(b.a)+dz*Math.cos(b.a)});
+ };
+ let connected=false;
  for(const other of blocks){
   if(other.id===b.id||other.district!==b.district||Math.hypot(other.x-b.x,other.z-b.z)>110)continue;
   const t=footprint(other);
@@ -83,9 +88,19 @@ function cellarLinks(b,e,entryIndex=null){
    const distance=Math.hypot(a.x-d.x,a.z-d.z);
    if(distance<best){best=distance;pair=b.id<other.id?[a,d]:[d,a]}
   }
-  if(!pair||pair[0].id!==b.id+':'+e)continue;
-  const dx=pair[1].x-pair[0].x,dz=pair[1].z-pair[0].z;
-  links.push({to:pair[1].id,length:Math.max(12,best-12),dx:dx*Math.cos(b.a)-dz*Math.sin(b.a),dz:dx*Math.sin(b.a)+dz*Math.cos(b.a)});
+  if(!pair)continue;
+  connected=true;
+  if(pair[0].id===b.id+':'+e)addLink(pair[0],pair[1],Math.max(12,best-12));
+ }
+ // The heating basements of neighbouring entrances form one connected
+ // building. Enter from any stairwell to reach its existing external links.
+ if(connected){
+  const ordered=[...ours].sort((a,d)=>+a.id.split(':')[1]-+d.id.split(':')[1]);
+  const i=ordered.findIndex(d=>d.id===b.id+':'+e);
+  if(i>=0)for(const to of [ordered[i-1],ordered[i+1]])if(to){
+   const from=ordered[i],distance=Math.hypot(to.x-from.x,to.z-from.z);
+   addLink(from,to,Math.max(4,distance-18));
+  }
  }
  const slots=[
   {side:'left',x:-9,z:3.25,a:-Q},{side:'right',x:9,z:3.25,a:Q},
@@ -119,20 +134,22 @@ function cellarTunnels(b,stone,lime){
  const y=-2*b.level,gray=0x9b998d;
  for(const t of inside.tunnels){
   const L=t.length,dx=Math.sin(t.a),dz=Math.cos(t.a);
-  t.bounds={l:Math.min(t.x,t.x+dx*L)-(Math.abs(dz)*.8+.04),r:Math.max(t.x,t.x+dx*L)+(Math.abs(dz)*.8+.04),
-   b:Math.min(t.z,t.z+dz*L)-(Math.abs(dx)*.8+.04),f:Math.max(t.z,t.z+dz*L)+(Math.abs(dx)*.8+.04)};
+  const x=t.x-dx*.45,z=t.z-dz*.45;
+  t.bounds={l:Math.min(x,t.x+dx*L)-(Math.abs(dz)*.8+.04),r:Math.max(x,t.x+dx*L)+(Math.abs(dz)*.8+.04),
+   b:Math.min(z,t.z+dz*L)-(Math.abs(dx)*.8+.04),f:Math.max(z,t.z+dz*L)+(Math.abs(dx)*.8+.04)};
   zone(t.x+dx*L/2,t.z+dz*L/2,L/2+4,y+1);
   origin(0,0);
   local(t.x,t.z,t.a,()=>{
    const [dest,entry]=t.to.split(':');
-   sign(0,y+2.39,-.095,1.44,.24,'ДОМ '+dest+'  /  '+entry+'  ·  −2','#4a585b','#eee7d3',PI);
+   const label=(+dest===b.id?'ПОДЪЕЗД '+entry:'ДОМ '+dest+'  /  '+entry)+'  ·  −2';
+   sign(0,y+2.39,-.095,1.44,.24,label,'#4a585b','#eee7d3',PI);
    box(0,y-.1,L/2,1.76,.2,L+.2,gray,stone);
    box(0,y+2.3,L/2,1.92,.2,L+.2,gray,lime);
    for(const s of [-1,1])wall(s*.88,L/2,.16,L+.2,2.2,gray,lime,y);
    wall(0,L+.08,1.92,.16,2.2,gray,lime,y);
    // A plain service door transfers to the neighbouring basement.
    box(0,y+1.04,L-.025,1.48,2.08,.04,0x59615d);
-   sign(0,y+1.69,L-.052,.94,.22,'ДОМ '+dest+'  ·  −2','#4a585b','#eee7d3',PI);
+   sign(0,y+1.69,L-.052,1.34,.22,label,'#4a585b','#eee7d3',PI);
    door(0,y,L-.4,PI,'tunnel',t.to);
    const lamps=Math.ceil(L/3);
    for(let i=0;i<=lamps;i++)cellarLamp(0,y+2.07,i*L/lamps);

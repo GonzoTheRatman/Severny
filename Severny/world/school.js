@@ -287,7 +287,7 @@ async function school(){
  bar(3.43,2.47,2.83,3.43,2.47,2.969,1.023,ink);
  bar(3.43,2.47,2.97,3.43,2.47,3,.932,ivory);
  for(let i=0;i<12;i++)ball(3.43+.4*Math.sin(i*PI/6),2.47+.4*Math.cos(i*PI/6),3.02,.054,.054,.021,ink);
- bar(3.43,2.47,3.03,3.193,2.591,3.03,.042,ink);bar(3.43,2.47,3.04,3.58,2.804,3.04,.024,ink);
+ clockFace(3.43,2.47,3.05,.92);
  }
  schoolY=0;
  // A straight flight on each storey, with a return corridor on the east.

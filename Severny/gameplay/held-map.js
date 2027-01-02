@@ -81,12 +81,9 @@ function makeHeldMap(){
   dot(g,'#a93222',0,0,3);
  });
  cursor.renderOrder=3;playerPin.renderOrder=2;
- const floorInk=paint(320,80,()=>{},false);floorInk.colorSpace=T.SRGBColorSpace;
- const floorPin=new T.Mesh(quad,new T.MeshBasicMaterial({map:floorInk,transparent:true,depthWrite:false,toneMapped:false}));
- floorPin.scale.set(144,36,1);floorPin.renderOrder=4;floorPin.visible=false;group.add(floorPin);
  const linework=new T.Mesh(new T.BufferGeometry(),new T.MeshBasicMaterial({color:0x72409c,side:T.DoubleSide,toneMapped:false}));
  linework.visible=false;group.add(linework);
- return {world,cam,group,key,ink,page,left,playerPin,cursor,linework,floorPin,floorInk,floorText:'',
+ return {world,cam,group,key,ink,page,left,playerPin,cursor,linework,
   reduced:matchMedia('(prefers-reduced-motion: reduce)')};
 }
 function paperRoute(m,path){
@@ -113,22 +110,6 @@ function placeStamp(pin,x,z,a=0){
  pin.position.set(x,6-z,paperDepth(x,6-z)+10);
  pin.rotation.z=a;
 }
-function showMapFloor(m,x,z){
- let floor=floorHere();
- if(!currentBlock&&inSchool(player.x,player.z))floor=Math.round((player.y-.24)/4.4)+1;
- if(!currentBlock&&balconyVisit)floor=registry.get(balconyVisit.id)?.floor||floor;
- const tunnel=tunnelHere();
- m.floorPin.visible=floor<0||floor>1;
- if(!m.floorPin.visible)return;
- const text=bi('Этаж ','Floor ')+String(floor).replace('-','−')+(tunnel?' → № '+tunnel.to.split(':')[0]:'');
- if(text!==m.floorText){
-  m.floorText=text;const g=m.floorInk.image.getContext('2d');g.clearRect(0,0,320,80);
-  rect(g,'#f7efd5',3,5,314,70);rect(g,'#38605e',3,5,5,70);
-  g.font='bold 35px Arial';g.fillStyle='#283c3b';g.textAlign='center';g.textBaseline='middle';g.fillText(text,160,40,300);
-  m.floorInk.needsUpdate=true;
- }
- placeStamp(m.floorPin,x+(x>415?-86:86),z+18);
-}
 function drawHeldMap(dt){
  if(!active){mapRaise=mapFocus=0;return}
  if(!mapRaise&&tool!=='map')return;
@@ -150,7 +131,6 @@ function drawHeldMap(dt){
  m.key.intensity=inside?2.1:1.55+.87*U.day.value;
  const [x,z]=mapPosition();
  placeStamp(m.playerPin,x,z,mapHeading());
- showMapFloor(m,x,z);
  placeStamp(m.cursor,survey.x,survey.z);
  paperRoute(m,navigation.path);
  renderer.autoClear=false;renderer.clearDepth();renderer.render(m.world,cam);renderer.autoClear=true;

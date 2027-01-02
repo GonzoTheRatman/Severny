@@ -136,20 +136,11 @@ function prepareWeaponMotions(){
  }
  return motions;
 }
-function stretchSleeve(arm,stretch){
- if(arm.scale.y===stretch)return;
- arm.scale.y=stretch;
- for(const mesh of arm.children)if(mesh.material!==gloveKit.sleeve)mesh.scale.y=1/stretch;
-}
-function weaponSleeve(view,grip,forearm,shoulderX,mirror,carrying=false){
+function weaponSleeve(view,grip,forearm,shoulderX,mirror){
  const {axis,toward,inverse}=view;
- toward.set(shoulderX,-.50,.10).sub(grip.position);
- const stretch=carrying?Math.max(1,Math.sqrt(Math.max(0,(toward.length()/grip.scale.y)**2-155**2))/275):1;
- stretchSleeve(forearm,stretch);
- const sleeveAxis=carrying?view.carryAxis.set(0,-275*stretch,155).normalize():axis;
- toward.normalize();
+ toward.set(shoulderX,-.50,.10).sub(grip.position).normalize();
  toward.applyQuaternion(inverse.copy(grip.quaternion).invert());
- toward.x*=mirror;forearm.quaternion.setFromUnitVectors(sleeveAxis,toward);
+ toward.x*=mirror;forearm.quaternion.setFromUnitVectors(axis,toward);
 }
 function weaponPose(view,kind,t){
  const {hand,arm,second,secondArm,toward,motions,opposite}=view;
@@ -169,38 +160,6 @@ function weaponPose(view,kind,t){
   second.quaternion.copy(hand.quaternion).multiply(opposite);
   weaponSleeve(view,second,secondArm,-.42,1);
  }
-}
-// Position the existing grips against the carried item's actual camera-space
-// bounds. Small objects use the right hand; larger ones use both hands.
-function carryPose(view,prop,snow){
- const {hand,arm,second,secondArm,carryCenter}=view;
- camera.worldToLocal(carryCenter.copy(snow?snow.p:prop.point));
- let width,height,depth;
- if(snow)width=height=depth=snow.r;
- else{
-  const {x,y,z}=prop.extent||prop.half,e=camera.matrixWorldInverse.elements;
-  width=Math.abs(e[0])*x+Math.abs(e[4])*y+Math.abs(e[8])*z;
-  height=Math.abs(e[1])*x+Math.abs(e[5])*y+Math.abs(e[9])*z;
-  depth=Math.abs(e[2])*x+Math.abs(e[6])*y+Math.abs(e[10])*z;
- }
- const size=Math.max(width,height,depth),large=size>.32;
- second.visible=size>.19;
- function grip(model,sleeve,side){
-  const dx=Math.max(.025,width*(large?.5:.67))*side,dy=-height*(large?.19:.60);
-  const front=snow?Math.sqrt(Math.max(0,snow.r**2-dx*dx-dy*dy)):depth*.80;
-  model.position.set(carryCenter.x+dx,carryCenter.y+dy-.015,Math.min(-.20,carryCenter.z+front+.025));
-  // Large snowballs and furniture can fill the view. Keep the grasp on the
-  // visible part of their near face without moving the carried object itself.
-  if(large){
-   const h=-model.position.z*Math.tan(camera.fov*PI/360)*.84,w=h*camera.aspect;
-   model.position.x=Math.max(carryCenter.x-width,Math.min(carryCenter.x+width,Math.max(-w,Math.min(w,model.position.x))));
-   model.position.y=Math.max(carryCenter.y-height,Math.min(carryCenter.y+height,Math.max(-h,Math.min(h,model.position.y))));
-  }
-  model.rotation.set(-.58,.18*side,.61*side,'YXZ');
-  weaponSleeve(view,model,sleeve,.4*side,-side,true);
- }
- grip(hand,arm,1);
- if(second.visible)grip(second,secondArm,-1);
 }
 function makeStrikeView(){
  const scene=new T.Scene(),eye=new T.PerspectiveCamera(61,1,.035,3.2);
@@ -229,35 +188,65 @@ function makeStrikeView(){
  const cloth=new T.MeshStandardMaterial({color:0x354046,roughness:1});
  detail(oval,cloth,0,.357,.031,.186,.56,.17).rotation.x=.14;
  for(let j=0;j<3;j++)detail(oval,cloth,0,.14+j*.043,.004+j*.006,.15+j*.009,.086,.165).rotation.x=.12;
+ // The leg is rigid in the kick animation. Combine its static pieces by
+ // geometry and material so a kick only submits four draws.
+ const batches=new Map();
+ for(const mesh of boot.children){
+  const key=mesh.geometry.id+'/'+mesh.material.id;
+  if(!batches.has(key))batches.set(key,[]);
+  batches.get(key).push(mesh);
+ }
+ for(const pieces of batches.values()){
+  const mesh=new T.InstancedMesh(pieces[0].geometry,pieces[0].material,pieces.length);
+  for(const [i,piece] of pieces.entries()){
+   piece.updateMatrix();mesh.setMatrixAt(i,piece.matrix);boot.remove(piece);
+  }
+  mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();boot.add(mesh);
+ }
  const weapons=weaponGrips(hand,block);
  return {scene,eye,hand,arm,second,secondArm,boot,key,weapons,motions:prepareWeaponMotions(),
-  axis:new V(0,-275,155).normalize(),toward:new V(),inverse:new T.Quaternion(),carryCenter:new V(),carryAxis:new V(),
+  axis:new V(0,-275,155).normalize(),toward:new V(),inverse:new T.Quaternion(),
   opposite:new T.Quaternion().setFromAxisAngle(new V(0,1,0),PI)};
 }
-function drawStrike(){
- const weapon=heldWeapon(),prop=(inside||town).held,snow=snowPlay.held;
- const carrying=!weapon&&!!(prop||snow)&&canStrike();
- if(!strike.duration&&!carrying&&(!weapon||!canStrike()))return;
- const view=strike.view??=makeStrikeView(),{scene,eye,hand,arm,second,boot,key,weapons}=view;
- const t=strike.duration?strike.age/strike.duration:0,u=smooth(.08,.42,t)*(1-smooth(.44,1,t));
+function poseStrikeView(view,kind,kicking,t){
+ const {eye,hand,arm,second,boot,key,weapons}=view;
+ const u=smooth(.08,.42,t)*(1-smooth(.44,1,t));
  const up=smooth(0,.27,t)*(1-smooth(.58,1,t));
- const kicking=!!strike.duration&&strike.kick;
- hand.visible=!kicking||carrying;boot.visible=kicking;second.visible=false;
- for(const kind in weapons)weapons[kind].visible=kind===weapon?.kind;
+ hand.visible=!kicking;boot.visible=kicking;second.visible=false;
+ for(const name in weapons)weapons[name].visible=!kicking&&name===kind;
  if(kicking){
   boot.position.set(.16-.105*u,-.62+.24*up+.16*u,-.31-.38*u);
   boot.rotation.set(2.73-.86*u,.19-.09*u,-.075);
- }
- if(carrying){
-  carryPose(view,prop,snow);
- }else if(!kicking&&weapon){
-  weaponPose(view,weapon.kind,t);
- }else if(!kicking){
-  stretchSleeve(arm,1);
+ }else if(kind){
+  weaponPose(view,kind,t);
+ }else{
   arm.rotation.set(.58,0,0);
   hand.position.set(.245-.199*u,-.37+.21*up+.127*u,-.27-.265*u);
   hand.rotation.set(-.51-.32*u,.12+.17*u,.63-.23*u,'YXZ');
  }
- eye.fov=carrying?camera.fov:61;eye.aspect=camera.aspect;eye.updateProjectionMatrix();key.intensity=2.1-U.night.value*1.1;
+ eye.aspect=camera.aspect;eye.updateProjectionMatrix();key.intensity=2.1-U.night.value*1.1;
+}
+function renderStrikeView({scene,eye}){
  renderer.autoClear=false;renderer.clearDepth();renderer.render(scene,eye);renderer.autoClear=true;
+}
+function drawStrike(){
+ const weapon=heldWeapon();
+ if(!strike.duration&&(!weapon||!canStrike()))return;
+ const view=strike.view??=makeStrikeView();
+ poseStrikeView(view,weapon?.kind,!!strike.duration&&strike.kick,strike.duration?strike.age/strike.duration:0);
+ renderStrikeView(view);
+}
+async function prepareStrikeGraphics(){
+ const view=strike.view??=makeStrikeView();
+ const poses=[[null,true,.42],[null,false,.42],...Object.keys(meleeWeapons).map(kind=>[kind,false,meleeWeapons[kind].contact])];
+ // Compile and submit each actual pose to the default framebuffer, where
+ // the overlay uses the display tone mapping and output colour space.
+ for(const [kind,kicking,t] of poses){
+  await loading('Эффекты и снаряжение',.95);
+  poseStrikeView(view,kind,kicking,t);
+  renderer.setRenderTarget(null);
+  if(renderer.compileAsync)await renderer.compileAsync(view.scene,view.eye);
+  renderStrikeView(view);
+  await gpuBootYield('Эффекты и снаряжение',.95);
+ }
 }

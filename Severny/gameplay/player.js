@@ -221,7 +221,11 @@ function interactionLabel(d){
   case 'gymTrainer':return bi('Поговорить с тренером','Talk to trainer');
   case 'bed':return 'Лечь спать';
   case 'enter':return 'Войти';
-  case 'tunnel':return bi('Перейти в дом '+d.id.split(':')[0]+' · −2','Go to building '+d.id.split(':')[0]+' · −2');
+  case 'tunnel':{
+   const [b,e]=d.id.split(':');
+   return +b===currentBlock?.id?bi('Перейти в подъезд '+e+' · −2','Go to entrance '+e+' · −2'):
+    bi('Перейти в дом '+b+' / '+e+' · −2','Go to building '+b+' / '+e+' · −2');
+  }
   case 'exit':return 'Выйти на улицу';
   case 'back':return 'Выйти из квартиры';
   case 'lift':return 'Воспользоваться лифтом';

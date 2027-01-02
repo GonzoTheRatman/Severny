@@ -4,7 +4,7 @@ function outsideOnFoot(){
  return selectedMode==='free'&&!balconyVisit&&!windowFall&&!inside&&!driving&&!riding&&!tool&&!fading;
 }
 function canLaunch(){
- if(!outsideOnFoot()||!launcher.armed||town.held||snowPlay.held||playerFall)return false;
+ if(!outsideOnFoot()||!launcher.armed||heldWeapon()||playerFall)return false;
  for(const s of sitesById.values())if(!siteRange(s))return false;
  return true;
 }

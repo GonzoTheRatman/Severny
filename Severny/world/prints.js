@@ -9,10 +9,6 @@ const prints=material(await atlasBoot(9,128,function artwork(g,r,i,s){
  if(i>=36||[27,29,30,32,34].includes(i))galleryPrint(g,r,i);
  else if(i<11||i>=16){
   drawEdition(g,r,i);
- }else if(i===11){
-  rect(g,'#a23229',0,0,s,44);type('ДЕКАБРЬ',18,32,28,cream);
-  for(let j=0;j<31;j++)type(String(j+1),8+j%7*26,74+Math.floor(j/7)*25,15,j%7>4?'#a23229':dark);
-  g.strokeStyle='#9f352c';g.lineWidth=2;g.beginPath();g.arc(97,143,12,0,TAU);g.stroke();
  }else if(i===12||i===13){
   type(i===12?'СИБИРЬ':'ВЕСТНИК',8,30,29);
   for(let j=0;j<3;j++)for(let n=0;n<36;n++)rect(g,'#413e39',8+j*61,41+n*4,40+r()*14,1.37);

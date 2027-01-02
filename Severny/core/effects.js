@@ -60,14 +60,12 @@ function fxSample(name,variant=0){
   }
   case 'switch':rub(0,4900,1100,.29,.042);tone(.002,970,430,.068,.054);thump(.021,279,.082);break;
   case 'door':{
-   // Handle, two latch clicks, the hinge under load and a hollow frame.
-   thump(0,387,.14);rub(.035,2800,640,.21,.069);tone(.061,1086,991,.033,.17);
-   for(let j=0;j<7;j++){
-    const f=195+19*j+r()*13;
-    tone(.083+j*.034,f,f+28,.044,.126);
-    tone(.083+j*.034,2.1*f,2.17*f,.013,.105);
-   }
-   thump(.38,105,.24);tone(.39,176,168,.049,.32);rub(.42,1500,440,.17,.13);break;
+   // A quiet latch release and a short, soft wooden movement.
+   rub(0,1800,620,.075,.045,.009);
+   tone(.006,310,218,.032,.055);
+   rub(.031,680,320,.085,.24,.055);
+   tone(.05,148,123,.019,.19);
+   break;
   }
   case 'cupboard':case 'shut':case 'carDoor':{
    const car=name==='carDoor',close=name==='shut',at=car?.081:close?.145:.245;
@@ -242,7 +240,7 @@ function fxCar(){
  const road=onLot(player.x,player.z)||roadAt(player.x,player.z);
  fxLoop('rolling','noise',0,road?745+rate*34:392+rate*15,Math.min(.164,rate*(road?.006:.014)));
  fxLoop('rush','noise',0,390+rate*25,Math.min(.18,.00023*rate*rate),.2);
- if(keys.Space&&rate>5||rate>12&&Math.abs(steer)>.72){
+ if(keys.Space&&rate>5||carDrifting(rate,steer,keys.Space)){
   fxLoop('slide','noise',0,road?2450:1100,.11,-steer*.46);
   if(road&&ac.currentTime-(fxMix.last.get('skid')??-1)>.55)fxPlay('skid',.33);
  }

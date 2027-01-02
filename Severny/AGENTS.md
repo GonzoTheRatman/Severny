@@ -4,6 +4,23 @@ Edit the smallest relevant source files. Start with `rg -n 'symbol' folder/` and
 
 Several chats may work in this folder at once. Check the current files before editing, preserve unrelated changes, and avoid reverting another task's work. If a build references a temporarily missing file, check whether concurrent work is still in progress before changing the build list.
 
+## Repository layout and shortcuts
+
+- The local `Severny/` folder is the project root. On GitHub it lives under `Severny/` on `main`. Preserve that layout when publishing.
+- `core/` contains startup, rendering, input, audio and shared systems. `gameplay/` contains mechanics shared by modes, `world/` contains town geometry and residents, `story/` contains campaign logic, and `freeplay/` contains Free Roam systems. `ui/` contains menus, controls and translations.
+- `tests/` contains Node test suites. `performance/` contains browser benchmarks and reports. `vendor/` contains the offline Three.js library and license. Leave `backup/` and generated HTML untouched by hand.
+- `build.js` joins the source files in order using `index.html` and `style.css` to generate the playable HTML. `index.html` is the template and redirects to the built game when opened directly.
+- `THIS ONE/` contains the Windows shortcuts and playable file. Keep its names and paths in sync with `build.js`, `index.html`, `Publish-Severny.ps1`, `performance/run.cjs` and the README if the user renames them.
+
+| Shortcut in `THIS ONE/` | Purpose |
+|---|---|
+| `Северный (Play the game! Executable).html` | Opens the standalone offline game. Rebuild after source changes. |
+| `Build (Use to update executable).cmd` | Runs `Build-Severny.ps1` to rebuild and check the game. It never pushes to GitHub. |
+| `Dryrun (Use to dry run a publish to git).cmd` | Runs `Publish-Severny.ps1 -DryRun` to build, test and verify a temporary GitHub checkout. It never commits, tags or pushes. |
+| `Publish (Use to publish).cmd` | Runs `Publish-Severny.ps1` to build, test, verify and publish to GitHub when authorized. Check the final push status. |
+
+The root `Severny-Console.ps1` supplies the completion banner. `SKILLS.md` documents the publishing workflow. Build and dry run are safe for local verification, though dry run needs GitHub network access. Never run the publishing shortcut without authorization to push.
+
 ## Find the right code
 
 | Change | Start here |

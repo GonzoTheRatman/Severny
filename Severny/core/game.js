@@ -61,7 +61,10 @@ function frame(now){
  if(selectedMode==='free'){freeplayHUD(dt);guideRoad()}
  const w=inside||town;illumination(w,lift?carEye:player);cull(w);
  if(trace)trace.culling=performance.now()-frameStarted-trace.simulation-trace.equipment-trace.residents;
- renderView(w,trace);drawWrist(dt);drawHeldMap(dt);drawStrike();
+ updateClockFaces();renderView(w,trace);drawWrist(dt);drawHeldMap(dt);
+ const kickStarted=trace&&strike.duration&&strike.kick?performance.now():null;
+ drawStrike();
+ if(kickStarted!==null)trace.kickDraw=performance.now()-kickStarted;
  performanceProbe?.rendered(now,performance.now()-frameStarted,tier,trace);requestAnimationFrame(frame);
 }
 await loading('Шейдеры',.692);
@@ -95,6 +98,11 @@ if(performanceProbe)performanceProbe.connect({
   if(name==='home'){if(!flat)spawnAtHome();keys.KeyW=true;return}
   if(driving){speed=0;crashSlip.setScalar(0);exitCar();if(driving)throw Error('Cannot leave benchmark vehicle')}
   if(inside)changeDoor({type:'exit'});
+  if(name==='kick'){
+   startStrike(true);
+   if(!strike.duration||!strike.kick)throw Error('Could not start benchmark kick');
+   return;
+  }
   if(name==='apartment-entry'){
    const apartment=registry.get('8/6');
    const door=town.doors.find(d=>d.id===apartment.blockId+':'+apartment.entrance);

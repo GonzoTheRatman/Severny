@@ -108,6 +108,7 @@ function printPhase(p){
   console.log(p.name.padEnd(19)+' '+timing+' | long tasks '+p.longTasks.count+
     (p.clicks.length?' | click paint max '+number(p.clickPaint.max,1)+' ms | state max '+number(p.clickResponse.max,1)+' ms':''));
   if(p.kind==='loading')console.log('  Loading duration: '+number(p.elapsedMs/1000,2)+' s');
+  if(p.kickOnsets.length)console.log('  Kicks: '+p.kickOnsets.length+' | peak kick draw '+number(Math.max(...p.kickOnsets.map(k=>k.maxDrawMs)),2)+' ms | largest kick frame gap '+number(Math.max(...p.kickOnsets.map(k=>k.maxFrameMs)),2)+' ms');
   for(const failure of p.failures)console.log('  FAIL '+failure);
   if(p.gameplay&&p.failures.length)console.log('  CPU p95: '+Object.entries(p.stageWork).sort((a,b)=>b[1].p95-a[1].p95).slice(0,3).map(([k,v])=>k+' '+number(v.p95,2)+' ms').join(', '));
   for(const stage of p.slowStages.slice(0,3))console.log('  Loading stage '+stage.label+': '+stage.count+' long tasks, worst '+number(stage.maxMs)+' ms');
@@ -208,11 +209,18 @@ async function main(){
     await evaluate('window.__severnyPerf.api.resume()');
     const state=await evaluate('window.__severnyPerf.api.state()');
     console.log('Game ready: '+state.renderer+'; '+state.width+'×'+state.height+'; observed idle '+number(1000/displayBudget,1)+' Hz.');
-    for(const name of ['home','street','apartment-entry','apartment-exit','map','watch','driving']){
+    for(const name of ['home','street','kick','apartment-entry','apartment-exit','map','watch','driving']){
       console.log('Measuring '+name+' for '+o.sample/1000+' seconds.');
       await begin(name,'gameplay');
       await evaluate('window.__severnyPerf.api.scenario('+JSON.stringify(name)+')');
-      await sleep(o.sample);
+      if(name==='kick'){
+        const deadline=Date.now()+o.sample;
+        while(deadline-Date.now()>900){
+          await sleep(800);
+          await evaluate('window.__severnyPerf.api.scenario("kick")');
+        }
+        await sleep(Math.max(0,deadline-Date.now()));
+      }else await sleep(o.sample);
       const phase=await finish();
       if(phase.frames.length<2)throw Error('No rendered gameplay frames captured in '+name);
       raw.push(phase);

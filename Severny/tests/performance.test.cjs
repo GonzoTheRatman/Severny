@@ -82,6 +82,34 @@ test('one isolated 30 ms gameplay stutter fails even if the average FPS stays ne
   assert.equal(result.frames.stutters,1);
   assert.ok(result.failures.some(s=>s.startsWith('Game frame gaps')));
 });
+test('a single missed refresh immediately after a first kick fails the kick budget',()=>{
+  const intervals=Array(500).fill(budget);intervals[21]=budget*2;
+  const sample=phase({name:'kick',intervals});
+  for(let i=21;i<100;i++)sample.frames[i].trace={kickDraw:.3};
+  const result=summarize(sample,165,budget);
+  assert.equal(result.frames.stutters,0);
+  assert.ok(result.frames.missedPercent<5);
+  assert.equal(result.kickOnsets.length,1);
+  assert.ok(result.failures.includes('Kick onset missed display cadence'));
+});
+test('the kick benchmark requires a real animation and catches first-use CPU spikes',()=>{
+  const sample=phase({name:'kick'});
+  assert.ok(summarize(sample,165,budget).failures.includes('No kick animation was rendered'));
+  sample.frames[5].trace={kickDraw:9};
+  assert.ok(summarize(sample,165,budget).failures.some(s=>s.startsWith('Kick onset draw exceeded')));
+  sample.frames[5].trace.kickDraw=.4;
+  assert.deepEqual(summarize(sample,165,budget).failures,[]);
+});
+test('a late first-visible kick draw and even one lost refresh during the animation fail',()=>{
+  const intervals=Array(500).fill(budget);intervals[43]=budget*2;
+  const sample=phase({name:'kick',intervals});
+  for(let i=20;i<100;i++)sample.frames[i].trace={kickDraw:.2};
+  sample.frames[43].trace.kickDraw=16;
+  const result=summarize(sample,165,budget);
+  assert.equal(result.kickOnsets[0].maxDrawMs,16);
+  assert.ok(result.failures.includes('Kick animation missed display cadence'));
+  assert.ok(result.failures.some(s=>s.startsWith('Kick animation draw exceeded')));
+});
 test('60 Hz measurement cannot certify 165 Hz but still checks CPU submission cost and local stutter',()=>{
   const slower=1000/60;
   const result=summarize(phase({intervals:Array(60).fill(slower),work:4}),165,slower);

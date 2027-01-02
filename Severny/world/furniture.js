@@ -186,7 +186,7 @@ function chair(x,z,a=0){
  });
 }
 // A shared print sheet: painted landscapes, linocuts, family photographs,
-// stationery, a tear-off calendar, music sleeves and local newspapers.
+// stationery, music sleeves and local newspapers.
 function framePrint(x,y,z,w,h,i,a=0){
  const small=w<.31&&h<.39;
  // Choose once so packed paintings retain the same image on display.
@@ -210,16 +210,41 @@ function journal(x,y,z,i=12,a=0){
   });
  });
 }
-function timepiece(x,y,z,diam=.37,stopped=false){
+// Clock faces share a texture, refreshed once per wristwatch minute.
+const clockDisc=new T.CircleGeometry(.5,32);
+let clockTexture=null,clockFaceMaterial=null,clockMinute=-1;
+function clockHandsAt(h){
+ return [h%12/12*TAU,(h*60%60)/60*TAU];
+}
+function updateClockFaces(){
+ if(!clockTexture)return;
+ const minute=Math.floor(hour*60)%1440;
+ if(minute===clockMinute)return;
+ clockMinute=minute;
+ const g=clockTexture.image.getContext('2d'),[h,m]=clockHandsAt(minute/60);
+ g.fillStyle='#e8dfca';g.fillRect(0,0,256,256);
+ g.save();g.translate(128,128);
+ for(let i=0;i<12;i++){
+  const a=i*PI/6;
+  line(g,'#262722',i%3?4:6,Math.sin(a)*98,-Math.cos(a)*98,Math.sin(a)*110,-Math.cos(a)*110);
+ }
+ for(const [a,len,width] of [[h,63,10],[m,91,6]])
+  line(g,'#242520',width,0,0,Math.sin(a)*len,-Math.cos(a)*len);
+ dot(g,'#242520',0,0,8);g.restore();clockTexture.needsUpdate=true;
+}
+function clockFace(x,y,z,diam){
+ if(!clockTexture){
+  clockTexture=paint(256,256,()=>{},false);
+  clockFaceMaterial=material(clockTexture);
+  updateClockFaces();
+ }
+ put(clockDisc,clockFaceMaterial,whiteC,x,y,z,diam,diam,1);
+}
+function timepiece(x,y,z,diam=.37){
  loose('clock',()=>{
  bar(x,y,z-.03,x,y,z+.016,diam,home.deep);
  bar(x,y,z+.011,x,y,z+.022,diam*.86,china);
- for(let i=0;i<12;i++){
-  const t=i*PI/6;
-  ball(x+diam*.36*Math.sin(t),y+diam*.36*Math.cos(t),z+.025,.016,.016,.006,ink);
- }
- bar(x,y,z+.03,x+diam*(stopped?.085:-.21),y+diam*(stopped?-.148:.13),z+.03,.014,ink);
- bar(x,y,z+.033,x+diam*(stopped?0:.15),y+diam*.28,z+.033,.009,ink);
+  clockFace(x,y,z+.03,diam*.86);
  },null,'clock',angle);
 }
 function ceilingFixture(x,z,H,power,small=false){
@@ -575,7 +600,7 @@ function kitchen(r){
    mug(-.527,.843,.236);mug(-.071,.843,-.289,home.accent);
   }
  });
- local(7.375,-1.574,-Q,()=>{timepiece(0,1.875,0);face(.764,1.478,.004,.364,.471,whiteC,prints,0,11)});
+ local(7.375,-1.574,-Q,()=>{timepiece(0,1.875,0)});
 }
 function bath(tile){
  bathroomControls();

@@ -43,9 +43,10 @@ let beginBoot;
 const bootChoice=new Promise(resolve=>{beginBoot=resolve});
 function showProgress(){
  const percent=Math.round(progressShare*100)+'%';
- $('loadStage').textContent=tr(progressLabel)+'…';
+ $('loadStage').textContent=loadingMessage();
  $('loadPercent').textContent=percent;$('loadBar').style.width=percent;
 }
+setInterval(()=>{if(chosenWorld)showProgress()},1600);
 function drawTitle(){
  refreshControlsLabel();
  const cover=$('cover'),busy=!!chosenWorld||autoFilm||autoExplore&&!booted;
