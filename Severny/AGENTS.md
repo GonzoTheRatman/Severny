@@ -74,7 +74,8 @@ The root `Severny-Console.ps1` supplies the completion banner. `SKILLS.md` docum
 - When adding or changing features, consider regression coverage in `tests/game.test.cjs`. Add focused tests for new logic and relevant edge cases where practical, including both modes for shared mechanics. Run `node --test` for details when needed. Keep tests fast and use isolated state without touching player saves.
 - Open `THIS ONE/Северный (Play the game! Executable).html` to play. Rebuild with `THIS ONE/Build (Use to update executable).cmd` or `node build.js`. Never edit the generated file directly. Map a browser error line back to source with `node build.js --line 7000` using the number from the current build.
 - Use the backquote key for mission select. Practice uses tab-local storage. Return to the campaign via the same menu. Use a separate browser profile for save or restart tests.
-- Check both modes for shared changes and both languages for text changes.
+- Check both modes for shared changes and English for text changes.
+- Keep Russian support hidden. Do not add or extend Russian translations, restore the language selector, or add Russian-specific UI. Preserve existing Russian code and translations for possible future use unless the user requests otherwise.
 - Headless tests use browser stubs. Check visual changes, input feel and physical controllers in the browser when practical, and state what remains unverified.
 
 ## Keep changes local

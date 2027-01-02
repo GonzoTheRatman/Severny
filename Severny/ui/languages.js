@@ -78,7 +78,7 @@ const english={
 let titleReady=false,booted=false,language='en',utterance=null;
 const tr=text=>language==='en'?(english[text]??text):text;
 const languageKey='severny.language';
-try{if(localStorage.getItem(languageKey)==='ru')language='ru'}catch{}
+// Russian translations remain available internally while the selector is hidden.
 
 Object.assign(english,{
  "Загрузка города": "Loading town",

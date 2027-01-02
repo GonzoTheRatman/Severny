@@ -166,6 +166,32 @@ function updateRoute(){
  nav.path=streetRoute({x,z},dest);
  drawRoadArrows(nav,x,z);
 }
+// Mark actual turns, including junctions split into several straight segments.
+function routeArrowMarks(path){
+ const turns=[];
+ for(let i=1;i<path.length-1;i++){
+  const a=path[i-1],b=path[i],c=path[i+1];
+  const u=Math.hypot(b.x-a.x,b.z-a.z),v=Math.hypot(c.x-b.x,c.z-b.z);
+  if(!u||!v)continue;
+  const dx=(b.x-a.x)/u,dz=(b.z-a.z)/u,ex=(c.x-b.x)/v,ez=(c.z-b.z)/v;
+  if(dx*ex+dz*ez>.8)continue;
+  const X=dx+ex,Z=dz+ez;
+  turns.push({x:b.x,z:b.z,angle:Math.atan2(-(Math.hypot(X,Z)>.01?X:ex),-(Math.hypot(X,Z)>.01?Z:ez)),scale:1.55});
+ }
+ const marks=[...turns];
+ for(let i=1;i<path.length;i++){
+  const a=path[i-1],b=path[i],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);
+  if(!len)continue;
+  const n=Math.max(1,Math.round(len/9)),angle=Math.atan2(-dx,-dz);
+  for(let j=0;j<n;j++){
+   const u=(j+.5)/n,X=a.x+dx*u,Z=a.z+dz*u;
+   const near=turns.reduce((d,t)=>Math.min(d,Math.hypot(X-t.x,Z-t.z)),Infinity);
+   if(near<4)continue;
+   marks.push({x:X,z:Z,angle,scale:near<13?1.3:1});
+  }
+ }
+ return marks;
+}
 function drawRoadArrows(nav,x,z){
  if(!nav.arrows){
   const geo=new T.BufferGeometry();
@@ -173,20 +199,18 @@ function drawRoadArrows(nav,x,z){
    -1,0,.8, 0,0,-.8, 0,0,-.12, -1,0,.8, 0,0,-.12, -1,0,1.48,
     1,0,.8, 0,0,-.8, 0,0,-.12, 1,0,.8, 0,0,-.12, 1,0,1.48
   ],3));
-  const mat=new T.MeshBasicMaterial({color:0xb36aff,transparent:true,opacity:.46,depthWrite:false,side:T.DoubleSide});
-  nav.arrows=new T.InstancedMesh(geo,mat,32);
+  const mat=new T.MeshBasicMaterial({color:0xb36aff,transparent:true,opacity:.68,depthWrite:false,side:T.DoubleSide});
+  nav.arrows=new T.InstancedMesh(geo,mat,48);
   nav.arrows.frustumCulled=false;town.scene.add(nav.arrows);
  }
- const mesh=nav.arrows,m=new T.Matrix4();mesh.count=0;
- for(let i=1;i<nav.path.length&&mesh.count<32;i++){
-  const a=nav.path[i-1],b=nav.path[i],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);
-  m.makeRotationY(Math.atan2(-dx,-dz));
-  const n=Math.max(1,Math.round(len/9));
-  for(let j=0;j<n&&mesh.count<32;j++){
-   const u=(j+.5)/n,X=a.x+dx*u,Z=a.z+dz*u;
-   if(Math.hypot(x-X,z-Z)>115)break;
-   mesh.setMatrixAt(mesh.count++,m.setPosition(X,.085,Z));
-  }
+ const mesh=nav.arrows,m=new T.Matrix4(),scale=new T.Vector3();mesh.count=0;
+ // Prioritize nearby turn markers when the route exceeds the instance budget.
+ const marks=routeArrowMarks(nav.path).filter(p=>Math.hypot(x-p.x,z-p.z)<=115)
+  .sort((a,b)=>Math.hypot(x-a.x,z-a.z)-Math.hypot(x-b.x,z-b.z));
+ for(const p of marks){
+  if(mesh.count>=48)break;
+  m.makeRotationY(p.angle).scale(scale.set(p.scale,1,p.scale)).setPosition(p.x,.085,p.z);
+  mesh.setMatrixAt(mesh.count++,m);
  }
  mesh.visible=mesh.count>0;mesh.instanceMatrix.needsUpdate=true;
 }

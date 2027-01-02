@@ -44,6 +44,7 @@ body.railRide>#railFilm{display:block;position:fixed;inset:0;pointer-events:none
 #film small{margin-bottom:1em}
 #black{z-index:5}
 #languages{position:absolute;top:5vh;left:6vw;display:flex;background:#0b1725b8;border:1px solid #fff6;border-radius:4px;padding:3px}
+#languages[hidden]{display:none!important}
 #languages button{font:13px Arial;color:#fff;padding:10px 16px;margin:0;background:transparent;border:0}
 #languages button[aria-pressed=true]{color:#1c2330;background:#ffdaaa}
 #languages button:hover{outline:1px solid #ffdaaa}

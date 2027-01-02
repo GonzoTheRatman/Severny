@@ -110,9 +110,6 @@ function finishChoice(){
  pickWorld(id);
 }
 for(const id of worldChoices)$(id).onclick=()=>beginChoice(id);
-document.addEventListener('keydown',e=>{
- if(atTitle&&e.code==='KeyL'&&!e.repeat&&!e.ctrlKey&&!e.metaKey)setLanguage(language==='ru'?'en':'ru');
-});
 titleReady=true;drawTitle();
 // Let the menu paint before preloading the shared world in small slices.
 await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
