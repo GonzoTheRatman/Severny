@@ -9,6 +9,9 @@ $root = $PSScriptRoot
 $remote = 'https://github.com/GonzoTheRatman/Severny.git'
 $checkout = $null
 $completed = $false
+$pushAttempted = $false
+$pushed = $false
+$publishedCommit = $null
 $timer = [System.Diagnostics.Stopwatch]::StartNew()
 
 function Invoke-PublishGit {
@@ -38,9 +41,9 @@ try {
     & node --test
     if ($LASTEXITCODE -ne 0) { throw 'Tests failed. Nothing was pushed.' }
 
-    $html = @(Get-ChildItem -LiteralPath $root -File -Filter '*.html' |
-        Where-Object { $_.Name -ne 'index.html' })
-    if ($html.Count -ne 1) { throw 'Expected exactly one generated game HTML file.' }
+    $html = @(Get-ChildItem -LiteralPath (Join-Path $root 'THIS ONE') -File -Filter '*.html' |
+        Where-Object { $_.Name.EndsWith(' (Play the game! Executable).html') })
+    if ($html.Count -ne 1) { throw 'Expected the named executable HTML file.' }
     if ([System.IO.File]::ReadAllText($html[0].FullName).Contains(
         '<script id="buildTestStatus" type="application/json">true</script>')) {
         throw 'The build recorded a test failure. Nothing was pushed.'
@@ -67,19 +70,30 @@ try {
     if ($tags -contains $Version) { throw "Tag $Version already exists." }
 
     # Overlay project files while preserving remote-only files and backups.
-    foreach ($dir in @('core', 'freeplay', 'gameplay', 'performance', 'story', 'tests', 'ui', 'vendor', 'world')) {
+    foreach ($dir in @('core', 'freeplay', 'gameplay', 'THIS ONE', 'performance', 'story', 'tests', 'ui', 'vendor', 'world')) {
         $sourceDir = Join-Path $root $dir
         if (Test-Path -LiteralPath $sourceDir -PathType Container) {
             Copy-Item -LiteralPath $sourceDir -Destination $destination -Recurse -Force
         }
     }
-    foreach ($file in @('.gitignore', '.ignore', 'AGENTS.md', 'Build.cmd', 'build.js',
+    foreach ($file in @('.gitignore', '.ignore', 'AGENTS.md', 'build.js',
         'index.html', 'prompt queue.md', 'README.md', 'SKILLS.md', 'story-summary.md',
-        'style.css', 'Publish-Severny.ps1', 'Publish.cmd', 'Build-Severny.ps1', 'Severny-Console.ps1', $html[0].Name)) {
+        'style.css', 'Publish-Severny.ps1', 'Build-Severny.ps1', 'Severny-Console.ps1')) {
         Copy-Item -LiteralPath (Join-Path $root $file) -Destination $destination -Force
     }
     Invoke-PublishGit -Arguments @('-C', $checkout, 'add', '--', 'Severny')
-    Invoke-PublishGit -Arguments @('-C', $checkout, 'add', '-f', '--', ('Severny/' + $html[0].Name))
+    # Retire the two previous generated entry points in the publishing checkout.
+    $legacyHtml = $html[0].Name.Split(' ')[0] + '.html'
+    Invoke-PublishGit -Arguments @('-C', $checkout, 'rm', '--ignore-unmatch', '--',
+        'Severny/Build.cmd', 'Severny/Publish.cmd', 'Severny/Build (Use to update executable).cmd',
+        'Severny/Publish (Use to publish).cmd', 'Severny/Dryrun (Use to dry run a publish to git).cmd',
+        'Severny/Северный (Executable - click on me to play!).html',
+        'Severny/Important controls/Build (Use to update executable).cmd',
+        'Severny/Important controls/Publish (Use to publish).cmd',
+        'Severny/Important controls/Dryrun (Use to dry run a publish to git).cmd',
+        'Severny/Important controls/Северный (Executable - click on me to play!).html',
+        ('Severny/' + $legacyHtml), ('Severny/' + $html[0].Name))
+    Invoke-PublishGit -Arguments @('-C', $checkout, 'add', '-f', '--', ('Severny/THIS ONE/' + $html[0].Name))
     $changed = @(Invoke-PublishGit -Arguments @('-C', $checkout, 'diff', '--cached', '--name-only'))
     if (-not $changed.Count) {
         Write-Host 'No changes to publish.'
@@ -113,7 +127,7 @@ try {
     # Use the configured Git identity, with a neutral fallback for this checkout.
     $name = & git -C $checkout config user.name
     if ($LASTEXITCODE -ne 0 -or -not $name) {
-        Invoke-PublishGit -Arguments @('-C', $checkout, 'config', 'user.name', 'Severny Publisher')
+        Invoke-PublishGit -Arguments @('-C', $checkout, 'config', 'user.name', "Gonzo's Assistant")
     }
     $email = & git -C $checkout config user.email
     if ($LASTEXITCODE -ne 0 -or -not $email) {
@@ -121,8 +135,12 @@ try {
     }
     Invoke-PublishGit -Arguments @('-C', $checkout, 'commit', '-m', "$Version - Update Severny")
     Invoke-PublishGit -Arguments @('-C', $checkout, 'tag', '-a', $Version, '-m', "Severny $Version")
+    $publishedCommit = Invoke-PublishGit -Arguments @('-C', $checkout, 'rev-parse', 'HEAD')
     # Atomic push rejects the update if main advanced or the tag already exists.
+    $pushAttempted = $true
     Invoke-PublishGit -Arguments @('-C', $checkout, 'push', '--atomic', 'origin', 'main', "refs/tags/$Version")
+    $pushed = $true
+    $completed = $true
     Write-Host "Published $Version to GitHub main."
     Show-SevernyThanks
     $completed = $true
@@ -147,4 +165,13 @@ finally {
     $result = if ($completed) { 'Success' } else { 'Fail' }
     $seconds = $timer.Elapsed.TotalSeconds.ToString('F2', [System.Globalization.CultureInfo]::InvariantCulture)
     Write-Host ("{0} {1} {2} seconds" -f $result, [char]0x2014, $seconds)
+    if ($pushed) {
+        Write-Host "Something was pushed to git: https://github.com/GonzoTheRatman/Severny/commit/$publishedCommit"
+    }
+    elseif ($pushAttempted) {
+        Write-Host 'Git push status could not be confirmed. Check GitHub before retrying.'
+    }
+    else {
+        Write-Host 'Nothing was pushed to git.'
+    }
 }

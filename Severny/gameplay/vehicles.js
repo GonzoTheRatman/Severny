@@ -4,7 +4,7 @@ const cars=[],passingCars=[];
 let ownCar=null; // the player's own parked car, set by parkCars()
 let recentCar=null; // Last driven vehicle in Freeplay.
 let headlights=false;
-let driving=null,speed=0,steer=0,glance=0,engine=null,tireNoise=null,drivingTip=0;
+let driving=null,speed=0,steer=0,glance=0,drivingTip=0;
 const crashSlip=new V();
 let crashJolt=0,crashSoundAt=-Infinity;
 function parkCars(){
@@ -332,36 +332,13 @@ function drive(dt){
  if(!keys.KeyR)glance*=Math.exp(-dt*1.17);
  if(drivingTip>0&&(drivingTip-=dt)<=0)$('hint').textContent='';
 }
-function motorAudio(){
- if(!ac)return;
- if(fxEnabled()){
-  if(engine){
-   engine.gain.setTargetAtTime(0,ac.currentTime,.045);
-   tireNoise.gain.setTargetAtTime(0,ac.currentTime,.045);
-  }
-  return;
- }
- if(driving&&!engine){
-  engine=continuous(52,'sawtooth',175);
-  tireNoise=continuous(0,'noise',950);
- }
- if(!engine)return;
- const t=ac.currentTime,rate=Math.abs(speed);
- const load=driving&&!!(keys.KeyW||keys.KeyS)&&!keys.Space;
- const rev=(army&&driving===army?32:46)+Math.min(rate,18)*(army&&driving===army?2.65:4.1)+(load?13:0)+Math.sin(time*21)*.71;
- engine.n.frequency.setTargetAtTime(rev,t,.13);
- engine.filter.setTargetAtTime(rev*2.7,t,.15);
- engine.gain.setTargetAtTime(driving?.096+(load?.051:0):0,t,.09);
- tireNoise.gain.setTargetAtTime(driving?Math.min(rate*.009,.149):0,t,.14);
-}
-// The instrument panel is modelled in metres relative to the driver's eye.
 // The speedometer needle, steering wheel and wiper linkage are live meshes.
 let cockpit=null;
 function makeCockpit(preparedRear=null){
  for(const step of cockpitSteps(preparedRear)){}
 }
 async function prepareCockpit(preparedRear){
- for(const step of cockpitSteps(preparedRear))await bootSlice('Салон автомобиля',.895);
+ for(const step of cockpitSteps(preparedRear))await loading('Салон автомобиля',.895);
 }
 function* cockpitSteps(preparedRear){
  const root=new T.Group();scene.add(root);
@@ -494,6 +471,23 @@ function* cockpitSteps(preparedRear){
  const grips=[wheelGrip(wheel,-1)];
  yield;
  grips.push(wheelGrip(wheel,1));
+ // Only fixed, opaque siblings share a draw. Hinges, gauges, glass and the
+ // deformable hood retain their own objects and local transforms.
+ const fixed=new Map();
+ for(const m of root.children){
+  if(!m.isMesh||m.material.transparent||m===panel.beam||m===panel.reserve||m===panel.hood)continue;
+  const key=m.geometry.id+'/'+m.material.id;
+  if(!fixed.has(key))fixed.set(key,[]);
+  fixed.get(key).push(m);
+ }
+ for(const parts of fixed.values()){
+  if(parts.length<3)continue;
+  const mesh=new T.InstancedMesh(parts[0].geometry,parts[0].material,parts.length);
+  for(const [i,m] of parts.entries()){
+   m.updateMatrix();mesh.setMatrixAt(i,m.matrix);root.remove(m);
+  }
+  root.add(mesh);
+ }
  cockpit={root,...panel,grips,blades,light,pedals,paint:paintwork,rearCam,rearTarget,rearScene:preparedRear||makeRearScene()};
 }
 // Separate instance lists keep the main view intact while rendering the mirrors.
@@ -539,9 +533,11 @@ async function prepareRearScene(){
  return next.value;
 }
 let lastMirrorTime=-Infinity;
+function mirrorDue(){
+ return driving&&!chase.enabled&&!keys.KeyR&&(first||time-lastMirrorTime>=(refreshBudget<8?1/40:1/60));
+}
 function rearView(){
- if(!driving||chase.enabled||keys.KeyR)return;
- if(!first&&time-lastMirrorTime<(refreshBudget<8?1/40:1/60))return;
+ if(!mirrorDue())return;
  lastMirrorTime=time;
  const {root,rearCam,rearTarget,rearScene:w}=cockpit;
  rearCam.position.set(player.x+.74*Math.sin(yaw),root.position.y+.1,player.z+.74*Math.cos(yaw));

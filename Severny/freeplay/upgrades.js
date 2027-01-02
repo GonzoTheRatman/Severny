@@ -25,7 +25,7 @@ const finishes=[
  ['Рябина','Rowan red',0xb5392d],['Голубая льдина','Glacier blue',0x89bacc],['Баклажан','Aubergine',0x57344d]
 ];
 const horns=[['Штатный','Stock',330],['Бас','Bass',170,215],['Такси','Taxi',410,510],['Баржа','Barge',119,151],['Экспресс','Express',295,386,480]];
-const freeplayAdmin={light:'',summer:false,audioV2:false,notices:false,freeUpgrades:false,maxSprint:false};
+const freeplayAdmin={light:'',summer:false,notices:false,freeUpgrades:false,maxSprint:false};
 function newCarState(){return {
  level:Object.fromEntries(upgradeList.map(([key])=>[key,0])),
  owned:{paint:new Set([0]),horn:new Set([0])},fuel:100,nitro:100,boost:false

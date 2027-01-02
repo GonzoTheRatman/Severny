@@ -68,7 +68,7 @@ function captiveSound(t,dt){
  hum.n.frequency.setTargetAtTime(52+moving*(19+8*Math.sin(t*2.6)),at,.09);
  hiss.gain.setTargetAtTime(.009+.065*moving,at,.16);
  tvSound.gain.setTargetAtTime(.0001,at,.15);
- if(engine?.gain?.setTargetAtTime)engine.gain.setTargetAtTime(.0001,at,.1);
+ retireFxLoops(true);
  if(story.step==='prison'&&(nextDrip-=dt)<=0){
   nextDrip=5.1+soundR()*4;pulse('sine',623,1050,1600,.028,.106);pulse('sine',410,732,1300,.012,.16,.18)
  }
@@ -500,6 +500,7 @@ function disasterFrame(dt){
  }
  if(ac&&active){
   const at=ac.currentTime;
+  retireFxLoops(true);
   for(const bus of [tvSound,hum,hiss,windSound])bus.gain.setTargetAtTime(.0001,at,.21);
   for(const n of [2.4,3.2,4,4.8,5.6,6.4,7.2])if(t0<n&&t>=n)pulse('triangle',465,698,1650,.122,.65);
   for(const stamp of [11.4,14.18,18.61,20.23])if(t0<stamp&&t>=stamp){

@@ -122,19 +122,19 @@ test('Windows DualSense fallback maps the hat, face buttons, triggers, right sti
   assert.deepEqual(g.json('standardPad(p).buttons.slice(0,4).map(b=>p.buttons.indexOf(b))'),[1,2,0,3]);
 });
 
-test('Audio v2 stays in Freeplay and caches finite effects with mixing headroom', () => {
-  const source = read('freeplay/audio-v2.js');
+test('Shared audio runs in both modes and caches finite effects with mixing headroom', () => {
+  const source = read('core/effects.js');
   const g = game(section('core/startup.js','const PI=', 'const mix=') + '\n' + source, `
-    const WORLD=817033,freeplayAdmin={audioV2:true};
+    const WORLD=817033;
     let selectedMode='story';
     const ac={createBuffer(channels,n,rate){
       const samples=new Float32Array(n);
       return {duration:n/rate,getChannelData:()=>samples};
     }};
   `);
-  assert.equal(g.run('fxEnabled()'),false);
+  assert.equal(g.run('fxEnabled()'),true);
   assert.equal(g.run("selectedMode='free';fxEnabled()"),true);
-  assert.equal(g.run('freeplayAdmin.audioV2=false;fxEnabled()'),false);
+  assert.equal(g.run('selectedMode=null;fxEnabled()'),false);
   const effects = [...source.split('function fxPan(')[0].matchAll(/case '([^']+)'/g)];
   assert.ok(effects.length>=30);
   for(const [,name] of effects) {
@@ -1023,6 +1023,22 @@ async function wallArtGame() {
     }
   `,{T});
 }
+
+test('shards rebound off walls, settle on furniture and can be nudged again',async()=>{
+  const g=await wallArtGame();
+  g.run(`
+    const player=new V(),e={pos:new V(0,1.3,-1.92),v:new V(1,0,-5),size:new V(.1,.02,.08),
+      a:0,spin:14,tilt:1,age:0,live:true,p:{batch:{},matrices:[]},i:0};
+    inside.chips={items:[e],cursor:1};inside.effects=[e];
+    inside.obstacles.push({l:-2,r:2,b:-2,f:2,y:0,top:.75});
+    updateFragments(inside,.05);
+  `);
+  assert.ok(g.run('e.v.z>0&&e.v.x>0&&e.pos.z>-2'));
+  g.run('for(let i=0;i<120;i++)updateFragments(inside,1/60)');
+  assert.ok(g.run('!e.live&&e.pos.y>.75&&e.pos.y<.77&&e.tilt===0'));
+  g.run('player.copy(e.pos);player.x-=.1;nudgeProps(.03,0)');
+  assert.ok(g.run('e.live&&e.v.x>0&&e.v.y>0'));
+});
 
 for(const kind of ['painting','clock']) {
   test(kind+' can be rehung and picked up again without changing its identity', async () => {

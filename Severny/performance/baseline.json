@@ -1,0 +1,1875 @@
+{
+  "targetHz": 165,
+  "displayHz": 163.93442622951065,
+  "displayCanMeasure": true,
+  "headed": true,
+  "state": {
+    "booted": true,
+    "active": true,
+    "atTitle": false,
+    "mode": "free",
+    "tool": "",
+    "driving": false,
+    "refreshBudget": 6,
+    "tier": 3,
+    "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 (0x00002882) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "width": 1920,
+    "height": 1080
+  },
+  "phases": [
+    {
+      "name": "title-startup",
+      "kind": "menu",
+      "elapsedMs": 141.69999998807907,
+      "targetHz": 165,
+      "targetBudget": 6.0606060606060606,
+      "displayBudget": 6.099999999999909,
+      "displayCanMeasure": true,
+      "gameplay": false,
+      "raf": {
+        "count": 4,
+        "mean": 6.075000000000003,
+        "p50": 6.099999999999994,
+        "p95": 6.1000000000000085,
+        "p99": 6.1000000000000085,
+        "max": 6.1000000000000085,
+        "fps": 164.6090534979423,
+        "missed": 0,
+        "missedPercent": 0,
+        "stutters": 0,
+        "severeStutters": 0
+      },
+      "frames": {
+        "count": 0,
+        "mean": null,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null,
+        "fps": null,
+        "missed": 0,
+        "missedPercent": null,
+        "stutters": 0,
+        "severeStutters": 0
+      },
+      "work": {
+        "count": 0,
+        "mean": null,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null
+      },
+      "stageWork": {},
+      "timerDelays": {
+        "count": 2,
+        "mean": 19.349999994039536,
+        "p50": 0,
+        "p95": 38.69999998807907,
+        "p99": 38.69999998807907,
+        "max": 38.69999998807907
+      },
+      "longTasks": {
+        "count": 0,
+        "mean": null,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null
+      },
+      "longTaskSupported": true,
+      "clickInput": {
+        "count": 0,
+        "mean": null,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null
+      },
+      "clickPaint": {
+        "count": 0,
+        "mean": null,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null
+      },
+      "clickResponse": {
+        "count": 0,
+        "mean": null,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null
+      },
+      "clicks": [],
+      "tiers": [],
+      "slowStages": [],
+      "failures": []
+    },
+    {
+      "name": "title-idle",
+      "kind": "baseline",
+      "elapsedMs": 1202.199999988079,
+      "targetHz": 165,
+      "targetBudget": 6.0606060606060606,
+      "displayBudget": 6.099999999999909,
+      "displayCanMeasure": true,
+      "gameplay": false,
+      "raf": {
+        "count": 105,
+        "mean": 11.614285714285716,
+        "p50": 6.099999999999909,
+        "p95": 6.2000000000000455,
+        "p99": 12.399999999999977,
+        "max": 582.5,
+        "fps": 86.10086100861008,
+        "missed": 2,
+        "missedPercent": 1.9047619047619047,
+        "stutters": 1,
+        "severeStutters": 1
+      },
+      "frames": {
+        "count": 0,
+        "mean": null,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null,
+        "fps": null,
+        "missed": 0,
+        "missedPercent": null,
+        "stutters": 0,
+        "severeStutters": 0
+      },
+      "work": {
+        "count": 0,
+        "mean": null,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null
+      },
+      "stageWork": {},
+      "timerDelays": {
+        "count": 24,
+        "mean": 2.045833334326744,
+        "p50": 0,
+        "p95": 11.600000023841858,
+        "p99": 12.800000011920929,
+        "max": 12.800000011920929
+      },
+      "longTasks": {
+        "count": 0,
+        "mean": null,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null
+      },
+      "longTaskSupported": true,
+      "clickInput": {
+        "count": 0,
+        "mean": null,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null
+      },
+      "clickPaint": {
+        "count": 0,
+        "mean": null,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null
+      },
+      "clickResponse": {
+        "count": 0,
+        "mean": null,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null
+      },
+      "clicks": [],
+      "tiers": [],
+      "slowStages": [],
+      "failures": []
+    },
+    {
+      "name": "title-buttons",
+      "kind": "menu",
+      "elapsedMs": 507.7999999523163,
+      "targetHz": 165,
+      "targetBudget": 6.0606060606060606,
+      "displayBudget": 6.099999999999909,
+      "displayCanMeasure": true,
+      "gameplay": false,
+      "raf": {
+        "count": 62,
+        "mean": 8.22096774193548,
+        "p50": 6.099999999999909,
+        "p95": 6.2000000000000455,
+        "p99": 133.4000000000001,
+        "max": 133.4000000000001,
+        "fps": 121.64018049833241,
+        "missed": 2,
+        "missedPercent": 3.225806451612903,
+        "stutters": 1,
+        "severeStutters": 1
+      },
+      "frames": {
+        "count": 0,
+        "mean": null,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null,
+        "fps": null,
+        "missed": 0,
+        "missedPercent": null,
+        "stutters": 0,
+        "severeStutters": 0
+      },
+      "work": {
+        "count": 0,
+        "mean": null,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null
+      },
+      "stageWork": {},
+      "timerDelays": {
+        "count": 11,
+        "mean": 2.009090905839747,
+        "p50": 0,
+        "p95": 12.300000011920929,
+        "p99": 12.300000011920929,
+        "max": 12.300000011920929
+      },
+      "longTasks": {
+        "count": 0,
+        "mean": null,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null
+      },
+      "longTaskSupported": true,
+      "clickInput": {
+        "count": 4,
+        "mean": 0.25,
+        "p50": 0.19999998807907104,
+        "p95": 0.30000001192092896,
+        "p99": 0.30000001192092896,
+        "max": 0.30000001192092896
+      },
+      "clickPaint": {
+        "count": 4,
+        "mean": 13.075000002980232,
+        "p50": 10.699999988079071,
+        "p95": 20.69999998807907,
+        "p99": 20.69999998807907,
+        "max": 20.69999998807907
+      },
+      "clickResponse": {
+        "count": 4,
+        "mean": 3.800000011920929,
+        "p50": 1.199999988079071,
+        "p95": 11.800000011920929,
+        "p99": 11.800000011920929,
+        "max": 11.800000011920929
+      },
+      "clicks": [
+        {
+          "button": "controlsBtn",
+          "inputDelay": 0.30000001192092896,
+          "paintMs": 20.69999998807907,
+          "expected": true,
+          "responseMs": 11.800000011920929
+        },
+        {
+          "button": "closeControls",
+          "inputDelay": 0.19999998807907104,
+          "paintMs": 10.699999988079071,
+          "expected": true,
+          "responseMs": 1.199999988079071
+        },
+        {
+          "button": "Русский",
+          "inputDelay": 0.19999998807907104,
+          "paintMs": 10.800000011920929,
+          "expected": true,
+          "responseMs": 1.300000011920929
+        },
+        {
+          "button": "English",
+          "inputDelay": 0.30000001192092896,
+          "paintMs": 10.100000023841858,
+          "expected": true,
+          "responseMs": 0.9000000357627869
+        }
+      ],
+      "tiers": [],
+      "slowStages": [],
+      "failures": [
+        "Browser frame gaps > 25.0 ms: 1 (1 ≥ 50 ms)"
+      ]
+    },
+    {
+      "name": "cold-loading",
+      "kind": "loading",
+      "elapsedMs": 22769.900000035763,
+      "targetHz": 165,
+      "targetBudget": 6.0606060606060606,
+      "displayBudget": 6.099999999999909,
+      "displayCanMeasure": true,
+      "gameplay": false,
+      "raf": {
+        "count": 3306,
+        "mean": 6.88626739261948,
+        "p50": 6.099999999998545,
+        "p95": 12.099999999999909,
+        "p99": 24.09999999999991,
+        "max": 242.70000000000073,
+        "fps": 145.21655099710094,
+        "missed": 213,
+        "missedPercent": 6.442831215970962,
+        "stutters": 25,
+        "severeStutters": 6
+      },
+      "frames": {
+        "count": 30,
+        "mean": 15.979999999999928,
+        "p50": 6.100000000002183,
+        "p95": 30.399999999997817,
+        "p99": 242.70000000000073,
+        "max": 242.70000000000073,
+        "fps": 62.578222778473375,
+        "missed": 8,
+        "missedPercent": 26.666666666666668,
+        "stutters": 2,
+        "severeStutters": 1
+      },
+      "work": {
+        "count": 31,
+        "mean": 11.122580643623106,
+        "p50": 6.5,
+        "p95": 10.799999952316284,
+        "p99": 141.5,
+        "max": 141.5
+      },
+      "stageWork": {
+        "simulation": {
+          "count": 31,
+          "mean": 0.24516128916894236,
+          "p50": 0.19999998807907104,
+          "p95": 0.40000003576278687,
+          "p99": 1.600000023841858,
+          "max": 1.600000023841858
+        },
+        "equipment": {
+          "count": 31,
+          "mean": 0.0838709665882972,
+          "p50": 0.09999996423721313,
+          "p95": 0.19999998807907104,
+          "p99": 0.8999999761581421,
+          "max": 0.8999999761581421
+        },
+        "residents": {
+          "count": 31,
+          "mean": 2.2967741950865714,
+          "p50": 2,
+          "p95": 3.900000035762787,
+          "p99": 7.699999988079071,
+          "max": 7.699999988079071
+        },
+        "culling": {
+          "count": 31,
+          "mean": 0.054838711215603735,
+          "p50": 0,
+          "p95": 0.19999998807907104,
+          "p99": 0.5,
+          "max": 0.5
+        },
+        "auxiliaryViews": {
+          "count": 31,
+          "mean": 7.338709677419355,
+          "p50": 3.099999964237213,
+          "p95": 6.699999988079071,
+          "p99": 129.60000002384186,
+          "max": 129.60000002384186
+        },
+        "sceneDraw": {
+          "count": 31,
+          "mean": 0.7580645142063018,
+          "p50": 0.699999988079071,
+          "p95": 1.199999988079071,
+          "p99": 1.899999976158142,
+          "max": 1.899999976158142
+        },
+        "postProcessing": {
+          "count": 31,
+          "mean": 0.3225806470840208,
+          "p50": 0.30000001192092896,
+          "p95": 1,
+          "p99": 1,
+          "max": 1
+        }
+      },
+      "timerDelays": {
+        "count": 446,
+        "mean": 2.935874440477568,
+        "p50": 0,
+        "p95": 7.600000023841858,
+        "p99": 43.799999952316284,
+        "max": 234.5
+      },
+      "longTasks": {
+        "count": 6,
+        "mean": 94.83333333333333,
+        "p50": 95,
+        "p95": 142,
+        "p99": 142,
+        "max": 142
+      },
+      "longTaskSupported": true,
+      "clickInput": {
+        "count": 21,
+        "mean": 2.2380952494485036,
+        "p50": 0.20000004768371582,
+        "p95": 7.399999976158142,
+        "p99": 19.200000047683716,
+        "max": 19.200000047683716
+      },
+      "clickPaint": {
+        "count": 21,
+        "mean": 11.276190488111405,
+        "p50": 10.5,
+        "p95": 18.600000023841858,
+        "p99": 20.900000035762787,
+        "max": 20.900000035762787
+      },
+      "clickResponse": {
+        "count": 21,
+        "mean": 2.847619053863344,
+        "p50": 0.8999999761581421,
+        "p95": 8,
+        "p99": 19.900000035762787,
+        "max": 19.900000035762787
+      },
+      "clicks": [
+        {
+          "button": "wander",
+          "inputDelay": 0.800000011920929,
+          "paintMs": 18.600000023841858,
+          "expected": true,
+          "responseMs": 1.300000011920929
+        },
+        {
+          "button": "Русский",
+          "inputDelay": 7.399999976158142,
+          "paintMs": 16.399999976158142,
+          "expected": true,
+          "responseMs": 8
+        },
+        {
+          "button": "English",
+          "inputDelay": 0.10000002384185791,
+          "paintMs": 7.600000023841858,
+          "expected": true,
+          "responseMs": 1
+        },
+        {
+          "button": "Русский",
+          "inputDelay": 2.199999988079071,
+          "paintMs": 7.799999952316284,
+          "expected": true,
+          "responseMs": 2.699999988079071
+        },
+        {
+          "button": "English",
+          "inputDelay": 7.100000023841858,
+          "paintMs": 15.900000035762787,
+          "expected": true,
+          "responseMs": 7.699999988079071
+        },
+        {
+          "button": "Русский",
+          "inputDelay": 0.10000002384185791,
+          "paintMs": 10.900000035762787,
+          "expected": true,
+          "responseMs": 0.7000000476837158
+        },
+        {
+          "button": "English",
+          "inputDelay": 0.10000002384185791,
+          "paintMs": 9.899999976158142,
+          "expected": true,
+          "responseMs": 0.800000011920929
+        },
+        {
+          "button": "Русский",
+          "inputDelay": 0.10000002384185791,
+          "paintMs": 10.200000047683716,
+          "expected": true,
+          "responseMs": 0.6000000238418579
+        },
+        {
+          "button": "English",
+          "inputDelay": 0.5,
+          "paintMs": 6.900000035762787,
+          "expected": true,
+          "responseMs": 1.800000011920929
+        },
+        {
+          "button": "Русский",
+          "inputDelay": 0.19999998807907104,
+          "paintMs": 11,
+          "expected": true,
+          "responseMs": 0.699999988079071
+        },
+        {
+          "button": "English",
+          "inputDelay": 0.20000004768371582,
+          "paintMs": 11.100000023841858,
+          "expected": true,
+          "responseMs": 0.6000000238418579
+        },
+        {
+          "button": "Русский",
+          "inputDelay": 0.09999996423721313,
+          "paintMs": 10.800000011920929,
+          "expected": true,
+          "responseMs": 0.5
+        },
+        {
+          "button": "English",
+          "inputDelay": 0.20000004768371582,
+          "paintMs": 9.600000023841858,
+          "expected": true,
+          "responseMs": 0.800000011920929
+        },
+        {
+          "button": "Русский",
+          "inputDelay": 0.19999998807907104,
+          "paintMs": 8.199999988079071,
+          "expected": true,
+          "responseMs": 0.8999999761581421
+        },
+        {
+          "button": "English",
+          "inputDelay": 0.3999999761581421,
+          "paintMs": 11.299999952316284,
+          "expected": true,
+          "responseMs": 0.7999999523162842
+        },
+        {
+          "button": "Русский",
+          "inputDelay": 0.19999998807907104,
+          "paintMs": 10.800000011920929,
+          "expected": true,
+          "responseMs": 0.5
+        },
+        {
+          "button": "English",
+          "inputDelay": 7.200000047683716,
+          "paintMs": 8.400000035762787,
+          "expected": true,
+          "responseMs": 7.700000047683716
+        },
+        {
+          "button": "Русский",
+          "inputDelay": 0.40000003576278687,
+          "paintMs": 9.900000035762787,
+          "expected": true,
+          "responseMs": 1
+        },
+        {
+          "button": "English",
+          "inputDelay": 0.10000002384185791,
+          "paintMs": 10.100000023841858,
+          "expected": true,
+          "responseMs": 0.9000000357627869
+        },
+        {
+          "button": "Русский",
+          "inputDelay": 19.200000047683716,
+          "paintMs": 20.900000035762787,
+          "expected": true,
+          "responseMs": 19.900000035762787
+        },
+        {
+          "button": "English",
+          "inputDelay": 0.19999998807907104,
+          "paintMs": 10.5,
+          "expected": true,
+          "responseMs": 0.8999999761581421
+        }
+      ],
+      "tiers": [
+        3
+      ],
+      "slowStages": [
+        {
+          "label": "Подготовка кадра",
+          "count": 2,
+          "maxMs": 142,
+          "totalMs": 237
+        },
+        {
+          "label": "Салон автомобиля",
+          "count": 1,
+          "maxMs": 116,
+          "totalMs": 116
+        },
+        {
+          "label": "Текстуры атласов",
+          "count": 2,
+          "maxMs": 107,
+          "totalMs": 158
+        },
+        {
+          "label": "Мебель и предметы",
+          "count": 1,
+          "maxMs": 58,
+          "totalMs": 58
+        }
+      ],
+      "failures": [
+        "Browser frame gaps > 25.0 ms: 25 (6 ≥ 50 ms)",
+        "Main-thread long tasks: 6",
+        "Timer delayed more than 100 ms"
+      ]
+    },
+    {
+      "name": "home",
+      "kind": "gameplay",
+      "elapsedMs": 10023.100000023842,
+      "targetHz": 165,
+      "targetBudget": 6.0606060606060606,
+      "displayBudget": 6.099999999999909,
+      "displayCanMeasure": true,
+      "gameplay": true,
+      "raf": {
+        "count": 1645,
+        "mean": 6.097203647416414,
+        "p50": 6.099999999998545,
+        "p95": 6.19999999999709,
+        "p99": 6.200000000000728,
+        "max": 36.400000000001455,
+        "fps": 164.00961126232562,
+        "missed": 4,
+        "missedPercent": 0.24316109422492402,
+        "stutters": 1,
+        "severeStutters": 0
+      },
+      "frames": {
+        "count": 1644,
+        "mean": 6.097201946472021,
+        "p50": 6.099999999998545,
+        "p95": 6.19999999999709,
+        "p99": 6.200000000000728,
+        "max": 36.400000000001455,
+        "fps": 164.00965701630116,
+        "missed": 4,
+        "missedPercent": 0.24330900243309003,
+        "stutters": 1,
+        "severeStutters": 0
+      },
+      "work": {
+        "count": 1645,
+        "mean": 3.4512462004339803,
+        "p50": 3.299999952316284,
+        "p95": 5.100000023841858,
+        "p99": 5.800000011920929,
+        "max": 8.800000011920929
+      },
+      "stageWork": {
+        "simulation": {
+          "count": 1645,
+          "mean": 0.10881458991929029,
+          "p50": 0.10000002384185791,
+          "p95": 0.20000004768371582,
+          "p99": 0.30000001192092896,
+          "max": 5.5
+        },
+        "equipment": {
+          "count": 1645,
+          "mean": 0.023221884599934958,
+          "p50": 0,
+          "p95": 0.10000002384185791,
+          "p99": 0.10000002384185791,
+          "max": 0.30000001192092896
+        },
+        "residents": {
+          "count": 1645,
+          "mean": 1.055987841778613,
+          "p50": 1,
+          "p95": 1.5999999642372131,
+          "p99": 1.800000011920929,
+          "max": 2.299999952316284
+        },
+        "culling": {
+          "count": 1645,
+          "mean": 0.01714285659210298,
+          "p50": 0,
+          "p95": 0.10000002384185791,
+          "p99": 0.10000002384185791,
+          "max": 0.20000004768371582
+        },
+        "auxiliaryViews": {
+          "count": 1645,
+          "mean": 1.7680851061293419,
+          "p50": 1.699999988079071,
+          "p95": 2.699999988079071,
+          "p99": 3,
+          "max": 5.700000047683716
+        },
+        "sceneDraw": {
+          "count": 1645,
+          "mean": 0.37829787310858265,
+          "p50": 0.3999999761581421,
+          "p95": 0.6000000238418579,
+          "p99": 0.7000000476837158,
+          "max": 1.100000023841858
+        },
+        "postProcessing": {
+          "count": 1645,
+          "mean": 0.09489361656473037,
+          "p50": 0.10000002384185791,
+          "p95": 0.19999998807907104,
+          "p99": 0.20000004768371582,
+          "max": 0.5
+        }
+      },
+      "timerDelays": {
+        "count": 200,
+        "mean": 1.5959999996423722,
+        "p50": 0,
+        "p95": 6.100000023841858,
+        "p99": 8,
+        "max": 11.300000011920929
+      },
+      "longTasks": {
+        "count": 0,
+        "mean": null,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null
+      },
+      "longTaskSupported": true,
+      "clickInput": {
+        "count": 0,
+        "mean": null,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null
+      },
+      "clickPaint": {
+        "count": 0,
+        "mean": null,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null
+      },
+      "clickResponse": {
+        "count": 0,
+        "mean": null,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null
+      },
+      "clicks": [],
+      "tiers": [
+        3,
+        4
+      ],
+      "slowStages": [],
+      "failures": [
+        "Browser frame gaps > 25.0 ms: 1 (0 ≥ 50 ms)",
+        "Game frame gaps > 25.0 ms: 1 (0 ≥ 50 ms)"
+      ]
+    },
+    {
+      "name": "street",
+      "kind": "gameplay",
+      "elapsedMs": 10020.300000011921,
+      "targetHz": 165,
+      "targetBudget": 6.0606060606060606,
+      "displayBudget": 6.099999999999909,
+      "displayCanMeasure": true,
+      "gameplay": true,
+      "raf": {
+        "count": 1648,
+        "mean": 6.082342233009712,
+        "p50": 6.099999999998545,
+        "p95": 6.19999999999709,
+        "p99": 6.200000000004366,
+        "max": 12.299999999995634,
+        "fps": 164.41034747648067,
+        "missed": 4,
+        "missedPercent": 0.24271844660194175,
+        "stutters": 0,
+        "severeStutters": 0
+      },
+      "frames": {
+        "count": 1647,
+        "mean": 6.082331511839707,
+        "p50": 6.099999999998545,
+        "p95": 6.19999999999709,
+        "p99": 6.200000000004366,
+        "max": 12.299999999995634,
+        "fps": 164.41063727839006,
+        "missed": 4,
+        "missedPercent": 0.24286581663630843,
+        "stutters": 0,
+        "severeStutters": 0
+      },
+      "work": {
+        "count": 1648,
+        "mean": 3.0760922336824312,
+        "p50": 3,
+        "p95": 4.199999988079071,
+        "p99": 5.300000011920929,
+        "max": 8.899999976158142
+      },
+      "stageWork": {
+        "simulation": {
+          "count": 1648,
+          "mean": 0.11917475730325412,
+          "p50": 0.10000002384185791,
+          "p95": 0.20000004768371582,
+          "p99": 0.30000001192092896,
+          "max": 1.600000023841858
+        },
+        "equipment": {
+          "count": 1648,
+          "mean": 0.020570388515886752,
+          "p50": 0,
+          "p95": 0.10000002384185791,
+          "p99": 0.10000002384185791,
+          "max": 0.30000001192092896
+        },
+        "residents": {
+          "count": 1648,
+          "mean": 1.1960558248593391,
+          "p50": 1.199999988079071,
+          "p95": 1.699999988079071,
+          "p99": 2,
+          "max": 4.800000011920929
+        },
+        "culling": {
+          "count": 1648,
+          "mean": 0.40752427265482044,
+          "p50": 0.3999999761581421,
+          "p95": 0.699999988079071,
+          "p99": 0.800000011920929,
+          "max": 2.400000035762787
+        },
+        "auxiliaryViews": {
+          "count": 1648,
+          "mean": 0.052791262316761664,
+          "p50": 0,
+          "p95": 0.10000002384185791,
+          "p99": 0.7999999523162842,
+          "max": 2.100000023841858
+        },
+        "sceneDraw": {
+          "count": 1648,
+          "mean": 1.1905339799315027,
+          "p50": 1.100000023841858,
+          "p95": 1.7000000476837158,
+          "p99": 2.200000047683716,
+          "max": 4.699999988079071
+        },
+        "postProcessing": {
+          "count": 1648,
+          "mean": 0.08525485501995364,
+          "p50": 0.09999996423721313,
+          "p95": 0.19999998807907104,
+          "p99": 0.20000004768371582,
+          "max": 0.7999999523162842
+        }
+      },
+      "timerDelays": {
+        "count": 200,
+        "mean": 1.6669999995827676,
+        "p50": 0,
+        "p95": 5.400000035762787,
+        "p99": 10.300000011920929,
+        "max": 11.300000011920929
+      },
+      "longTasks": {
+        "count": 0,
+        "mean": null,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null
+      },
+      "longTaskSupported": true,
+      "clickInput": {
+        "count": 0,
+        "mean": null,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null
+      },
+      "clickPaint": {
+        "count": 0,
+        "mean": null,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null
+      },
+      "clickResponse": {
+        "count": 0,
+        "mean": null,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null
+      },
+      "clicks": [],
+      "tiers": [
+        4,
+        3
+      ],
+      "slowStages": [],
+      "failures": []
+    },
+    {
+      "name": "apartment-entry",
+      "kind": "gameplay",
+      "elapsedMs": 10023.299999952316,
+      "targetHz": 165,
+      "targetBudget": 6.0606060606060606,
+      "displayBudget": 6.099999999999909,
+      "displayCanMeasure": true,
+      "gameplay": true,
+      "raf": {
+        "count": 1649,
+        "mean": 6.078775015160704,
+        "p50": 6.099999999998545,
+        "p95": 6.19999999999709,
+        "p99": 6.200000000004366,
+        "max": 24.19999999999709,
+        "fps": 164.50682867945608,
+        "missed": 1,
+        "missedPercent": 0.06064281382656155,
+        "stutters": 0,
+        "severeStutters": 0
+      },
+      "frames": {
+        "count": 1648,
+        "mean": 6.078701456310678,
+        "p50": 6.099999999998545,
+        "p95": 6.19999999999709,
+        "p99": 6.200000000004366,
+        "max": 24.19999999999709,
+        "fps": 164.50881938968033,
+        "missed": 1,
+        "missedPercent": 0.06067961165048544,
+        "stutters": 0,
+        "severeStutters": 0
+      },
+      "work": {
+        "count": 1649,
+        "mean": 2.6379017586271427,
+        "p50": 2.600000023841858,
+        "p95": 3.5,
+        "p99": 4.200000047683716,
+        "max": 12.800000011920929
+      },
+      "stageWork": {
+        "simulation": {
+          "count": 1649,
+          "mean": 0.09017586469505685,
+          "p50": 0.10000002384185791,
+          "p95": 0.19999998807907104,
+          "p99": 0.20000004768371582,
+          "max": 1.100000023841858
+        },
+        "equipment": {
+          "count": 1649,
+          "mean": 0.019708914529778437,
+          "p50": 0,
+          "p95": 0.10000002384185791,
+          "p99": 0.10000002384185791,
+          "max": 0.20000004768371582
+        },
+        "residents": {
+          "count": 1649,
+          "mean": 0.7250454816910771,
+          "p50": 0.699999988079071,
+          "p95": 1,
+          "p99": 1.100000023841858,
+          "max": 2
+        },
+        "culling": {
+          "count": 1649,
+          "mean": 0.012916919460724598,
+          "p50": 0,
+          "p95": 0.10000002384185791,
+          "p99": 0.10000002384185791,
+          "max": 0.19999998807907104
+        },
+        "auxiliaryViews": {
+          "count": 1649,
+          "mean": 1.3397816864196426,
+          "p50": 1.300000011920929,
+          "p95": 1.899999976158142,
+          "p99": 2.199999988079071,
+          "max": 9.699999988079071
+        },
+        "sceneDraw": {
+          "count": 1649,
+          "mean": 0.36106731289440824,
+          "p50": 0.3999999761581421,
+          "p95": 0.5,
+          "p99": 0.6000000238418579,
+          "max": 0.800000011920929
+        },
+        "postProcessing": {
+          "count": 1649,
+          "mean": 0.08520315324558932,
+          "p50": 0.09999996423721313,
+          "p95": 0.19999998807907104,
+          "p99": 0.20000004768371582,
+          "max": 0.30000001192092896
+        }
+      },
+      "timerDelays": {
+        "count": 200,
+        "mean": 1.3869999983906747,
+        "p50": 0,
+        "p95": 4.800000011920929,
+        "p99": 5.300000011920929,
+        "max": 8.799999952316284
+      },
+      "longTasks": {
+        "count": 0,
+        "mean": null,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null
+      },
+      "longTaskSupported": true,
+      "clickInput": {
+        "count": 0,
+        "mean": null,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null
+      },
+      "clickPaint": {
+        "count": 0,
+        "mean": null,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null
+      },
+      "clickResponse": {
+        "count": 0,
+        "mean": null,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null
+      },
+      "clicks": [],
+      "tiers": [
+        3,
+        4
+      ],
+      "slowStages": [],
+      "failures": []
+    },
+    {
+      "name": "apartment-exit",
+      "kind": "gameplay",
+      "elapsedMs": 10019,
+      "targetHz": 165,
+      "targetBudget": 6.0606060606060606,
+      "displayBudget": 6.099999999999909,
+      "displayCanMeasure": true,
+      "gameplay": true,
+      "raf": {
+        "count": 1651,
+        "mean": 6.071411265899456,
+        "p50": 6.099999999998545,
+        "p95": 6.19999999999709,
+        "p99": 6.200000000004366,
+        "max": 12.200000000004366,
+        "fps": 164.70635181915222,
+        "missed": 1,
+        "missedPercent": 0.06056935190793458,
+        "stutters": 0,
+        "severeStutters": 0
+      },
+      "frames": {
+        "count": 1650,
+        "mean": 6.0714545454545465,
+        "p50": 6.099999999998545,
+        "p95": 6.19999999999709,
+        "p99": 6.200000000004366,
+        "max": 12.200000000004366,
+        "fps": 164.70517773185995,
+        "missed": 1,
+        "missedPercent": 0.06060606060606061,
+        "stutters": 0,
+        "severeStutters": 0
+      },
+      "work": {
+        "count": 1651,
+        "mean": 2.933131436699452,
+        "p50": 2.899999976158142,
+        "p95": 3.800000011920929,
+        "p99": 4.900000035762787,
+        "max": 9.400000035762787
+      },
+      "stageWork": {
+        "simulation": {
+          "count": 1651,
+          "mean": 0.10617807473217913,
+          "p50": 0.10000002384185791,
+          "p95": 0.20000004768371582,
+          "p99": 0.20000004768371582,
+          "max": 0.5
+        },
+        "equipment": {
+          "count": 1651,
+          "mean": 0.017686250894305058,
+          "p50": 0,
+          "p95": 0.10000002384185791,
+          "p99": 0.10000002384185791,
+          "max": 0.19999998807907104
+        },
+        "residents": {
+          "count": 1651,
+          "mean": 1.038158691521488,
+          "p50": 1,
+          "p95": 1.300000011920929,
+          "p99": 1.600000023841858,
+          "max": 2.799999952316284
+        },
+        "culling": {
+          "count": 1651,
+          "mean": 0.40702604402707315,
+          "p50": 0.3999999761581421,
+          "p95": 0.6000000238418579,
+          "p99": 0.800000011920929,
+          "max": 1.5999999642372131
+        },
+        "auxiliaryViews": {
+          "count": 1651,
+          "mean": 0.04682010885154313,
+          "p50": 0,
+          "p95": 0.10000002384185791,
+          "p99": 0.7000000476837158,
+          "max": 2.300000011920929
+        },
+        "sceneDraw": {
+          "count": 1651,
+          "mean": 1.2217443985768623,
+          "p50": 1.199999988079071,
+          "p95": 1.699999988079071,
+          "p99": 2.200000047683716,
+          "max": 3.800000011920929
+        },
+        "postProcessing": {
+          "count": 1651,
+          "mean": 0.09212598419420506,
+          "p50": 0.10000002384185791,
+          "p95": 0.19999998807907104,
+          "p99": 0.20000004768371582,
+          "max": 0.40000003576278687
+        }
+      },
+      "timerDelays": {
+        "count": 200,
+        "mean": 1.3315000003576278,
+        "p50": 0,
+        "p95": 4.800000011920929,
+        "p99": 5.5,
+        "max": 7.200000047683716
+      },
+      "longTasks": {
+        "count": 0,
+        "mean": null,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null
+      },
+      "longTaskSupported": true,
+      "clickInput": {
+        "count": 0,
+        "mean": null,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null
+      },
+      "clickPaint": {
+        "count": 0,
+        "mean": null,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null
+      },
+      "clickResponse": {
+        "count": 0,
+        "mean": null,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null
+      },
+      "clicks": [],
+      "tiers": [
+        4,
+        3
+      ],
+      "slowStages": [],
+      "failures": []
+    },
+    {
+      "name": "map",
+      "kind": "gameplay",
+      "elapsedMs": 10017.699999988079,
+      "targetHz": 165,
+      "targetBudget": 6.0606060606060606,
+      "displayBudget": 6.099999999999909,
+      "displayCanMeasure": true,
+      "gameplay": true,
+      "raf": {
+        "count": 1649,
+        "mean": 6.075075803517285,
+        "p50": 6.099999999991269,
+        "p95": 6.19999999999709,
+        "p99": 6.2000000000116415,
+        "max": 12.400000000008731,
+        "fps": 164.6069995408173,
+        "missed": 2,
+        "missedPercent": 0.1212856276531231,
+        "stutters": 0,
+        "severeStutters": 0
+      },
+      "frames": {
+        "count": 1648,
+        "mean": 6.075060679611653,
+        "p50": 6.099999999991269,
+        "p95": 6.19999999999709,
+        "p99": 6.2000000000116415,
+        "max": 12.400000000008731,
+        "fps": 164.60740933108258,
+        "missed": 2,
+        "missedPercent": 0.12135922330097088,
+        "stutters": 0,
+        "severeStutters": 0
+      },
+      "work": {
+        "count": 1649,
+        "mean": 3.15712553045835,
+        "p50": 3.100000023841858,
+        "p95": 4,
+        "p99": 4.599999964237213,
+        "max": 6
+      },
+      "stageWork": {
+        "simulation": {
+          "count": 1649,
+          "mean": 0.08441479622486361,
+          "p50": 0.09999996423721313,
+          "p95": 0.19999998807907104,
+          "p99": 0.20000004768371582,
+          "max": 3.200000047683716
+        },
+        "equipment": {
+          "count": 1649,
+          "mean": 0.01892055805124175,
+          "p50": 0,
+          "p95": 0.10000002384185791,
+          "p99": 0.10000002384185791,
+          "max": 0.19999998807907104
+        },
+        "residents": {
+          "count": 1649,
+          "mean": 1.0707095210808129,
+          "p50": 1,
+          "p95": 1.5,
+          "p99": 1.7000000476837158,
+          "max": 2.400000035762787
+        },
+        "culling": {
+          "count": 1649,
+          "mean": 0.3996967863067849,
+          "p50": 0.3999999761581421,
+          "p95": 0.6000000238418579,
+          "p99": 0.699999988079071,
+          "max": 1.199999988079071
+        },
+        "auxiliaryViews": {
+          "count": 1649,
+          "mean": 0.04627046749908466,
+          "p50": 0,
+          "p95": 0.10000002384185791,
+          "p99": 0.800000011920929,
+          "max": 1.199999988079071
+        },
+        "sceneDraw": {
+          "count": 1649,
+          "mean": 1.183444510596387,
+          "p50": 1.199999988079071,
+          "p95": 1.5999999642372131,
+          "p99": 1.7000000476837158,
+          "max": 2.099999964237213
+        },
+        "postProcessing": {
+          "count": 1649,
+          "mean": 0.085445725137064,
+          "p50": 0.09999996423721313,
+          "p95": 0.19999998807907104,
+          "p99": 0.20000004768371582,
+          "max": 0.30000001192092896
+        }
+      },
+      "timerDelays": {
+        "count": 200,
+        "mean": 1.4454999995231628,
+        "p50": 0,
+        "p95": 5,
+        "p99": 8.5,
+        "max": 9.899999976158142
+      },
+      "longTasks": {
+        "count": 0,
+        "mean": null,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null
+      },
+      "longTaskSupported": true,
+      "clickInput": {
+        "count": 0,
+        "mean": null,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null
+      },
+      "clickPaint": {
+        "count": 0,
+        "mean": null,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null
+      },
+      "clickResponse": {
+        "count": 0,
+        "mean": null,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null
+      },
+      "clicks": [],
+      "tiers": [
+        3,
+        2
+      ],
+      "slowStages": [],
+      "failures": []
+    },
+    {
+      "name": "watch",
+      "kind": "gameplay",
+      "elapsedMs": 10004.099999964237,
+      "targetHz": 165,
+      "targetBudget": 6.0606060606060606,
+      "displayBudget": 6.099999999999909,
+      "displayCanMeasure": true,
+      "gameplay": true,
+      "raf": {
+        "count": 1649,
+        "mean": 6.067616737416616,
+        "p50": 6.099999999991269,
+        "p95": 6.19999999999709,
+        "p99": 6.2000000000116415,
+        "max": 6.2000000000116415,
+        "fps": 164.80935485482985,
+        "missed": 0,
+        "missedPercent": 0,
+        "stutters": 0,
+        "severeStutters": 0
+      },
+      "frames": {
+        "count": 1648,
+        "mean": 6.067657766990291,
+        "p50": 6.099999999991269,
+        "p95": 6.19999999999709,
+        "p99": 6.2000000000116415,
+        "max": 6.2000000000116415,
+        "fps": 164.8082404120206,
+        "missed": 0,
+        "missedPercent": 0,
+        "stutters": 0,
+        "severeStutters": 0
+      },
+      "work": {
+        "count": 1649,
+        "mean": 3.1631898115879844,
+        "p50": 3,
+        "p95": 4.199999988079071,
+        "p99": 6.799999952316284,
+        "max": 10.099999964237213
+      },
+      "stageWork": {
+        "simulation": {
+          "count": 1649,
+          "mean": 0.07950272839889157,
+          "p50": 0.09999996423721313,
+          "p95": 0.19999998807907104,
+          "p99": 0.20000004768371582,
+          "max": 0.3999999761581421
+        },
+        "equipment": {
+          "count": 1649,
+          "mean": 0.016252273751288345,
+          "p50": 0,
+          "p95": 0.10000002384185791,
+          "p99": 0.10000002384185791,
+          "max": 0.19999998807907104
+        },
+        "residents": {
+          "count": 1649,
+          "mean": 1.1162522752188133,
+          "p50": 1.100000023841858,
+          "p95": 1.5,
+          "p99": 1.7000000476837158,
+          "max": 3
+        },
+        "culling": {
+          "count": 1649,
+          "mean": 0.3898120068506156,
+          "p50": 0.3999999761581421,
+          "p95": 0.6000000238418579,
+          "p99": 0.7000000476837158,
+          "max": 0.9000000357627869
+        },
+        "auxiliaryViews": {
+          "count": 1649,
+          "mean": 0.043966039951965255,
+          "p50": 0,
+          "p95": 0.10000002384185791,
+          "p99": 0.800000011920929,
+          "max": 1.5
+        },
+        "sceneDraw": {
+          "count": 1649,
+          "mean": 1.138447543575664,
+          "p50": 1.100000023841858,
+          "p95": 1.600000023841858,
+          "p99": 2,
+          "max": 3
+        },
+        "postProcessing": {
+          "count": 1649,
+          "mean": 0.08981200786993097,
+          "p50": 0.10000002384185791,
+          "p95": 0.19999998807907104,
+          "p99": 0.20000004768371582,
+          "max": 0.800000011920929
+        }
+      },
+      "timerDelays": {
+        "count": 200,
+        "mean": 1.359000000357628,
+        "p50": 0,
+        "p95": 4.900000035762787,
+        "p99": 9.300000011920929,
+        "max": 10.199999988079071
+      },
+      "longTasks": {
+        "count": 0,
+        "mean": null,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null
+      },
+      "longTaskSupported": true,
+      "clickInput": {
+        "count": 0,
+        "mean": null,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null
+      },
+      "clickPaint": {
+        "count": 0,
+        "mean": null,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null
+      },
+      "clickResponse": {
+        "count": 0,
+        "mean": null,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null
+      },
+      "clicks": [],
+      "tiers": [
+        2,
+        1
+      ],
+      "slowStages": [],
+      "failures": []
+    },
+    {
+      "name": "driving",
+      "kind": "gameplay",
+      "elapsedMs": 10007.199999988079,
+      "targetHz": 165,
+      "targetBudget": 6.0606060606060606,
+      "displayBudget": 6.099999999999909,
+      "displayCanMeasure": true,
+      "gameplay": true,
+      "raf": {
+        "count": 1642,
+        "mean": 6.093483556638246,
+        "p50": 6.099999999991269,
+        "p95": 6.19999999999709,
+        "p99": 6.2000000000116415,
+        "max": 24.19999999999709,
+        "fps": 164.10973964319626,
+        "missed": 5,
+        "missedPercent": 0.30450669914738127,
+        "stutters": 0,
+        "severeStutters": 0
+      },
+      "frames": {
+        "count": 1641,
+        "mean": 6.093540524070689,
+        "p50": 6.099999999991269,
+        "p95": 6.19999999999709,
+        "p99": 6.2000000000116415,
+        "max": 24.19999999999709,
+        "fps": 164.1082054102705,
+        "missed": 5,
+        "missedPercent": 0.30469226081657524,
+        "stutters": 0,
+        "severeStutters": 0
+      },
+      "work": {
+        "count": 1642,
+        "mean": 4.308891596261244,
+        "p50": 4.099999964237213,
+        "p95": 5.699999988079071,
+        "p99": 7,
+        "max": 17.600000023841858
+      },
+      "stageWork": {
+        "simulation": {
+          "count": 1642,
+          "mean": 0.13185140131161652,
+          "p50": 0.10000002384185791,
+          "p95": 0.20000004768371582,
+          "p99": 0.30000001192092896,
+          "max": 11.300000011920929
+        },
+        "equipment": {
+          "count": 1642,
+          "mean": 0.024299634504840958,
+          "p50": 0,
+          "p95": 0.10000002384185791,
+          "p99": 0.10000002384185791,
+          "max": 0.7000000476837158
+        },
+        "residents": {
+          "count": 1642,
+          "mean": 1.950121802476379,
+          "p50": 1.899999976158142,
+          "p95": 2.5,
+          "p99": 3,
+          "max": 3.600000023841858
+        },
+        "culling": {
+          "count": 1642,
+          "mean": 0.4017661393196952,
+          "p50": 0.3999999761581421,
+          "p95": 0.6000000238418579,
+          "p99": 0.7999999523162842,
+          "max": 1.5
+        },
+        "auxiliaryViews": {
+          "count": 1642,
+          "mean": 0.2753349567664817,
+          "p50": 0,
+          "p95": 1.2000000476837158,
+          "p99": 1.699999988079071,
+          "max": 4.599999964237213
+        },
+        "sceneDraw": {
+          "count": 1642,
+          "mean": 1.4298416562333032,
+          "p50": 1.399999976158142,
+          "p95": 2,
+          "p99": 2.300000011920929,
+          "max": 7.800000011920929
+        },
+        "postProcessing": {
+          "count": 1642,
+          "mean": 0.0870889167184516,
+          "p50": 0.10000002384185791,
+          "p95": 0.19999998807907104,
+          "p99": 0.20000004768371582,
+          "max": 0.30000001192092896
+        }
+      },
+      "timerDelays": {
+        "count": 200,
+        "mean": 1.5795000013709068,
+        "p50": 0,
+        "p95": 5.899999976158142,
+        "p99": 10.100000023841858,
+        "max": 14.5
+      },
+      "longTasks": {
+        "count": 0,
+        "mean": null,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null
+      },
+      "longTaskSupported": true,
+      "clickInput": {
+        "count": 0,
+        "mean": null,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null
+      },
+      "clickPaint": {
+        "count": 0,
+        "mean": null,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null
+      },
+      "clickResponse": {
+        "count": 0,
+        "mean": null,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null
+      },
+      "clicks": [],
+      "tiers": [
+        1,
+        2
+      ],
+      "slowStages": [],
+      "failures": []
+    },
+    {
+      "name": "live-menu",
+      "kind": "menu",
+      "elapsedMs": 796.1000000238419,
+      "targetHz": 165,
+      "targetBudget": 6.0606060606060606,
+      "displayBudget": 6.099999999999909,
+      "displayCanMeasure": true,
+      "gameplay": false,
+      "raf": {
+        "count": 131,
+        "mean": 6.0679389312977765,
+        "p50": 6.099999999991269,
+        "p95": 6.19999999999709,
+        "p99": 6.2000000000116415,
+        "max": 6.2000000000116415,
+        "fps": 164.80060384953902,
+        "missed": 0,
+        "missedPercent": 0,
+        "stutters": 0,
+        "severeStutters": 0
+      },
+      "frames": {
+        "count": 130,
+        "mean": 6.066923076923055,
+        "p50": 6.099999999991269,
+        "p95": 6.19999999999709,
+        "p99": 6.19999999999709,
+        "max": 6.2000000000116415,
+        "fps": 164.82819830100226,
+        "missed": 0,
+        "missedPercent": 0,
+        "stutters": 0,
+        "severeStutters": 0
+      },
+      "work": {
+        "count": 131,
+        "mean": 3.871755723279851,
+        "p50": 3.700000047683716,
+        "p95": 5.399999976158142,
+        "p99": 6.100000023841858,
+        "max": 6.199999988079071
+      },
+      "stageWork": {
+        "simulation": {
+          "count": 131,
+          "mean": 0.09465648973261127,
+          "p50": 0.10000002384185791,
+          "p95": 0.20000004768371582,
+          "p99": 0.20000004768371582,
+          "max": 0.40000003576278687
+        },
+        "equipment": {
+          "count": 131,
+          "mean": 0.03511450172380637,
+          "p50": 0,
+          "p95": 0.10000002384185791,
+          "p99": 0.10000002384185791,
+          "max": 0.10000002384185791
+        },
+        "residents": {
+          "count": 131,
+          "mean": 1.5801526735757143,
+          "p50": 1.5,
+          "p95": 2.100000023841858,
+          "p99": 2.300000011920929,
+          "max": 2.5
+        },
+        "culling": {
+          "count": 131,
+          "mean": 0.4366412194630572,
+          "p50": 0.40000003576278687,
+          "p95": 0.699999988079071,
+          "p99": 0.7999999523162842,
+          "max": 0.800000011920929
+        },
+        "auxiliaryViews": {
+          "count": 131,
+          "mean": 0.2687022922603229,
+          "p50": 0.09999996423721313,
+          "p95": 1.4000000357627869,
+          "p99": 1.5999999642372131,
+          "max": 1.699999988079071
+        },
+        "sceneDraw": {
+          "count": 131,
+          "mean": 1.3679389284767267,
+          "p50": 1.300000011920929,
+          "p95": 1.800000011920929,
+          "p99": 2,
+          "max": 2.100000023841858
+        },
+        "postProcessing": {
+          "count": 131,
+          "mean": 0.086259541620735,
+          "p50": 0.09999996423721313,
+          "p95": 0.19999998807907104,
+          "p99": 0.20000004768371582,
+          "max": 0.20000004768371582
+        }
+      },
+      "timerDelays": {
+        "count": 16,
+        "mean": 1.6687499955296516,
+        "p50": 0,
+        "p95": 5.800000011920929,
+        "p99": 5.800000011920929,
+        "max": 5.800000011920929
+      },
+      "longTasks": {
+        "count": 0,
+        "mean": null,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null
+      },
+      "longTaskSupported": true,
+      "clickInput": {
+        "count": 3,
+        "mean": 0.23333334922790527,
+        "p50": 0.20000004768371582,
+        "p95": 0.30000001192092896,
+        "p99": 0.30000001192092896,
+        "max": 0.30000001192092896
+      },
+      "clickPaint": {
+        "count": 3,
+        "mean": 11.5,
+        "p50": 11,
+        "p95": 12.699999988079071,
+        "p99": 12.699999988079071,
+        "max": 12.699999988079071
+      },
+      "clickResponse": {
+        "count": 3,
+        "mean": 1.1333333253860474,
+        "p50": 0.9000000357627869,
+        "p95": 2.099999964237213,
+        "p99": 2.099999964237213,
+        "max": 2.099999964237213
+      },
+      "clicks": [
+        {
+          "button": "controlsBtn",
+          "inputDelay": 0.19999998807907104,
+          "paintMs": 12.699999988079071,
+          "expected": true,
+          "responseMs": 2.099999964237213
+        },
+        {
+          "button": "closeControls",
+          "inputDelay": 0.20000004768371582,
+          "paintMs": 11,
+          "expected": true,
+          "responseMs": 0.9000000357627869
+        },
+        {
+          "button": "start",
+          "inputDelay": 0.30000001192092896,
+          "paintMs": 10.800000011920929,
+          "expected": true,
+          "responseMs": 0.3999999761581421
+        }
+      ],
+      "tiers": [
+        2,
+        1
+      ],
+      "slowStages": [],
+      "failures": []
+    }
+  ],
+  "errors": [],
+  "browserExceptions": []
+}

@@ -1,6 +1,7 @@
 async function localThree(){
- const raw=atob(document.getElementById('offline').textContent.trim());
- const stream=new Blob([Uint8Array.from(raw,c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'));
+ const raw=document.getElementById('offline').textContent.trim();
+ const bytes=Uint8Array.fromBase64?Uint8Array.fromBase64(raw):Uint8Array.from(atob(raw),c=>c.charCodeAt(0));
+ const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
  return import(URL.createObjectURL(new Blob([await new Response(stream).arrayBuffer()],{type:'text/javascript'})));
 }
 
@@ -19,7 +20,7 @@ const loading=(text,share)=>{
 let bootSliceEnd=0;
 async function bootSlice(text,share){
  if(performance.now()<bootSliceEnd)return;
- await loading(text,share);bootSliceEnd=performance.now()+7;
+ await loading(text,share);bootSliceEnd=performance.now()+4;
 }
 await loading('Инициализация',0);
 // Measure the display cadence while the title is already interactive.

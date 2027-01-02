@@ -55,7 +55,7 @@ Several chats may work in this folder at once. Check the current files before ed
 - Pay attention to automated test results. Builds run the suite automatically and may still exit successfully when tests fail. Investigate failures and report any unresolved ones.
 - Use `node --test` for full test output. `node build.js --check` checks freshness without running tests. A successful build alone does not establish that tests passed.
 - When adding or changing features, consider regression coverage in `tests/game.test.cjs`. Add focused tests for new logic and relevant edge cases where practical, including both modes for shared mechanics. Run `node --test` for details when needed. Keep tests fast and use isolated state without touching player saves.
-- Open `Северный.html` to play. Never edit this generated file directly. Map a browser error line back to source with `node build.js --line 7000` using the number from the current build.
+- Open `THIS ONE/Северный (Play the game! Executable).html` to play. Rebuild with `THIS ONE/Build (Use to update executable).cmd` or `node build.js`. Never edit the generated file directly. Map a browser error line back to source with `node build.js --line 7000` using the number from the current build.
 - Use the backquote key for mission select. Practice uses tab-local storage. Return to the campaign via the same menu. Use a separate browser profile for save or restart tests.
 - Check both modes for shared changes and both languages for text changes.
 - Headless tests use browser stubs. Check visual changes, input feel and physical controllers in the browser when practical, and state what remains unverified.

@@ -20,6 +20,36 @@ function game(source,setup='',globals={}){
 const seeded=section('core/startup.js','function seed(', 'const V=T.Vector3');
 const three=import('data:text/javascript;base64,'+require('node:zlib').gunzipSync(fs.readFileSync(path.join(root,'vendor/three.module.js.gz'))).toString('base64'));
 
+test('resident instance transforms match scene objects for aligned, rotated and articulated parts',async()=>{
+  const T=await three;
+  const g=game(section('world/residents.js','const neck=new T.Matrix4()', ' const dot=(c,x,y,z'),`
+    const V=T.Vector3,porcelain=-1,batch=[new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial(),3)];
+    batch[0].instanceColor=new T.InstancedBufferAttribute(new Float32Array(9),3);
+    batch[0].geometry.setAttribute('info',new T.InstancedBufferAttribute(new Float32Array(12),4));
+    batch[0].count=0;
+  `,{T});
+  const matrices=g.run(`
+    base(4,2,-3,.65,.95,-.2,.1);
+    part(0,0,1,2,3,.2,.3,.4,.7,-.31,.1);
+    part(0,0,1,2,3,.2,.3,.4);
+    limb(0,1,2,3,2,4,5,.2,.4,0);
+    batch[0].instanceMatrix.array
+  `);
+  const parent=new T.Object3D(),m=new T.Object3D();
+  parent.position.set(4,2,-3);parent.rotation.set(-.2,.65,.1,'YXZ');parent.scale.setScalar(.95);parent.add(m);
+  m.position.set(1,2,3);m.scale.set(.2,.3,.4);
+  for(let i=0;i<3;i++){
+    if(i===0)m.rotation.set(.7,-.31,.1,'YXZ');
+    if(i===1)m.rotation.set(0,0,0);
+    if(i===2){
+      m.position.set(1.5,3,4);m.scale.set(.2,3+.2*.33,.4);
+      m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(1,2,2).normalize());
+    }
+    parent.updateMatrixWorld();
+    assert.ok(m.matrixWorld.elements.every((n,j)=>Math.abs(n-matrices[i*16+j])<1e-6));
+  }
+});
+
 function townGame(){
   const g=game(seeded+'\n'+section('world/town.js','const districts=', '// 06 · Street furniture')+'\n'+section('world/cellars.js','function cellarLinks(', 'function cellarBoundary('),`
     const WORLD=817033,PI=Math.PI,Q=PI/2,window={},town={doors:[]};
@@ -400,7 +430,7 @@ test('title displays Continue only for a valid finite player position and save s
 
 test('Freeplay admin switchboard enforces day/night exclusivity, car availability and persisted toggles',()=>{
   const g=game(section('story/mission-select.js','function drawFreeAdmin(', 'function toggleMissionMenu('),`
-    const freeplayAdmin={light:'',summer:false,freeUpgrades:false,maxSprint:false,audioV2:false},bi=(a,b)=>b,buttons=[],footer=[],hint={};
+    const freeplayAdmin={light:'',summer:false,freeUpgrades:false,maxSprint:false},bi=(a,b)=>b,buttons=[],footer=[],hint={};
     const ac=null;let driving=null,saves=0,daylights=0,weathers=0,snowResets=0,target={},upgrades=0,spawns=0;
     const missionMenu={set innerHTML(s){buttons.length=footer.length=0},querySelector:k=>({append:b=>(k==='section'?buttons:footer).push(b)}),close(){}};
     const document={createElement:()=>({classList:{toggle(){}}})};
@@ -492,7 +522,7 @@ test('Aftermath ghosts cannot pass into building footprints or outside the town'
 async function launcherGame(){
   const T=await three;
   const g=game(section('freeplay/launcher.js','const launcher=', 'function startBlast(')+'\n'+section('freeplay/launcher.js','function launcherFrame('),`
-    const V=T.Vector3,PI=Math.PI,Q=PI/2,camera=new T.PerspectiveCamera(),player=new V(),sitesById=new Map(),hint={},keys={},events=[];
+    const V=T.Vector3,PI=Math.PI,Q=PI/2,camera=new T.PerspectiveCamera(),player=new V(),sitesById=new Map(),hint={},keys={},events=[],town={held:null},snowPlay={held:null};
     const a={id:1,x:0,z:-10,w:2,d:2,h:5},b={id:2,x:0,z:-20,w:2,d:2,h:5};sitesById.set(1,a);sitesById.set(2,b);
     camera.position.set(0,1.6,0);camera.lookAt(0,1.6,-10);camera.updateMatrixWorld();
     let selectedMode='free',inside=null,balconyVisit=null,windowFall=null,driving=null,riding=null,tool='',fading=false,playerFall=false,active=true,time=0,target=null;
@@ -506,7 +536,7 @@ async function launcherGame(){
     const rebuildRange=18;
     function $(id){return hint} function bi(a,b){return b} function controlKey(a,b){return a}
   `,{T});
-  g.run('launcher.model=new T.Group();launcher.missile=new T.Group();launcher.found=launcher.armed=true');
+  g.run('launcher.model=new T.Group();launcher.grips=new T.Group();launcher.missile=new T.Group();launcher.found=launcher.armed=true');
   return g;
 }
 
@@ -624,8 +654,8 @@ test('public shop stock cannot be collected twice or while its building is under
 });
 
 function audioGame(){
-  const g=game(seeded+'\n'+read('freeplay/audio-v2.js'),`
-    const WORLD=817033,TAU=2*Math.PI,freeplayAdmin={audioV2:true},player={x:0,z:0},camera={matrixWorld:{elements:[1,0,0,0,0,1,0,0,0]}};
+  const g=game(seeded+'\n'+read('core/effects.js'),`
+    const WORLD=817033,TAU=2*Math.PI,player={x:0,z:0},camera={matrixWorld:{elements:[1,0,0,0,0,1,0,0,0]}};
     const bus={},nodes=[];
     let selectedMode='free',driving=null,riding=null,time=0,inside=null;
     function param(){return {value:0,setTargetAtTime(v){this.value=v}}}
@@ -638,7 +668,7 @@ function audioGame(){
   return g;
 }
 
-test('audio v2 spatial playback attenuates distant sounds and limits duplicate or excessive voices',()=>{
+test('shared spatial playback attenuates distant sounds and limits duplicate or excessive voices',()=>{
   const g=audioGame();
   g.run('fxPlay("door",1,{x:2,z:0});fxPlay("door",1,{x:2,z:0})');
   assert.equal(g.run('fxMix.voices.size'),1);
@@ -651,9 +681,9 @@ test('audio v2 spatial playback attenuates distant sounds and limits duplicate o
   assert.equal(g.run('fxMix.voices.size'),23);
 });
 
-test('disabling audio v2 stops active voices and retires all loop sources',()=>{
+test('leaving gameplay stops active voices and retires all loop sources',()=>{
   const g=audioGame();
-  g.run('fxPlay("glass");fxLoop("test","triangle",100,500,.2);const voice=[...fxMix.voices][0],loop=fxMix.loops.get("test").n;freeplayAdmin.audioV2=false;fxTick(false)');
+  g.run('fxPlay("glass");fxLoop("test","triangle",100,500,.2);const voice=[...fxMix.voices][0],loop=fxMix.loops.get("test").n;selectedMode=null;fxTick(false)');
   assert.deepEqual(g.json('[fxMix.voices.size,fxMix.loops.size,fxMix.output,voice.stopped,loop.stopped]'),[0,0,null,true,true]);
   assert.equal(g.run('fxPlay("glass")'),false);
 });

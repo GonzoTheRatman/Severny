@@ -66,7 +66,7 @@ function resumeWalk(){
   }
   restoreDents(data.dents);
   civilDay=data.civilDay??0;
-  if(d)changeDoor(d);
+  if(d)changeDoor(d,!!apartment);
   if(apartment)changeDoor({type:'flat',id:apartment.id});
   restoreBelongings(town);
   player.fromArray(data.position);restoreGateClearance();restoreWindowTravel(data);

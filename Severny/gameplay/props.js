@@ -1,7 +1,7 @@
 // Loose belongings use the same material batches as the rest of the flat.
 // Only a grabbed or disturbed object enters the simulation.
 const propBounds=new T.Box3(),pieceBounds=new T.Box3(),propPiece=new T.Matrix4();
-const fragileProps=new Set(['mug','glass','bottle','vase','plant','bowl','plate']);
+const fragileProps=new Set(['mug','glass','bottle','vase','plant','bowl','plate','lamp','clock','frame']);
 const softProps=new Set(['pillow','linen','hat','coat']);
 function measureProp(b){
  propBounds.makeEmpty();
@@ -61,6 +61,7 @@ function propPose(b){
  for(const {l,anchor} of b.lamps){
   propOffset.copy(anchor).applyMatrix4(m);
   l.x=propOffset.x;l.y=propOffset.y;l.z=propOffset.z;
+  if(b.broken)l.s=0;
  }
 }
 const propOffset=new V(),propTurn=new T.Quaternion(),propAxis=new V(),propBasis=new T.Matrix4();
@@ -134,13 +135,22 @@ function propHint(b){
 
 // Allocate a bounded set of fragments and liquid marks with the room. No
 // new mesh, shader or texture is needed at the instant a vessel shatters.
+const chipShape=new T.CylinderGeometry(.42,.5,1,4,1,false);
+const chipVertices=chipShape.attributes.position;
+for(let i=0;i<chipVertices.count;i++){
+ const x=chipVertices.getX(i),z=chipVertices.getZ(i);
+ chipVertices.setX(i,x<-.1?x*.58:x+z*.27);
+ chipVertices.setY(i,chipVertices.getY(i)*(1+.58*z));
+}
+chipShape.computeVertexNormals();
+const chipAngles=new T.Euler(0,0,0,'YXZ');
 function propEffects(w){
  w.effects=[];
  for(const liquid of [false,true]){
   const pool=liquid?'drops':'chips';
-  const batch={parts:[]},count=liquid?36:52;
+  const batch={parts:[]},count=liquid?36:96;
   movingParts(batch,()=>{
-   for(let j=0;j<count;j++)put(liquid?round:mound,liquid?enamel:plain,whiteC,0,-60,0,1,1,1);
+   for(let j=0;j<count;j++)put(liquid?round:chipShape,enamel,whiteC,0,-60,0,1,1,1);
   },null);
   const {p,start}=batch.parts[0];
   w[pool]={cursor:0,items:[]};
@@ -152,27 +162,87 @@ function propEffects(w){
 }
 function fragmentPose(e){
  const {p,i,pos}=e;
- propPiece.makeRotationY(e.a).scale(e.size).setPosition(pos).toArray(p.matrices,i);
- p.slot=-1;p.batch.dirty=true;
+ if(e.liquid)propPiece.makeRotationY(e.a);
+ else propPiece.makeRotationFromEuler(chipAngles.set(e.tilt,e.a,0,'YXZ'));
+ propPiece.scale(e.size).setPosition(pos).toArray(p.matrices,i);
+ p.slot=p.sunSlot=-1;p.batch.dirty=true;
+}
+// Use the largest solid piece for the outer glaze, with light fracture edges.
+function shardColour(b){
+ let colour=0x94afba,largest=0;
+ for(const {p,start,rest} of b.parts){
+  if(p.batch.mat===shade||p.batch.mat===halo||p.batch.mat===bulb)continue;
+  for(let i=0;i<rest.length;i+=16){
+   const volume=Math.abs(propPiece.fromArray(rest,i).determinant());
+   if(volume<=largest)continue;
+   largest=volume;
+   const k=(start+i)/16*3,c=p.colors;
+   colour=(Math.round(c[k]*255)<<16)|(Math.round(c[k+1]*255)<<8)|Math.round(c[k+2]*255);
+  }
+ }
+ return colour;
 }
 function scatter(b,liquid){
+ if(!inside)refreshPropObstacles();
  const pool=liquid?(inside||town).drops:(inside||town).chips,r=rng('debris',pool.cursor,b.kind,time);
- for(let j=0;j<(liquid?9:13);j++){
+ const colour=liquid?0:shardColour(b),force=Math.min(1.6,b.velocity.length()*.14);
+ for(let j=0;j<(liquid?9:16);j++){
   const e=pool.items[pool.cursor++%pool.items.length],s=.023+r()*.053;
   e.pos.copy(b.point);e.v.set((r()-.5)*3,r()*1.87,(r()-.5)*3);
   if(liquid)e.v.multiplyScalar(j<4?.19:.74);
   e.a=r()*PI;e.live=true;e.blood=false;e.scale=j<4?.26+r()*.17:.064+r()*.085;
   e.size.set(s,liquid?s:.017,s*.62);
+  if(!liquid){
+   const width=Math.min(.18,Math.max(.092,b.radius))*(j<5?.78+r()*.4:.26+r()*.47);
+   e.size.set(width,.009+r()*.012,width*(.44+r()*.55));
+   e.tilt=r()*PI;e.spin=(r()-.5)*35;e.age=0;
+   e.v.multiplyScalar(.72+force*.84).addScaledVector(b.velocity,.22);
+   e.v.y=Math.min(3.6,.38+r()*(1.45+force)+Math.max(0,b.velocity.y)*.1);
+  }
   const color=liquid?(b.kind==='mug'||b.kind==='teapot'?0x69412a:0x719398):
-   b.kind==='bottle'?0x547462:b.kind==='plant'?0xa55939:j%4?0xdedacc:0x7797a2;
+   j%3===0?0xfff6df:b.kind==='plant'?(j%2?0x995130:0x587543):j%4===0?0x87b2bd:colour;
   const n=e.i/16*3;
   e.p.colors[n]=(color>>16)/255;e.p.colors[n+1]=(color>>8&255)/255;e.p.colors[n+2]=(color&255)/255;
   fragmentPose(e);
  }
 }
+function tumbleChip(w,e,dt){
+ const p=e.pos,v=e.v,h=e.size.y*.55;
+ const steps=Math.max(1,Math.ceil((v.length()+.55)*dt/.04)),t=dt/steps;
+ e.age+=dt;
+ for(let k=0;k<steps;k++){
+  const x=p.x,y=p.y,z=p.z;
+  v.y-=9.81*t;p.addScaledVector(v,t);
+  let floor=(w===town?groundLevel(p.x,p.z):w.base||0)+.031;
+  let roof=w.ceiling;
+  for(const o of w.obstacles){
+   if(p.x<o.l||p.x>o.r||p.z<o.b||p.z>o.f)continue;
+   if(y>=o.top-.002){floor=Math.max(floor,o.top);continue}
+   if(y<=o.y+.002){roof=Math.min(roof,o.y);continue}
+   if(x<o.l||x>o.r){p.x=x;v.x*=-.42}
+   else if(z<o.b||z>o.f){p.z=z;v.z*=-.42}
+  }
+  if(p.y+h>roof){p.y=roof-h;v.y=-Math.abs(v.y)*.32}
+  if(p.y<=floor+h){
+   p.y=floor+h;
+   const bounce=v.y<-.86&&e.age<3;
+   v.y=bounce?-v.y*.34:0;
+   const drag=bounce?.67:Math.exp(-10*t);
+   v.x*=drag;v.z*=drag;e.spin*=drag;
+   if(!bounce){
+    e.tilt=0;
+    if(v.x*v.x+v.z*v.z<.0064||e.age>4){e.live=false;break}
+   }
+  }
+  if(v.y)e.tilt+=e.spin*t;
+  e.a+=e.spin*t*.53;
+ }
+ fragmentPose(e);
+}
 function updateFragments(w,dt){
  for(const e of w.effects){
   if(!e.live)continue;
+  if(!e.liquid){tumbleChip(w,e,dt);continue}
   const old=e.pos.y,oldX=e.pos.x,oldZ=e.pos.z;
   e.v.y-=10*dt;e.pos.addScaledVector(e.v,dt);
   let y=(w===town?groundLevel(e.pos.x,e.pos.z):w.base||0)+.035;
@@ -200,7 +270,7 @@ function updateFragments(w,dt){
  }
 }
 function hitProp(b,speed){
- if(speed<1.17)return;
+ if(b.broken||speed<1.17)return;
  if(b.soft){if(fxEnabled())fxProp(b,speed,false);return}
  const shatter=b.fragile&&speed>4.65;
  if(shatter){
@@ -275,6 +345,7 @@ function resolveProp(w,b,held){
   b.launched=false;hitProp(b,b.velocity.length());b.velocity.multiplyScalar(-.19);
   return;
  }
+ if(w===town&&b.launched&&b.velocity.lengthSq()>9&&strikeStockWithProp(b))b.launched=false;
  for(const other of w.props){
   if(other===b||other===w.held||!propOpen(other))continue;
   propAxis.subVectors(other.point,p);
@@ -288,6 +359,10 @@ function resolveProp(w,b,held){
   b.velocity.addScaledVector(propAxis,-impulse*other.mass);
   other.spin.set(-propAxis.z,1,propAxis.x).multiplyScalar(speed);
   other.touched=true;other.age=0;other.gate=null;w.moving.add(other);
+  if(other.fragile&&!b.soft){
+   hitProp(other,speed*.78);
+   if(other.broken){propPose(other);w.moving.delete(other)}
+  }
   hitProp(b,speed*.78);
   if(b.broken)return;
  }
@@ -309,7 +384,17 @@ function settleProp(b,dt){
  return false;
 }
 function nudgeProps(dx,dz){
- if(!inside?.props||inside.seated||dx*dx+dz*dz<.000001)return;
+ if(!(inside||town).props||inside?.seated||dx*dx+dz*dz<.000001)return;
+ const chips=(inside||town).chips;
+ if(chips?.cursor)for(const e of chips.items){
+  if(e.live||e.age==null||Math.abs(e.pos.y-player.y)>.13)continue;
+  const x=e.pos.x-player.x,z=e.pos.z-player.z;
+  if(x*dx+z*dz<=0||x*x+z*z>.065)continue;
+  e.live=true;e.age=0;e.spin=12;
+  e.v.set(dx,0,dz).normalize().multiplyScalar(.85+e.size.x*4);
+  e.v.y=.47;
+ }
+ if(!inside?.props)return;
  for(const b of inside.props){
   if(b===inside.held||b.packed||b.broken||b.gate||b.point.y>player.y+.32||b.point.y<player.y-.1||inside.moving.has(b))continue;
   const x=b.point.x-player.x,z=b.point.z-player.z;
@@ -320,13 +405,15 @@ function nudgeProps(dx,dz){
  }
 }
 const holdGoal=new V();
+function refreshPropObstacles(){
+ if(town.propCenter.distanceToSquared(player)<=4)return;
+ town.propCenter.copy(player);
+ town.obstacles=town.boxes.filter(o=>o.l<player.x+16&&o.r>player.x-16&&o.b<player.z+16&&o.f>player.z-16).map(o=>o.propTop==null?o:{...o,top:o.propTop});
+}
 function updateProps(w,dt){
  if(!w?.props||!dt)return;
  const held=w.held;
- if(w===town&&(held||w.moving.size)&&w.propCenter.distanceToSquared(player)>4){
-  w.propCenter.copy(player);
-  w.obstacles=w.boxes.filter(o=>o.l<player.x+16&&o.r>player.x-16&&o.b<player.z+16&&o.f>player.z-16).map(o=>o.propTop==null?o:{...o,top:o.propTop});
- }
+ if(w===town&&(held||w.moving.size))refreshPropObstacles();
  if(held){
   camera.getWorldDirection(holdGoal).multiplyScalar(meleeWeapons[held.kind]?.55:1.09+held.radius).add(camera.position);
   holdGoal.y-=.136;

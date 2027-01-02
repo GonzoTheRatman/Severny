@@ -8,7 +8,7 @@ const {pathToFileURL}=require('node:url');
 const {installProbe}=require('./probe.cjs');
 const {summarize,percentile}=require('./metrics.cjs');
 const root=path.resolve(__dirname,'..');
-const game=path.join(root,'Северный.html');
+const game=path.join(root,'THIS ONE','Северный (Play the game! Executable).html');
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 
 function options(args){
@@ -115,7 +115,7 @@ function printPhase(p){
 
 async function main(){
   const o=options(process.argv.slice(2));
-  if(!fs.existsSync(game))throw Error('Build Северный.html first with node build.js');
+  if(!fs.existsSync(game))throw Error('Build the playable HTML first with node build.js');
   const browser=chromePath(o.browser);
   const profile=fs.mkdtempSync(path.join(os.tmpdir(),'severny-performance-'));
   let stderr='',child=null,cdp=null,report=null;

@@ -1085,6 +1085,8 @@ function makeBatch(w,b,empty=false){
    g.setDrawRange(b.geo.drawRange.start,b.geo.drawRange.count);
   }
   const m=b.mesh=new T.InstancedMesh(g,b.mat,empty?0:b.size);
+  // These batches already store world transforms in their instance buffers.
+  m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false;
   if(empty)m.instanceMatrix=new T.InstancedBufferAttribute(new Float32Array(b.size*16),16);
   m.instanceColor=new T.InstancedBufferAttribute(new Float32Array(b.size*3),3);
   b.info=new T.InstancedBufferAttribute(new Float32Array(b.size*4),4);g.setAttribute('info',b.info);
@@ -1094,9 +1096,49 @@ function makeBatch(w,b,empty=false){
   m.frustumCulled=false;w.scene.add(m);
   if(!b.mat.transparent&&!b.mat.defines.BULB)m.layers.enable(1);
    }
+// Keep the GPU allocations from the furnished boot samples. Only empty
+// meshes are shared, never a room's transforms, materials or gameplay state.
+const roomBuffers=new Map();
+let pooledRoomBytes=0;
+function releaseRoomBatch(b){
+ const m=b.mesh;
+ if(!m.roomBytes||pooledRoomBytes+m.roomBytes>32*1024*1024)return false;
+ let pool=roomBuffers.get(b.geo);
+ if(!pool)roomBuffers.set(b.geo,pool=[]);
+ if(pool.length>=48)return false;
+ m.removeFromParent();m.count=0;m.material=plain;
+ pooledRoomBytes+=m.roomBytes;
+ pool.push(m);
+ return true;
+}
+function roomBatch(w,b){
+ const pool=roomBuffers.get(b.geo);
+ let best=-1;
+ if(pool)for(let i=0;i<pool.length;i++){
+  const capacity=pool[i].instanceMatrix.count;
+  if(capacity>=b.size&&(best<0||capacity<pool[best].instanceMatrix.count))best=i;
+ }
+ if(best<0){
+  const size=b.size;
+  b.size=2**Math.ceil(Math.log2(Math.max(8,size)));
+  makeBatch(w,b,true);
+  b.size=size;
+  const g=b.mesh.geometry;
+  b.mesh.roomBytes=b.mesh.instanceMatrix.count*92+(g.index?.array.byteLength||0);
+  for(const a of Object.values(g.attributes))if(a!==b.info)b.mesh.roomBytes+=a.array.byteLength;
+ }else{
+  const m=b.mesh=pool.splice(best,1)[0];
+  pooledRoomBytes-=m.roomBytes;
+  m.material=b.mat;m.layers.set(0);
+  if(!b.mat.transparent&&!b.mat.defines.BULB)m.layers.enable(1);
+  b.info=m.geometry.attributes.info;
+  w.scene.add(m);
+ }
+ b.mesh.visible=true;b.mesh.count=b.size;b.mesh.boundingSphere=null;
+}
 function seal(w){
  for(const b of w.batches.values()){
-  makeBatch(w,b);
+  if(w===inside)roomBatch(w,b);else makeBatch(w,b);
   for(const p of b.parts){
    p.matrices=new Float32Array(p.matrices);p.colors=new Float32Array(p.colors);p.info=new Float32Array(p.info);
   }

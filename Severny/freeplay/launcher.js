@@ -4,7 +4,7 @@ function outsideOnFoot(){
  return selectedMode==='free'&&!balconyVisit&&!windowFall&&!inside&&!driving&&!riding&&!tool&&!fading;
 }
 function canLaunch(){
- if(!outsideOnFoot()||!launcher.armed||heldWeapon()||playerFall)return false;
+ if(!outsideOnFoot()||!launcher.armed||town.held||snowPlay.held||playerFall)return false;
  for(const s of sitesById.values())if(!siteRange(s))return false;
  return true;
 }
@@ -16,6 +16,15 @@ function cacheNearby(){
 }
 function claimLauncher(){
  launcher.found=launcher.armed=true;click();saveRoam();
+}
+function launcherGrips(gun){
+ const grips=new T.Group();gun.add(grips);
+ const right=wheelGrip(grips,1),left=wheelGrip(grips,-1);
+ right.hand.position.set(.028,-.135,.015);right.hand.rotation.set(0,0,Q);
+ left.hand.position.set(-.065,-.095,-.34);left.hand.rotation.set(-.25,-Q,-.52);
+ for(const {hand} of [right,left])hand.scale.multiplyScalar(1.25);
+ grips.add(new T.HemisphereLight(0xffeddb,0x939ab4,1.51));
+ grips.visible=false;return grips;
 }
 function createLauncher(){
  const gun=new T.Group();
@@ -37,7 +46,8 @@ function createLauncher(){
  part(cube,0xe05a2e,0,.16,-.21,.015,.029,.015);
  part(cube,brass,-.083,0,-.06,.01,.063,.17);
  for(let i=0;i<5;i++)part(cube,black,-.09,0,-.11+.024*i,.012,.042,.009);
- scene.add(gun);launcher.model=gun;
+ launcher.grips=launcherGrips(gun);
+ scene.add(gun);launcher.model=gun;gun.visible=false;
  const missile=new T.Mesh(round,new T.MeshBasicMaterial({color:new T.Color(8,3,.43)}));
  scene.add(missile);launcher.missile=missile;missile.visible=false;
 }
@@ -123,6 +133,7 @@ function launcherFrame(dt){
  const gun=launcher.model,armed=canLaunch(),note=$('renewNote');
  launcher.fireAge+=dt;
  gun.visible=!launcher.found||armed;
+ launcher.grips.visible=armed;
  if(!launcher.found){
   gun.position.copy(launcher.cache);gun.rotation.set(0,Q,0);gun.scale.setScalar(1.3);
  }else if(armed){

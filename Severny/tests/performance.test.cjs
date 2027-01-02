@@ -17,6 +17,36 @@ function game(source,setup){
   return {run,json:code=>JSON.parse(JSON.stringify(run(code)))};
 }
 const budget=1000/165;
+test('direct apartment spawn keeps its address, builds only the flat and exits to the correct landing',()=>{
+  const g=game(section('gameplay/player.js','function spawnAtHome(', 'const retiredRoomJobs=')+
+    section('gameplay/player.js','function changeDoor(', '// Apartment sleep.'),`
+    const OWN_DOOR='2:2',OWN_FLAT='2/19',GRAN='1/17',Q=Math.PI/2,selectedMode='free',restoring=false;
+    const town={doors:[{type:'enter',id:OWN_DOOR}]},blocks=[{},{id:2,level:3}],registry=new Map([[OWN_FLAT,{id:OWN_FLAT,floor:5}]]);
+    const events=[],window={onEnterBuilding:id=>events.push(id),onEnterApartment:id=>events.push(id),onVisitApartment(){}};
+    let inside=null,flat=null,build,group,home,rug,exteriorDoor,currentBlock,entrance,target,pitch;
+    const T={Scene:class{}},U={warmth:{value:{set(){}}},roomMask:{}},interactables=[],workshop={met:false};
+    function world(){return {doors:[]}} function spawn(){} function seal(){} function restoreBelongings(){}
+    function rememberHome(){} function retireRoom(){} function resetKeys(){} function updateSoundSpace(){}
+    function saveWalk(){events.push('save')} function apartmentScene(){events.push('flat')}
+    function stairwell(b,e){events.push('stairs:'+b.id+':'+e)}
+  `);
+  g.run('spawnAtHome()');
+  assert.deepEqual(g.json('[events,exteriorDoor.id,currentBlock.id,entrance]'),[[2,'flat','2/19','save'],'2:2',2,2]);
+  g.run("changeDoor({type:'leave'})");
+  assert.deepEqual(g.json('events.slice(-2)'),['stairs:2:2','save']);
+});
+
+test('mirror actor generation follows the same refresh deadline as the mirror draw',()=>{
+  const g=game(section('gameplay/vehicles.js','let lastMirrorTime=', 'function rearView('),`
+    let driving=true,first=false,time=1,refreshBudget=6;
+    const chase={enabled:false},keys={};
+  `);
+  assert.equal(g.run('mirrorDue()'),true);
+  assert.equal(g.run('lastMirrorTime=time;time+=.018;mirrorDue()'),false);
+  assert.equal(g.run('time+=.009;mirrorDue()'),true);
+  assert.equal(g.run('chase.enabled=true;mirrorDue()'),false);
+  assert.equal(g.run('chase.enabled=false;keys.KeyR=true;mirrorDue()'),false);
+});
 function phase({name='street',kind='gameplay',intervals=Array(165).fill(budget),work=4,clicks=[],longTasks=[],timers=[]}={}){
   let timestamp=0;
   return {name,kind,start:0,end:intervals.reduce((a,b)=>a+b,0),raf:intervals,

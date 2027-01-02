@@ -129,21 +129,33 @@ const life=await (async()=>{
  }
  const street=stream(people,true),room=stream(rooms,false),ghostStreet=stream(people,true,true);
  let batch=street,near=true,mid=true;
- const neck=new T.Matrix4(),root=new T.Matrix4(),piece=new T.Object3D(),point=new V(),Y=new V(0,1,0),spin=new T.Euler(),quat=new T.Quaternion(),scale=new V();
+ const neck=new T.Matrix4(),root=new T.Matrix4(),point=new V(),Y=new V(0,1,0),spin=new T.Euler(),quat=new T.Quaternion(),scale=new V();
+ // Limb poses are written straight to an instance buffer. A scene object
+ // would also convert each limb quaternion back to unused Euler angles.
+ const piece={position:new V(),scale:new V(),quaternion:new T.Quaternion(),matrix:new T.Matrix4()};
  function base(x,y,z,a,k=1,tilt=0,roll=0){
   root.compose(point.set(x,y,z),quat.setFromEuler(spin.set(tilt,a,roll,'YXZ')),scale.setScalar(k));
  }
- function push(i,c,fabric=0){
+ function push(i,c,fabric=0,aligned=false){
   const m=batch[i],j=m.count;
   if(j>=m.instanceMatrix.count)return;
-  piece.updateMatrix();piece.matrix.premultiply(root);m.setMatrixAt(j,piece.matrix);
+  if(aligned){
+   // Body-local axes already match the root. Scale its columns directly.
+   piece.matrix.copy(root).scale(piece.scale);
+   piece.matrix.setPosition(piece.position.applyMatrix4(root));
+  }else{
+   piece.matrix.compose(piece.position,piece.quaternion,piece.scale).premultiply(root);
+  }
+  m.setMatrixAt(j,piece.matrix);
   const data=m.geometry.attributes.info.array;
   data[j*4+2]=i===4?1:fabric;
   data[j*4+3]=c===porcelain?-1:i===6?(fabric||1):i===9?1:fabric;
   m.instanceColor.setXYZ(j,(c>>16)/255,(c>>8&255)/255,(c&255)/255);m.count++;
  }
  function part(i,c,x,y,z,w,h,d,p=0,a=0,b=0,fabric=0){
-  piece.position.set(x,y,z);piece.rotation.set(p,a,b,'YXZ');piece.scale.set(w,h,d);push(i,c,fabric);
+  piece.position.set(x,y,z);piece.scale.set(w,h,d);
+  if(p||a||b){piece.quaternion.setFromEuler(spin.set(p,a,b,'YXZ'));push(i,c,fabric)}
+  else push(i,c,fabric,true);
  }
  function oval(c,x,y,z,w,h,d,p=0,a=0,b=0){part(mid?0:8,c,x,y,z,w,h,d,p,a,b)}
  function box(c,x,y,z,w,h,d,p=0,a=0,b=0){part(1,c,x,y,z,w,h,d,p,a,b)}
@@ -1614,7 +1626,8 @@ const life=await (async()=>{
  let mirrorActors=false;
  function offscreen(x,y,z,r){
   if(inside&&eye!==exteriorEye)return false;
-  if(driving&&(x-player.x)**2+(z-player.z)**2<64)return false;
+  // Keep the entire contact radius independent of mirror refresh timing.
+  if(driving&&(x-player.x)**2+(z-player.z)**2<14*14)return false;
   bounds.center.set(x,y+.9,z);bounds.radius=r;
   if(actorView.intersectsSphere(bounds))return false;
   bounds.radius=r+3;
@@ -1628,7 +1641,7 @@ const life=await (async()=>{
   if(!inside||flat&&apartmentWindowVisible()){
    const view=inside?prepareOutsideCamera():camera;
    actorView.setFromProjectionMatrix(actorMatrix.multiplyMatrices(view.projectionMatrix,view.matrixWorldInverse));
-   mirrorActors=!!(!inside&&driving&&!chase.enabled&&!keys.KeyR&&cockpit?.rearCam);
+   mirrorActors=!!(!inside&&mirrorDue()&&cockpit?.rearCam);
    if(mirrorActors)mirrorActorView.setFromProjectionMatrix(actorMatrix.multiplyMatrices(cockpit.rearCam.projectionMatrix,cockpit.rearCam.matrixWorldInverse));
    eye=inside?exteriorEye.set(currentBlock.x,0,currentBlock.z):player;
    draw(street,()=>{
@@ -1669,7 +1682,11 @@ const life=await (async()=>{
     await loading('Жители и транспорт',.94);
     for(const m of b){m.count=1;m.visible=true}
     renderer.setRenderTarget(target);
-    if(renderer.compileAsync)await renderer.compileAsync(w,camera);
+    if(renderer.compileAsync){
+     const models=new T.Group();
+     models.children=b;
+     await renderer.compileAsync(models,camera,w);
+    }
     renderer.render(w,camera);
     for(const m of b){m.count=0;m.visible=false}
    }

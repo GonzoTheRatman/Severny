@@ -68,8 +68,7 @@ function indoorNow(){
 function updateSoundSpace(){
  if(!ac)return;
  const room=indoorNow();
- if(fxEnabled())echo.gain.setTargetAtTime(room?(flat?.091:.205):driving?.061:.027,ac.currentTime,.065);
- else{echo.gain.cancelScheduledValues(ac.currentTime);echo.gain.value=room?(flat?.13:.31):.038}
+ echo.gain.setTargetAtTime(room?(flat?.064:.126):driving?.042:.021,ac.currentTime,.065);
 }
 function pulse(kind,f,to,cut,volume,duration,wait=0){
  if(!ac)return;
@@ -77,7 +76,7 @@ function pulse(kind,f,to,cut,volume,duration,wait=0){
  v.gain.exponentialRampToValueAtTime(volume,t+Math.min(.035,duration*.18));
  v.gain.exponentialRampToValueAtTime(.0001,t+duration);
  if(f)v.n.frequency.exponentialRampToValueAtTime(to,t+duration);
- if(fxEnabled()&&kind==='noise')v.n.start(t,fxRandom()*3);else v.n.start(t);
+ if(kind==='noise')v.n.start(t,fxRandom()*3);else v.n.start(t);
  v.n.stop(t+duration+.01);
 }
 // Short in-world sounds share the existing effects bus, filter and room echo.
@@ -121,38 +120,29 @@ function click(){
  if(fxPlay('switch',.68))return;
  pulse('noise',0,0,5400,.16,.061);pulse('triangle',1100,430,2100,.075,.05,.024);
 }
-function step(s){
- if(fxEnabled()){fxStep(s);return}
- const cut=s==='snow'?4700:s==='concrete'?1660:s==='asphalt'?2710:s==='wood'?760:1100;
- pulse('noise',0,0,cut,s==='snow'?.24:.12,s==='snow'?.31:.156);
- pulse('sine',s==='wood'?164:105,51,360,.16,.23);
- if(s==='snow')for(let j=0;j<4;j++)pulse('noise',0,0,2600+soundR()*4000,.12,.064,.03+j*.038);
-}
 function audio(){
  if(!ac)return;
- motorAudio();
  let near=40;
  for(let i=0;i<town.hums.length;i++)if(!town.hums[i].site?.down)near=Math.min(near,town.hums[i].distanceTo(player));
  const t=ac.currentTime;
  const indoorHere=indoorNow();updateSoundSpace();
- const v2=fxEnabled();
- if(v2||fxMix.output)fxTick(indoorHere);
+ fxTick(indoorHere);
  const plantRoom=!inside&&inStation(player.x,player.z);
  const motor=plantRoom?.36+.64*sat(1-Math.hypot(player.x+98,player.z+266)/44):0;
- const windLevel=v2?(summerActive()?.34:.63):1;
+ const windLevel=summerActive()?.31:.53;
  windSound.gain.setTargetAtTime(windLevel*(plantRoom?.016:indoorHere?.034:driving?.087:.26)*(.51+wx.wind+.23*Math.sin(time*.58)),t,.15);
  windSound.filter.setTargetAtTime(190+wx.wind*710+Math.sin(time*.3)*70,t,.15);
  hum.gain.setTargetAtTime(plantRoom?.126*motor*(1+.07*Math.sin(time*2.7)):indoorHere?0:.083*sat(1-near/18),t,.13);
- hiss.gain.setTargetAtTime(plantRoom?.056*motor:flat?(v2?.008:.025):0,t,.13);
+ hiss.gain.setTargetAtTime(plantRoom?.056*motor:flat?.008:0,t,.13);
  tvSound.gain.setTargetAtTime(inside&&!flat&&!buildingServices().power?.026*sat((Math.abs(player.x)-.84)*.5)*(.6+.4*Math.sin(time*8)):0,t,.12);
  tvSound.n.frequency.setTargetAtTime(138+Math.sin(time*14)*18,t,.04);
  if(time>nextDog){
   nextDog=time+25+soundR()*41;
-  if(!indoorHere&&!plantRoom)for(let i=0;i<3;i++)pulse('triangle',362,119,630,.035,.29,i*.43);
+  if(!indoorHere&&!plantRoom)for(let i=0;i<3;i++)pulse('triangle',362,119,630,.023,.29,i*.43);
  }
  if(time>nextTrain){
   nextTrain=time+70+soundR()*55;
-  if(!indoorHere)for(let f of [172,214,258])pulse('sine',f,f*.934,450,.024,5);
+  if(!indoorHere)for(let f of [172,214,258])pulse('sine',f,f*.934,450,.017,5);
  }
 }
 // 12b · Stage music. While the evening show is on and the player is in the hall, the

@@ -36,7 +36,7 @@ function resumeRoam(){
  for(const id of Array.isArray(data.ruins)?data.ruins:[])collapse(sitesById.get(id));
  const w=workshop;
  w.met=data.met;w.stock=data.stock.map(n=>Math.max(0,Math.floor(n)));
- if(data.admin)Object.assign(freeplayAdmin,data.admin);
+ if(data.admin)for(const key of Object.keys(freeplayAdmin))if(key in data.admin)freeplayAdmin[key]=data.admin[key];
  salvage.seed=data.seed;salvage.taken=new Set(data.taken);
  hour=data.hour;civilDay=data.civilDay;time=data.time;restoreLights(data,!!data.driving);
  Object.assign(wx,data.wx);forecast.restore(data.forecast);
@@ -72,7 +72,7 @@ function resumeRoam(){
   recentCar=driven||(data.driving||Object.values(data.level).some(Boolean)?ownCar:null);
  }
  restoreDents(data.dents);
- if(d)changeDoor(d);
+ if(d)changeDoor(d,!!apartment);
  if(data.flat)changeDoor({type:'flat',id:data.flat});
  restoreBelongings(town);
   player.fromArray(data.position);restoreGateClearance();restoreWindowTravel(data);yaw=data.yaw;pitch=data.pitch;

@@ -73,6 +73,24 @@ function removeStockModel(b){
  town.groups=town.groups.filter(g=>!model.groups.includes(g));
  town.list=town.list.filter(batch=>!model.list.includes(batch));
 }
+// Only promote a displayed item to a physics object on actual contact.
+function strikeStockWithProp(b){
+ const p=b.point,r=b.radius+.34;
+ for(let x=Math.floor((p.x-r)/4);x<=Math.floor((p.x+r)/4);x++)
+ for(let z=Math.floor((p.z-r)/4);z<=Math.floor((p.z+r)/4);z++){
+  const cell=stockCells.get(x*1024+z);
+  if(!cell)continue;
+  for(const s of cell){
+   if(s.packed||s.stock.down||s.stock.assembling||s.group.mode&&s.group.mode!==selectedMode)continue;
+   const room=stockRooms[s.stock.id];
+   if(room&&!room(p.x,p.z))continue;
+   if(s.point.distanceToSquared(p)>(b.radius+s.radius)**2)continue;
+   propAxis.subVectors(s.point,p);
+   if(propAxis.normalize().dot(b.velocity)>1.35&&takeStock(s))return true;
+  }
+ }
+ return false;
+}
 function stockFocus(limit){
  const cx=Math.floor(player.x/4),cz=Math.floor(player.z/4);
  let best=Infinity,found;

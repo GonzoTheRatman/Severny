@@ -45,7 +45,7 @@ function updateHouse(dt){
  if(!inside?.actions)return;
  const grid=buildingServices();
  for(const d of inside.actions){
-  if(d.owner?.packed)continue;
+  if(d.owner?.packed||d.owner?.broken)continue;
   // A restored fixture can have its switch on even when its supply is off.
   if(d.needsPower&&grid.power||d.needsWater&&grid.supply&&grid.return){
    if(d.t){d.t=0;poseHouse(d,0)}
@@ -124,7 +124,7 @@ function houseFocus(){
   const score=miss/(r+.044*ahead)+ahead*.1-priority;
   if(score<best&&clearHouseView(point)){best=score;choice=d}
  }
- for(const d of inside.actions)if(!d.occupied&&!d.owner?.packed&&(!d.available||d.available())){
+ for(const d of inside.actions)if(!d.occupied&&!d.owner?.packed&&!d.owner?.broken&&(!d.available||d.available())){
   test(d,d.point,d.radius,0);
   if(d.second)test(d,d.second,d.radius,0);
   if(d.t>.8&&d.openPoint)test(d,d.openPoint,d.radius,0);

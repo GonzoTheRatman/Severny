@@ -22,6 +22,8 @@ skyRT.texture.mapping=T.EquirectangularReflectionMapping;
 skyRT.texture.wrapS=T.RepeatWrapping;U.skyMap.value=skyRT.texture;
 const pmrem=new T.PMREMGenerator(renderer),probeRT=new T.WebGLCubeRenderTarget(64,{type:T.HalfFloatType});
 const probeCam=new T.CubeCamera(.08,38,probeRT);
+// Only one interior is active. Refill its filtered reflection target in place.
+let indoorProbe=null;
 let phase=-1,skyTick=-10,outsideMap=null;
 function setProbe(rt,world){
  world.scene.environment=rt.texture;
@@ -45,7 +47,7 @@ function atmosphereProbe(w){
   // Capture before assigning the new map so indirect light cannot feed back.
   U.capture.value=1;probeCam.position.copy(camera.position);
   probeCam.update(renderer,w.scene);U.capture.value=0;
-  w.probe=pmrem.fromCubemap(probeRT.texture);setProbe(w.probe,w);
+  w.probe=indoorProbe=pmrem.fromCubemap(probeRT.texture,indoorProbe);setProbe(w.probe,w);
  }
 }
 // Independent depth passes keep the directional shadow stable as the view rotates.
@@ -105,7 +107,11 @@ function depthPass(w,cam,dest,matrix){
  w.scene.overrideMaterial=null;
 }
 function shadows(w,pos=player){
- if(w===town&&(time-shadowTime>.43||(pos.x-shadowCenter.x)**2+(pos.z-shadowCenter.z)**2>6||shadowTier!==tier)){
+ const travel=(pos.x-shadowCenter.x)**2+(pos.z-shadowCenter.z)**2;
+ // At high refresh, stagger the two secondary town passes by one frame.
+ // Large movements, a new tier or a stale shadow still refresh immediately.
+ const stagger=driving&&refreshBudget<8&&mirrorDue()&&travel<10&&time-shadowTime<.45;
+ if(w===town&&(shadowTier!==tier||!stagger&&(time-shadowTime>.43||travel>6))){
   if(shadowTier!==tier){
    const n=tier>1?1024:2048;
    sunShadow=sunShadows[tier>1?1:0];U.keyDepth.value=sunShadow.depthTexture;U.invShadow.value=1/n;shadowTier=tier;
@@ -401,6 +407,7 @@ async function prepareStreets(){
  renderer.setRenderTarget(warm);
  try{
   for(const w of [rearScene,town]){
+   renderer.setRenderTarget(w===rearScene?rearTarget:warm);
    const batches=[];
    for(const b of w.list){
     await bootSlice('Буферы улиц',.9);
@@ -419,13 +426,26 @@ async function prepareStreets(){
     root.position.copy(camera.position);root.rotation.y=yaw;
     await loading('Улица и транспорт',.91);
    }
-   await loading('Компиляция улиц',.91);
-   if(renderer.compileAsync)await renderer.compileAsync(w.scene,camera);
+   // Compile a few renderables per turn. The real scene still supplies the
+   // lighting and environment. Leave every object's parent and pose intact.
+   if(renderer.compileAsync){
+    const draws=[],pending=[];
+    w.scene.traverse(m=>{if(m.isMesh||m.isPoints||m.isLine||m.isSprite)draws.push(m)});
+    for(let i=0;i<draws.length;i+=16){
+     await bootSlice('Компиляция улиц',.91);
+     const slice=new T.Group();
+     slice.children=draws.slice(i,i+16);
+     pending.push(renderer.compileAsync(slice,camera,w.scene));
+     if(pending.length===4)await Promise.all(pending.splice(0));
+    }
+    await Promise.all(pending);
+   }
    for(let i=0;i<batches.length;i+=4){
     await loading('Улица и транспорт',.91);
     const slice=batches.slice(i,i+4);
     for(const m of slice)m.visible=true;
     renderer.render(w.scene,camera);
+    if(w===town)root.visible=false;
     for(const m of slice)m.visible=false;
     await gpuBootYield('Улица и транспорт',.91);
    }
@@ -438,6 +458,7 @@ async function prepareStreets(){
 }
 // Upload the first-use effects and allocate every resolution tier before play.
 async function prepareRuntimeGraphics(){
+ await prepareTravelSounds();
  const warm=buffer(8,8,T.HalfFloatType,true),previousTier=tier;
  try{
   await loading('Эффекты и снаряжение',.94);
@@ -445,6 +466,18 @@ async function prepareRuntimeGraphics(){
   snowMeshes();
   if(!town.props)prepareOutdoorItems();
   await flushRelief();
+  if(!launcher.model)createLauncher();
+  const gun=launcher.model;
+  gun.position.set(.26,-.25,-.55).applyQuaternion(camera.quaternion).add(camera.position);
+  gun.quaternion.copy(camera.quaternion);gun.scale.setScalar(.81);
+  gun.visible=launcher.grips.visible=true;
+  try{
+   await loading('Эффекты и снаряжение',.94);
+   renderer.setRenderTarget(warm);
+   if(renderer.compileAsync)await renderer.compileAsync(gun,camera,scene);
+   renderer.render(scene,camera);
+   await gpuBootYield('Эффекты и снаряжение',.94);
+  }finally{gun.visible=launcher.grips.visible=false}
   strike.view??=makeStrikeView();
   const {scene:arms,eye,hand,boot,weapons}=strike.view;
   const views=[{scene:arms,camera:eye},{scene:wrist.world,camera:wrist.cam},{scene:atlasView.world,camera:atlasView.cam}];
@@ -487,6 +520,22 @@ async function prepareRuntimeGraphics(){
   await loading('Подготовка изображения',.99);
   treeLOD(player);atmosphereProbe(town);shadows(town);treesFor(camera);
   await gpuBootYield('Подготовка теней',.99);
+  // Exercise the real render targets, cockpit lights and instrument materials
+  // before the player enters a car. No vehicle, input or save state is touched.
+  const {root,rearCam,rearScene,rearTarget}=cockpit;
+  rearCam.position.copy(camera.position);rearCam.rotation.set(-.087,yaw+PI,0,'YXZ');
+  rearCam.updateMatrixWorld();rearScene.sky.position.copy(rearCam.position);
+  cull(rearScene,rearCam);treesFor(rearCam,rearScene.trees);
+  renderer.setRenderTarget(rearTarget);renderer.render(rearScene.scene,rearCam);
+  await gpuBootYield('Зеркала автомобиля',.99);
+  const driver=camera.clone();
+  root.position.copy(camera.position);root.rotation.y=yaw;root.visible=true;
+  driver.rotation.set(-.081,yaw,0,'YXZ');
+  driver.position.add(new V(-.34,0,.177).applyAxisAngle(up,yaw));
+  try{
+   renderer.setRenderTarget(hdr);renderer.render(town.scene,driver);
+   await gpuBootYield('Салон автомобиля',.99);
+  }finally{root.visible=false}
   renderer.setRenderTarget(hdr);renderer.render(town.scene,camera);
   await gpuBootYield('Подготовка кадра',.99);
   blit(ambientPass,occluded);await gpuBootYield('Подготовка кадра',.99);
@@ -551,9 +600,23 @@ async function prepareHomes(){
     m.instanceColor.array.set(p.colors.subarray(0,3));b.info.array.set(p.info.subarray(0,4));
    }
    renderer.setRenderTarget(warm);
+   await bootSlice('Мебель и предметы',.98);
    if(renderer.compileAsync)await renderer.compileAsync(w.scene,camera);
+   await bootSlice('Мебель и предметы',.98);
    renderer.render(w.scene,camera);
-   for(const {mesh} of w.list){await bootSlice('Мебель и предметы',.98);mesh.geometry.dispose();mesh.dispose()}
+   if(i===0){
+    // Warm the indoor cube capture and filtering path before first entry.
+    await gpuBootYield('Мебель и предметы',.98);
+    U.capture.value=1;
+    try{probeCam.update(renderer,w.scene)}finally{U.capture.value=0}
+    await gpuBootYield('Мебель и предметы',.98);
+    indoorProbe=pmrem.fromCubemap(probeRT.texture);
+    await gpuBootYield('Мебель и предметы',.98);
+   }
+   for(const b of w.list){
+    await bootSlice('Мебель и предметы',.98);
+    if(!releaseRoomBatch(b)){b.mesh.geometry.dispose();b.mesh.dispose()}
+   }
    for(const m of w.owned){m.uniforms.tex.value.dispose();m.uniforms.finishMap.value?.dispose();materials.delete(m.key);m.dispose()}
    w.contact?.dispose();w.scene.clear();
   }

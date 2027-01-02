@@ -1,55 +1,17 @@
-// Stable save IDs. New designs only need a palette, finish and stitched motif.
+// Keep the save IDs stable while using the same fabric for every colour.
 const gloveStyles=[
- {id:'depot',name:['Автобаза','Motor pool'],base:'#885837',trim:'#392c27',thread:'#e8c287',mark:'23',finish:'hide'},
- {id:'polar',name:['Полярник','Polar expedition'],base:'#275373',trim:'#142d41',thread:'#e0eee9',mark:'❄',finish:'knit'},
- {id:'rally',name:['Ралли','Rally team'],base:'#b32e24',trim:'#361f21',thread:'#fff1d2',mark:'01',finish:'race'},
- {id:'atom',name:['Атом','Atom'],base:'#c27c22',trim:'#252e31',thread:'#fff0b6',mark:'⚛',finish:'work'},
- {id:'guard',name:['Полевые','Field issue'],base:'#626841',trim:'#303524',thread:'#e6d19b',mark:'★',finish:'work'},
- {id:'night',name:['Ночная смена','Night shift'],base:'#363941',trim:'#17191e',thread:'#97c4c6',mark:'С',finish:'hide'}
+ {id:'depot',name:['Коричневые','Brown'],base:'#885837'},
+ {id:'polar',name:['Синие','Blue'],base:'#275373'},
+ {id:'rally',name:['Красные','Red'],base:'#b32e24'},
+ {id:'atom',name:['Охристые','Ochre'],base:'#c27c22'},
+ {id:'guard',name:['Оливковые','Olive'],base:'#626841'},
+ {id:'night',name:['Тёмно-серые','Charcoal'],base:'#363941'},
+ {id:'black',name:['Чёрные','Black'],base:'#18191b'},
+ {id:'white',name:['Белые','White'],base:'#ffffff'},
+ {id:'dark-green',name:['Тёмно-зелёные','Dark green'],base:'#243e2b'},
+ {id:'purple',name:['Фиолетовые','Purple'],base:'#64417c'}
 ];
 let gloves=gloveStyles[0];
-function glovePrint(style,cuff){
- const {base,thread,trim,mark,finish}=style;
- const tex=paint(512,256,g=>{
-  const r=rng('gloves',style.id);
-  rect(g,base,0,0,512,256);
-  if(cuff){
-   rect(g,trim,0,0,512,256);
-   for(let x=0;x<512;x+=8)rect(g,'#ffffff28',x,0,3,256);
-   rect(g,base,0,46,512,135);
-   for(const y of [26,194])rect(g,thread,0,y,512,9);
-   if(finish==='race')for(let j=0;j<3;j++)for(let i=0;i<32;i++)
-    rect(g,(i+j)%2?thread:trim,i*16,80+j*32,16,32);
-   else for(let i=0;i<4;i++){
-    g.fillStyle=thread;g.font='900 62px Arial';g.textAlign='center';g.fillText(mark,64+i*128,138);
-   }
-  }else{
-   // Leave the palm dark. Centre the patch on the back of the hand.
-   for(const x of [0,380])rect(g,trim,x,0,132,256);
-   for(const x of [140,362])rect(g,thread,x,0,6,256);
-   for(let i=-1;i<=1;i++){
-    const x=256+i*48;
-    line(g,trim,6,x,0,x,66,x+i*11,85);
-    for(let j=0;j<7;j++)rect(g,thread,x-1,4+j*9,2,5);
-   }
-   if(finish==='race')for(let i=0;i<12;i++)
-    rect(g,i%2?thread:trim,160+i*16,178,16,16);
-   if(finish==='work')for(let j=0;j<3;j++)line(g,thread,6,174,155+j*12,256,180+j*12,338,155+j*12);
-   if(finish==='knit')for(let i=0;i<16;i++){
-    const x=i*32;
-    line(g,thread,5,x,175,x+16,195,x+32,175);
-    line(g,thread,5,x,175,x+16,155,x+32,175);
-   }
-   dot(g,trim,256,119,51);
-   g.beginPath();g.arc(256,119,44,0,TAU);g.setLineDash([5,4]);g.strokeStyle=thread;g.lineWidth=2;g.stroke();
-   g.fillStyle=thread;g.textAlign='center';g.font='900 '+(mark.length>1?44:62)+'px Arial';g.fillText(mark,256,136);
-  }
-  if(finish==='knit'||cuff)for(let y=0;y<256;y+=5)for(let x=0;x<512;x+=8)
-   line(g,'#ffffff25',1.8,x,y,x+4,y+3,x+8,y);
-  grain(g,r,finish==='hide'?34:22);
- });
- tex.colorSpace=T.SRGBColorSpace;return tex;
-}
 const gloveKit=(()=>{
  const mat=()=>new T.MeshStandardMaterial({roughness:.8,vertexColors:true});
  const kit={back:mat(),cuff:mat(),body:mat(),welt:mat(),piping:mat(),sleeve:mat(),edge:mat()};
@@ -59,19 +21,26 @@ const gloveKit=(()=>{
   for(let i=0;i<128;i+=4)line(g,'#00000022',2,i,0,i,128);
   grain(g,rng('weave'),28);
  });
- for(const mat of [kit.body,kit.welt,kit.sleeve])mat.map=weave;
- for(const style of gloveStyles){
-  style.back=glovePrint(style,false);style.cuff=glovePrint(style,true);
-  renderer.initTexture(style.back);renderer.initTexture(style.cuff);
- }
+ weave.colorSpace=T.SRGBColorSpace;
+ kit.weave=weave;
+ kit.snowflake=paint(512,256,g=>{
+  g.drawImage(weave.image,0,0,512,256);
+  g.globalCompositeOperation='multiply';
+  rect(g,gloveStyles.find(s=>s.id==='polar').base,0,0,512,256);
+  g.globalCompositeOperation='source-over';
+  g.fillStyle='#e0eee9';g.textAlign='center';g.font='900 62px Arial';g.fillText('❄',256,136);
+ });
+ kit.snowflake.colorSpace=T.SRGBColorSpace;
+ for(const mat of [kit.back,kit.cuff,kit.body,kit.welt,kit.piping,kit.sleeve])mat.map=weave;
+ renderer.initTexture(weave);renderer.initTexture(kit.snowflake);
  return kit;
 })();
 function wearGloves(id){
  gloves=gloveStyles.find(s=>s.id===id)||gloveStyles[0];
- const k=gloveKit;
- k.body.color.set(gloves.base);k.welt.color.set(gloves.trim);k.piping.color.set(gloves.thread);
- k.back.map=gloves.back;k.cuff.map=gloves.cuff;
- k.body.roughness=k.back.roughness=gloves.finish==='hide'?.49:.85;
+ const k=gloveKit,polar=gloves.id==='polar';
+ for(const mat of [k.body,k.welt,k.piping,k.cuff])mat.color.set(gloves.base);
+ k.back.color.set(polar?'#ffffff':gloves.base);
+ k.back.map=polar?k.snowflake:k.weave;
 }
 wearGloves(gloves.id);
 function cycleGloves(dir){
@@ -92,7 +61,7 @@ function gloveForm(parent,material,rows){
   for(let j=0;j<=n;j++){
    const t=(j/n-.5)*TAU,r=d*Math.cos(t);
    verts.push(x+w*Math.sin(t),y-r*Math.sin(angle),z+r*Math.cos(angle));
-   // The right glove mirrors the pose but keeps its lettering readable.
+   // Mirror the texture along with the right glove's pose.
    uv.push(mirror?1-j/n:j/n,i/(rows.length-1));
    const facing=Math.max(0,Math.cos(t));
    const ao=(.35+.65*facing**.55)*(i===0||i===rows.length-1?.69:1);

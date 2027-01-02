@@ -83,6 +83,8 @@ try{if(localStorage.getItem(languageKey)==='ru')language='ru'}catch{}
 Object.assign(english,{
  "Загрузка города": "Loading town",
  "Инициализация": "Initializing",
+ "Запуск игры": "Starting game",
+ "Звуки": "Sound effects",
  "Текстуры": "Textures",
  "Материалы": "Materials",
  "Районы и дома": "Districts and buildings",

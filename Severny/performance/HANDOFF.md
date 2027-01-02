@@ -1,5 +1,13 @@
 # Performance handoff
 
+## Follow-up with ten-second samples
+
+The current build lives in `THIS ONE/Северный (Play the game! Executable).html`. All 231 tests and the build freshness check passed. A separate Story browser check covered both languages, home, the landing, a second flat at night, the dashboard and mirrors. Physical controller testing remains outstanding.
+
+The follow-up batches fixed cockpit parts, skips mirror-only rendering between updates, keeps nearby NPC contacts independent of mirror timing, simplifies resident transforms, skips temporary stairwell construction on direct flat loads, and stages shader and indoor reflection preparation. The performance budgets are unchanged.
+
+See `baseline.json` and `final-a.json` for headed 1080p runs on the RTX 4060. Maximum loading timer delay fell from 234.5 to 82.3 ms, but loading took 24.27 s versus 22.77 s. Driving resident CPU averaged 1.70 ms versus 1.95 ms, while overall driving CPU p95 rose from 5.70 to 6.50 ms. Investigate scene draw time, apartment entry spikes and the cockpit and atlas startup tasks next. The historical three-second results below describe the earlier build.
+
 ## Objective and status
 
 Target smooth gameplay at 165 Hz (6.06 ms per frame) with responsive menus while the game prepares as much as possible during initial loading. Total loading time is flexible. Preserve deterministic world generation, existing saves, story and freeplay behavior, and the standalone build workflow.

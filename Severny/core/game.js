@@ -67,6 +67,7 @@ function frame(now){
 await loading('Шейдеры',.692);
 await flushRelief();await prepareStreets();await prepareSun();await prepareWrist();await prepareHeldMap();await prepareHomes();await flushRelief();await prepareRuntimeGraphics();
 deferRelief=false;
+await loading('Запуск игры',.99);
 last=performance.now();frame(last);
 
 progressShare=1;booted=true;setLanguage(language);

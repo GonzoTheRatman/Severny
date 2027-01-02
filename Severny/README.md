@@ -1,6 +1,6 @@
 # Северный
 
-A riverside town to walk, drive and explore. Double-click **Северный.html** to play. It's the complete offline game, and the only file you need to share a playable copy.
+A riverside town to walk, drive and explore. In **THIS ONE**, double-click **Северный (Play the game! Executable).html** to play. It's the complete offline game, and the only file you need to share a playable copy.
 
 ## TL;DR
 
@@ -90,7 +90,7 @@ Sleeping resets other apartments and basement storage and clears temporary drops
 
 Open the **Severny** folder in a coding assistant so it can read **AGENTS.md**. Describe the change and the modes it should affect. The assistant will edit the source files and rebuild the playable copy.
 
-To rebuild yourself, double-click **Build.cmd** on Windows, or run `node build.js` with Node.js 20 or newer. No downloads or dev server are needed.
+To rebuild yourself, double-click **Build (Use to update executable).cmd** in **THIS ONE** on Windows, or run `node build.js` with Node.js 20 or newer. No downloads or dev server are needed.
 
 The Windows build displays progress, elapsed time and a completion banner. Its test environment requests silent browser runs through `SEVERNY_BUILD_SILENT`; normal gameplay audio is unchanged.
 
@@ -98,9 +98,11 @@ Browser automation can open the game with `?severnyTestAudio=1` to route game au
 
 ### Test and publish
 
-On Windows, double-click **Publish.cmd** to build, run all tests, and publish to GitHub `main` if they pass. Git and Node.js must be on PATH, and GitHub push access must already be configured. The script creates the next `vX.Y` tag and preserves the existing `Severny/` layout.
+On Windows, double-click **Publish (Use to publish).cmd** in **THIS ONE** to build, run all tests, and publish to GitHub `main` if they pass. Git and Node.js must be on PATH, and GitHub push access must already be configured. The script creates the next `vX.Y` tag and preserves the existing `Severny/` layout.
 
 To preview without committing or pushing, run `powershell -NoProfile -ExecutionPolicy Bypass -File .\Publish-Severny.ps1 -DryRun` from this folder. This still builds, tests and clones the repository. Add `-Version v2.2` to choose a version explicitly.
+
+On Windows, double-click **Dryrun (Use to dry run a publish to git).cmd** in **THIS ONE** for the same preview. It never commits or pushes.
 
 The script also checks and tests the temporary checkout before publishing. To skip this second pass, invoke the PowerShell script with `-VerifyCheckout:$false`.
 

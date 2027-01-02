@@ -5,20 +5,19 @@ function toggleSprint(){sprintToggled=!sprintToggled}
 function resetKeys(){for(const k in keys)keys[k]=false;sprintToggled=false}
 function spawn(x,y,z,a){player.set(x,y,z);yaw=a;pitch=0;stride=bob=0}
 function spawnAtHome(){
-  changeDoor(town.doors.find(d=>d.id===OWN_DOOR));
+  changeDoor(town.doors.find(d=>d.id===OWN_DOOR),true);
   changeDoor({type:'flat',id:OWN_FLAT});
   spawn(.63,0,2.2,-.18);pitch=-.08;
 }
 const retiredRoomJobs=[];
 let roomRetirementPending=false;
 function retireRoom(w){
- for(const b of w.list)retiredRoomJobs.push(()=>{b.mesh.geometry.dispose();b.mesh.dispose()});
+ for(const b of w.list)if(!releaseRoomBatch(b))retiredRoomJobs.push(()=>{b.mesh.geometry.dispose();b.mesh.dispose()});
  for(const m of w.owned){
   materials.delete(m.key);
   retiredRoomJobs.push(()=>{m.uniforms.tex.value.dispose();m.uniforms.finishMap.value?.dispose();m.dispose()});
  }
  if(w.contact)retiredRoomJobs.push(()=>w.contact.dispose());
- if(w.probe)retiredRoomJobs.push(()=>w.probe.dispose());
  w.scene.clear();
  scheduleRoomRetirement();
 }
@@ -33,7 +32,7 @@ function scheduleRoomRetirement(){
  };
  if(window.requestIdleCallback)requestIdleCallback(drain);else setTimeout(()=>drain(null),16);
 }
-function changeDoor(d){
+function changeDoor(d,directToFlat=false){
  const tunnelFrom=d.type==='tunnel'?exteriorDoor?.id:null;
  if(selectedMode==='story'&&storyDoor(d))return;
  if(d.type==='school'||d.type==='canteen'||d.type==='pharmacy'||d.type==='post'||d.type==='station'){
@@ -57,6 +56,14 @@ function changeDoor(d){
   inside=null;group=null;build=town;rug=null;
  }
  U.warmth.value.set(1,.58,.235);
+ if(d.type==='enter'||d.type==='tunnel'){
+  exteriorDoor=d.type==='tunnel'?town.doors.find(v=>v.type==='enter'&&v.id===d.id):d;
+  const ids=d.id.split(':');currentBlock=blocks[+ids[0]-1];entrance=+ids[1];
+  if(!restoring)window.onEnterBuilding(currentBlock.id);
+  // A spawn or restore immediately constructs the flat. Only its address
+  // is needed here, and saving an intermediate landing would lose the pose.
+  if(directToFlat)return;
+ }
  if(d.type==='exit'){
   const p=exteriorDoor;
   spawn(p.x+Math.sin(p.a)*2,0,p.z+Math.cos(p.a)*2,p.a+PI);
@@ -71,9 +78,6 @@ function changeDoor(d){
    if(!restoring){window.onEnterApartment(flat.id);window.onVisitApartment(flat.id)}
   }else{
    if(d.type==='enter'||d.type==='tunnel'){
-    exteriorDoor=d.type==='tunnel'?town.doors.find(v=>v.type==='enter'&&v.id===d.id):d;
-    const ids=d.id.split(':');currentBlock=blocks[+ids[0]-1];entrance=+ids[1];
-    if(!restoring)window.onEnterBuilding(currentBlock.id);
     spawn(-.97,0,4.26,0);
    }else{
     const s=flat.doorIndex?1:-1;spawn(s*2.52,(flat.floor-1)*currentBlock.level,3.54,s*Q);flat=null;
@@ -405,7 +409,8 @@ function walk(dt){
   const advance=Math.hypot(player.x-oldX,player.z-oldZ);
   if(advance&&!inside)pushSnow(player.x-oldX,player.z-oldZ);
   stride+=advance;bob+=advance*4.25;
-  if(stride>.74){stride-=.74;const floor=surface();step(floor);if(floor==='snow')snowFootprint()}
+  const pace=sprintToggled?Math.max(1.18,sprintSpeed()*.27):.74;
+  if(stride>pace){stride%=pace;const floor=surface();step(floor);if(floor==='snow')snowFootprint()}
  }else bob=Math.round(bob/PI)*PI;
  if(!tool)facing();
 }

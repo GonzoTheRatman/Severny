@@ -12,7 +12,7 @@ const sources = [
   'world/landings', 'world/interiors', 'world/cellars', 'world/gallery', 'world/prints', 'world/furniture', 'world/zhiguli', 'world/wares', 'world/apartments', 'world/environment',
   'core/saves', 'gameplay/gloves', 'gameplay/equipment', 'gameplay/held-map', 'gameplay/navigation', 'gameplay/buses', 'gameplay/elevators',
   'gameplay/vehicles', 'gameplay/chase-camera', 'gameplay/dashboard', 'gameplay/household', 'gameplay/water', 'gameplay/windows', 'gameplay/props', 'gameplay/public-items', 'gameplay/home', 'gameplay/items', 'gameplay/inventory', 'gameplay/workbench', 'ui/inventory', 'gameplay/player', 'gameplay/snow', 'gameplay/ragdolls', 'gameplay/reactions', 'gameplay/melee', 'gameplay/strikes', 'core/input', 'core/audio',
-  'freeplay/garage', 'gameplay/rebuilding', 'freeplay/launcher', 'freeplay/vegetation', 'freeplay/audio-v2', 'core/renderer',
+  'freeplay/garage', 'gameplay/rebuilding', 'freeplay/launcher', 'freeplay/vegetation', 'core/effects', 'core/renderer',
   'story/chapters-1-3', 'story/story', 'story/cinematics',
   'story/chapters-4-6', 'story/afterlife', 'story/errands', 'story/interactions', 'story/mission-select',
   'freeplay/save', 'freeplay/freeplay', 'freeplay/salvage', 'freeplay/upgrades', 'freeplay/work-order',
@@ -21,7 +21,7 @@ const sources = [
   'world/bus-model', 'world/residents', 'core/game'
 ].map(name => name + '.js');
 
-const output = 'Северный.html';
+const output = 'THIS ONE/Северный (Play the game! Executable).html';
 const read = file => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 const mode = process.argv[2];
 if (mode && !['--check', '--line', '--perf'].includes(mode)) {
@@ -78,6 +78,7 @@ const passedStatus = testStatus + 'false</script>';
 const failedStatus = testStatus + 'true</script>';
 if (!html.includes(passedStatus)) throw Error('Missing build test status marker');
 function writeGame(contents) {
+  fs.mkdirSync('THIS ONE', { recursive: true });
   fs.writeFileSync(output + '.tmp', contents);
   fs.renameSync(output + '.tmp', output);
 }

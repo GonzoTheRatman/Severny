@@ -61,10 +61,6 @@ function drawFreeAdmin(message=''){
  const toggle=(ru,en,on,action)=>add((on?'✓  ':'○  ')+t(ru,en),action,on);
  toggle('Всегда день','Always Day',a.light==='day',()=>{a.light=a.light==='day'?'':'day';daylight(0)});
  toggle('Всегда ночь','Always Night',a.light==='night',()=>{a.light=a.light==='night'?'':'night';daylight(0)});
- toggle('Аудио v2','Audio v2',a.audioV2,()=>{
-  a.audioV2=!a.audioV2;
-  if(ac){audio();click()}
- });
  toggle('Объявления и заезды','Notices and circuits',a.notices,()=>{
   a.notices=!a.notices;
   if(!a.notices){
