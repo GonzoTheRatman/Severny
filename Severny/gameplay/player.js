@@ -117,8 +117,7 @@ function interact(){
 }
 function facing(){
  if(snowPlay.held){
-  target=null;$('hint').textContent=snowStackSpot(snowPlay.held)?bi('E  Бросить снежок   /   G  Сложить','E  Throw snowball   /   G  Stack'):
-   bi('E  Бросить снежок   /   G  Положить','E  Throw snowball   /   G  Set down');return;
+  target=null;$('hint').textContent=controlKey('E','A','×')+'  '+bi('Бросить снежок','Throw snowball')+'   /   '+controlKey('G','X','□')+'  '+(snowStackSpot(snowPlay.held)?bi('Сложить','Stack'):bi('Положить','Set down'));return;
  }
  if(scrapDropFocus())return;
  if((inside||town).held){propHint((inside||town).held);return}
@@ -162,7 +161,7 @@ function facing(){
  }
  if(selectedMode==='story'&&storyPrompt(near))return;
  if(personalDoor(near)&&Math.abs(near.x-player.x)*Math.abs(look.z)+Math.abs(near.z-player.z)*Math.abs(look.x)<.85){
-  target=near;$('hint').textContent='E  '+tr(interactionLabel(near))+'   /   H  '+bi('Оформить дверь','Customise door');return;
+  target=near;$('hint').textContent=controlKey('E','A','×')+'  '+tr(interactionLabel(near))+'   /   '+controlKey('H','Back','Create')+'  '+bi('Оформить дверь','Customise door');return;
  }
  if(flat||inside?.cellarH&&(player.y<-.5||inside.props.some(b=>b.touched)))near=houseFocus()||near;
  if(!inside)near=outdoorFocus()||near;
@@ -173,7 +172,7 @@ function facing(){
  if(!near&&busPrompt())return;
  if(!near)near=snowFocus();
  // Check the time again even if the player is still looking at the same bed.
- if(near!==target||near?.type==='bed'){
+ if(near!==target||near?.type==='bed'||near?.type==='snow'){
   target=near;
   $('hint').textContent=near?tr(interactionLabel(near)):'';
  }
@@ -188,7 +187,7 @@ function interactionLabel(d){
   case 'culture':return player.x<d.x?'Войти в Дом культуры':'Выйти на улицу';
   case 'grocer':return player.x>d.x?'Войти в магазин':'Выйти на улицу';
   case 'npcCar':case 'car':return 'Сесть в машину';
-  case 'snow':return d.pickup?bi('E  Поднять снежок','E  Pick up snowball'):bi('E  Слепить снежок','E  Pack snowball');
+  case 'snow':return controlKey('E','A','×')+'  '+(d.pickup?bi('Поднять снежок','Pick up snowball'):bi('Слепить снежок','Pack snowball'));
   case 'gymTrainer':return bi('Поговорить с тренером','Talk to trainer');
   case 'bed':return 'Лечь спать';
   case 'enter':return 'Войти';
@@ -329,7 +328,7 @@ function surface(x=player.x,z=player.z){
  if(inSchool(x,z)||inCanteen(x,z)||inStation(x,z)||inPost(x,z)||inPharmacy(x,z)||hallLevel(x,z)||inShop(x,z)||squareLevel(x,z)||inRuin(x,z))return 'concrete';
  if(onLot(x,z)||roadAt(x,z))return 'asphalt';
  if(roadAt(x,z,walkWidth)||approaches.some(a=>contains(a,x,z)))return 'concrete';
- return 'snow';
+ return summerActive()?'grass':'snow';
 }
 const sprintSpeed=()=>Math.max(3.96+.6*inventory.sprintUpgrades,selectedMode==='free'&&freeplayAdmin.maxSprint?25:0);
 let gymChoice=0;
@@ -343,7 +342,7 @@ function drawGymTrainer(){
   '<blockquote>'+t('«Хочешь бегать быстрее? Есть кое-что. Эффект останется навсегда».','“Want to run faster? I have something for you. The effect lasts forever.”')+'</blockquote>'+
   '<div class="woBody"><div class="woList">'+options.map((label,i)=>'<div class="'+(gymChoice===i?'current':'')+'">'+label+'</div>').join('')+'</div>'+
   '<div class="woInfo"><strong>'+t('Скорость бега','Sprint speed')+'</strong><p>'+sprintSpeed().toFixed(2)+' → '+(sprintSpeed()+.6).toFixed(2)+' '+t('м/с','m/s')+'</p></div></div>'+
-  '<div class="woFoot">↑ ↓ &nbsp; '+t('Выбор','Select')+' &emsp; E &nbsp; '+t('Подтвердить','Confirm')+' &emsp; Esc &nbsp; '+t('Уйти','Leave')+'</div>';
+  '<div class="woFoot">'+controlKey('↑ ↓','D-pad ↑ ↓')+' &nbsp; '+t('Выбор','Select')+' &emsp; '+controlKey('E','A','×')+' &nbsp; '+t('Подтвердить','Confirm')+' &emsp; '+controlKey('Esc','B','○')+' &nbsp; '+t('Уйти','Leave')+'</div>';
  el.hidden=false;
 }
 function gymTrainerKey(code){

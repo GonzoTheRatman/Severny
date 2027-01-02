@@ -132,5 +132,5 @@ function rebuild(s,held,dt){
  saveWalk();
 }
 function rebuildHint(){
- return 'E · '+bi('Удерживать для восстановления','Hold to rebuild')+'  '+Math.floor((assembly?.t||0)*100)+'%';
+ return controlKey('E','A','×')+' · '+bi('Удерживать для восстановления','Hold to rebuild')+'  '+Math.floor((assembly?.t||0)*100)+'%';
 }

@@ -29,8 +29,8 @@ function setProbe(rt,world){
  U.probeSize.value.set(1/rt.width,1/rt.height,Math.log2(rt.height)-2);
 }
 function atmosphereProbe(w){
- const edge=Math.min(hour-9.5,16-hour);
- const key=(wx.age<20?wx.from:wx.to)*10+(edge< -1.3?0:edge<-.5?1:edge<.4?2:edge<1.6?3:4)+(hour<12.75?50:0);
+ const edge=daylightEdge();
+ const key=100*U.summer.value+(wx.age<20?wx.from:wx.to)*10+(edge< -1.3?0:edge<-.5?1:edge<.4?2:edge<1.6?3:4)+(hour<12.75?50:0);
  if(time-skyTick>.35||(!inside&&phase!==key)){
   blit(paintSky,skyRT);skyTick=time;
   renderer.setRenderTarget(null);

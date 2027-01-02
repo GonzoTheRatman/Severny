@@ -59,6 +59,11 @@ function drawFreeAdmin(message=''){
  const toggle=(ru,en,on,action)=>add((on?'✓  ':'○  ')+t(ru,en),action,on);
  toggle('Всегда день','Always Day',a.light==='day',()=>{a.light=a.light==='day'?'':'day';daylight(0)});
  toggle('Всегда ночь','Always Night',a.light==='night',()=>{a.light=a.light==='night'?'':'night';daylight(0)});
+ toggle('Лето','Summer',a.summer,()=>{
+  a.summer=!a.summer;
+  if(a.summer){resetSnowPlay();target=null;$('hint').textContent=''}
+  weather(0);daylight(0);
+ });
  toggle('Бесплатные улучшения','Free car upgrades',a.freeUpgrades,()=>{a.freeUpgrades=!a.freeUpgrades});
  toggle('Максимальный бег','Max running speed',a.maxSprint,()=>{a.maxSprint=!a.maxSprint});
  add(t('Улучшить текущую машину','Fully upgrade current car'),()=>{maxUpgradeCar(driving);return t('Машина улучшена','Car fully upgraded')},false,!driving);

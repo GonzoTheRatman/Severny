@@ -67,19 +67,26 @@ function renderBag(){
   const sum=[0,0,0];for(const [,v] of eligible)sum.forEach((n,i)=>sum[i]+=itemInfo(v)[3+i]);
   if(usingPad){
    if(ledger.bulkPending){ledger.bulkPending=false;dismantle(eligible.map(([id])=>id))}
-   else{ledger.bulkPending=true;bulk.textContent=bi('Подтвердить разборку','Confirm dismantling')+' ('+eligible.length+')';$('bagNote').textContent=materialText(sum)}
+   else{ledger.bulkPending=true;bulk.textContent=bi('Подтвердить разборку','Confirm dismantling')+' ('+eligible.length+')';$('bagNote').dataset.controlHint='';$('bagNote').textContent=materialText(sum)}
    return;
   }
   if(confirm(bi('Разобрать предметы','Dismantle items')+' ('+eligible.length+')?\n'+materialText(sum)))dismantle(eligible.map(([id])=>id));
  };
  showItem(list.find(g=>g[0][0]===ledger.key));
 }
+const bagPreviewHint=()=>usingPad?bi('Правый стик — вращение · LT / RT — масштаб','Right stick — rotate · LT / RT — zoom'):bi('Вращение мышью · колесо — масштаб','Drag to rotate · scroll to zoom');
+const bagEmptyHint=()=>controlKey('G','X','□')+bi(' — взять предмет, ',' — pick up an object, ')+controlKey('P','RB','R1')+bi(' — упаковать.',' — pack it.');
+function refreshBagControlHints(){
+ const note=$('bagNote'),desc=$('bagDesc');
+ if(note?.dataset.controlHint==='preview')note.textContent=bagPreviewHint();
+ if(desc?.dataset.controlHint==='empty')desc.textContent=bagEmptyHint();
+}
 function showItem(group){
  const actions=$('bagActions'),title=$('bagDetail').querySelector('h3');
- disposePreview();actions.replaceChildren();$('bagNote').textContent=ledger.note||bi('Вращение мышью · колесо — масштаб','Drag to rotate · scroll to zoom');
+ disposePreview();actions.replaceChildren();$('bagNote').textContent=ledger.note||bagPreviewHint();$('bagNote').dataset.controlHint=ledger.note?'':'preview';$('bagDesc').dataset.controlHint='';
  if(!group){
   title.textContent=ledger.sort==='star'?bi('Нет избранного','No favourites'):bi('Сумка пуста','Your bag is empty');
-  $('bagDesc').textContent=bi('G — взять предмет, P — упаковать.','Pick up an object with G and pack it with P.');
+  $('bagDesc').textContent=bagEmptyHint();$('bagDesc').dataset.controlHint='empty';
   $('bagYield').textContent='';return;
  }
  const [id,item]=group[0],info=itemInfo(item);
@@ -97,7 +104,7 @@ function showItem(group){
   const busy=!!(inside||town).held;
   action(bi('Взять','Equip'),()=>{closeBag();equipItem(id)},busy);
   action(bi('Выложить','Drop'),()=>{closeBag();equipItem(id,true)},busy);
-  if(busy)$('bagNote').textContent=bi('Сначала освободите руки.','Free your hands first.');
+  if(busy){$('bagNote').dataset.controlHint='';$('bagNote').textContent=bi('Сначала освободите руки.','Free your hands first.')}
  }
  previewItem(item);
 }

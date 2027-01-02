@@ -12,12 +12,20 @@ const upgradeList=[
  ['paint','Эмаль','Paint','Выберите цвет кузова','Choose a body colour'],
  ['horn','Сигнал','Horn','Сигнал в машине · H','Sound your horn · H']
 ];
+function upgradeControlDescription(key,description){
+ if(!usingPad)return description;
+ if(key==='brakes')return description.replace(bi('Пробел','Space'),controlKey('Space','LB','L1'));
+ if(key==='nitro')return description.replace('Shift + W',controlKey('Shift + W','B + RT','○ + R2'));
+ if(key==='lamps')return description.replace(/F$/,controlKey('F','X','□'));
+ if(key==='horn')return description.replace(/H$/,controlKey('H','D-pad →'));
+ return description;
+}
 const finishes=[
  ['Заводская','Factory',0x8b948e],['Морская волна','Sea green',0x39847d],['Пломбир','Vanilla',0xf3ddad],
  ['Рябина','Rowan red',0xb5392d],['Голубая льдина','Glacier blue',0x89bacc],['Баклажан','Aubergine',0x57344d]
 ];
 const horns=[['Штатный','Stock',330],['Бас','Bass',170,215],['Такси','Taxi',410,510],['Баржа','Barge',119,151],['Экспресс','Express',295,386,480]];
-const freeplayAdmin={light:'',freeUpgrades:false,maxSprint:false};
+const freeplayAdmin={light:'',summer:false,freeUpgrades:false,maxSprint:false};
 function newCarState(){return {
  level:Object.fromEntries(upgradeList.map(([key])=>[key,0])),
  owned:{paint:new Set([0]),horn:new Set([0])},fuel:100,nitro:100,boost:false

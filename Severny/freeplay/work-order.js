@@ -41,7 +41,7 @@ document.addEventListener('wheel',e=>{
  if(active&&tool==='workshop'&&e.deltaY)orderKey(e.deltaY>0?'ArrowDown':'ArrowUp');
 },{passive:true});
 function drawOrder(){
- const t=bi,el=$('workOrder'),atShop=order.page==='garage',enter='E',exit='Esc';
+ const t=bi,el=$('workOrder'),atShop=order.page==='garage',enter=controlKey('E','A','×'),exit=controlKey('Esc','B','○');
  const header='<div class="woHead"><strong>'+t('Гараж Ивана','Ivan’s garage')+'</strong><span>№ 23 &nbsp; / &nbsp; '+t('Речной посёлок','Riverside')+'</span></div>';
  if(order.page==='intro'){
   el.innerHTML=header+'<blockquote>'+t(
@@ -72,10 +72,10 @@ function drawOrder(){
   order.page==='estimate'?t('Остановитесь в боксе','Stop inside the service bay'):
   '';
  el.innerHTML=header+'<div class="woBody"><div class="woList">'+list+'</div>'+
- '<div class="woInfo"><small>'+detail+'</small><strong>'+t(ru,en)+'</strong><p>'+t(descRU,descEN)+'</p>'+
+ '<div class="woInfo"><small>'+detail+'</small><strong>'+t(ru,en)+'</strong><p>'+upgradeControlDescription(key,t(descRU,descEN))+'</p>'+
  '<small>'+t('В наличии / Нужно','In stock / Required')+'</small>'+materials+
  '<div class="woAction">'+action+'</div><em>'+(order.result||status)+'</em></div></div>'+
- '<div class="woFoot">↑ ↓ &nbsp; '+t('Выбор','Select')+' &emsp; ← → &nbsp; '+t('Цвет','Paint')+' &emsp; '+exit+' &nbsp; '+t('Закрыть','Close')+'</div>';
+ '<div class="woFoot">'+controlKey('↑ ↓','D-pad ↑ ↓')+' &nbsp; '+t('Выбор','Select')+' &emsp; '+controlKey('← →','D-pad ← →')+' &nbsp; '+t('Цвет','Paint')+' &emsp; '+exit+' &nbsp; '+t('Закрыть','Close')+'</div>';
 }
 
 function freeplayHUD(dt){

@@ -140,7 +140,7 @@ function busPrompt(){
 }
 // Bottom-left panel: the door lamp, plus the one time that matters next.
 function busPanelUpdate(){
- const panel=$('busPanel'),key='E';
+ const panel=$('busPanel'),key=controlKey('E','A','×');
  const shown=active&&!intro&&!fading&&!lift&&!tool&&!inside&&!driving&&!blow;
  const d=shown&&(riding?riding.stop:nearStop());
  if(!d){panel.hidden=true;return}

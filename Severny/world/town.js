@@ -234,6 +234,7 @@ function treeLOD(eye=player){
 // shadow, appear in a mirror, or be visible through an apartment window.
 function treesFor(cam,batches=treeBatches){
  treeFrustum.setFromProjectionMatrix(treeVP.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
+ if(U.summer.value||batches.leaves)summerVegetation(cam,batches);
  for(const m of batches)m.count=0;
  for(let i=0;i<nearTrees.length;i++){
   const t=nearTrees[i];

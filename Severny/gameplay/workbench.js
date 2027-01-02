@@ -28,7 +28,7 @@ function benchFocus(){
   if(a<.14||a>2.36||houseRay.lengthSq()-a*a>.49)continue;
   if(!inside&&x===-68&&!inStation(player.x,player.z))continue;
   target=benchTarget;
-  $('hint').textContent='E   '+bi('Верстак · разобрать вещи','Workbench · dismantle items');
+  $('hint').textContent=controlKey('E','A','×')+'   '+bi('Верстак · разобрать вещи','Workbench · dismantle items');
   return true;
  }
  return false;

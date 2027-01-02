@@ -30,6 +30,15 @@ function section(file, start, end) {
 const streetDefinitions = section('world/town.js', 'const northSouth=', 'function cutStrip(');
 const navigation = read('gameplay/navigation.js');
 
+test('wiki search matches categories, bindings and explanations in both languages', () => {
+  const g = game(section('ui/controls.js', 'const controlGroups=', 'function renderControlGroups()'));
+  assert.equal(g.run("controlSearchMatches(['Driving','Вождение'],controlGroups[2][2][0],['вождение','газ'])"), true);
+  assert.equal(g.run("controlSearchMatches(['Driving','Вождение'],controlGroups[2][2][0],['accelerate','rt'])"), true);
+  assert.equal(g.run("controlSearchMatches(['Driving','Вождение'],controlGroups[2][2][0],['accelerate','snowball'])"), false);
+  assert.equal(g.run("controlSearchMatches(['Driving','Вождение'],controlGroups[2][2][0],[])"), true);
+  assert.equal(g.run("psButtonText('A / B / LB + RT / Start')"), '× / ○ / L1 + R2 / Options');
+});
+
 test('standalone build is current and parses', () => {
   const result = spawnSync(process.execPath, ['build.js', '--check'], { cwd: root, encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr || result.stdout || String(result.error));

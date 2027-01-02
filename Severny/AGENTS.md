@@ -2,6 +2,8 @@
 
 Edit the smallest relevant source files. Start with `rg -n 'symbol' folder/` and read the matching functions. The generated game, backup and compressed library are excluded from normal ripgrep searches. Avoid loading them into context.
 
+Several chats may work in this folder at once. Check the current files before editing, preserve unrelated changes, and avoid reverting another task's work. If a build references a temporarily missing file, check whether concurrent work is still in progress before changing the build list.
+
 ## Find the right code
 
 | Change | Start here |
@@ -14,9 +16,13 @@ Edit the smallest relevant source files. Start with `rg -n 'symbol' folder/` and
 | Buses in both modes | `gameplay/buses.js` for line, stops, timetable, riding and map overlay. `world/bus-model.js` draws buses and passengers at the nine stops with the resident streams |
 | Walk, collision, doors, sleep, player spawn | `gameplay/player.js` |
 | Prompts and actions | `facing`, `interactionLabel`, `interact` in player.js. Campaign overrides in `story/interactions.js` |
-| Controls, keyboard and mouse, pointer lock, car gamepad (driving only) | `core/input.js`. Pad polling runs only while `driving`. Steering in `gameplay/vehicles.js` reads `padIn.lx` |
+| Controls, keyboard and mouse, pointer lock, gamepad | `core/input.js` handles keyboard and mouse. `core/controller.js` handles gamepad polling, bindings, menus and displayed button labels. Steering in `gameplay/vehicles.js` reads `padIn.lx`. |
+| Game Wiki and control explanations | `ui/controls.js` contains bilingual entries, search and categories. The dialog is in `index.html` and its styles are in `style.css`. Keep controller display labels consistent with `padLabel`. |
 | First-person hands and glove designs | `gameplay/gloves.js` contains the style catalogue, fabrics and wheel grips. Use a unique stable ID for new styles. Map and watch poses use the same materials in `gameplay/held-map.js` and `gameplay/equipment.js`. |
 | Cars, driving, mirrors | `gameplay/vehicles.js` |
+| Driving camera and dashboard | `gameplay/chase-camera.js` and `gameplay/dashboard.js` |
+| Melee and combat feedback | `gameplay/melee.js`, `gameplay/strikes.js`, `gameplay/reactions.js` and `gameplay/ragdolls.js` |
+| Seasonal Freeplay vegetation | `freeplay/vegetation.js` |
 | Map, watch, lifts | `gameplay/equipment.js` prints the plan and draws the watch, `gameplay/held-map.js` handles the folded sheet, gloves and live markers, `gameplay/elevators.js` covers lifts |
 | Map cursor, Free Roam routing and arrows | `gameplay/navigation.js`. Street geometry comes from `northSouth` and `eastWest` in `world/town.js`. Check `world/residents.js` traffic corridors, pedestrian links and vehicle save indices after road changes |
 | Blocks, apartment IDs, streets, trees, snow banks | `world/town.js` including `townscape` |
@@ -46,9 +52,13 @@ Edit the smallest relevant source files. Start with `rg -n 'symbol' folder/` and
 ## Build and verify
 
 - Run `node build.js` after edits, then `node build.js --check`. No package install. The check verifies syntax and output freshness. Test changed gameplay separately.
+- Pay attention to automated test results. Builds run the suite automatically and may still exit successfully when tests fail. Investigate failures and report any unresolved ones.
+- Use `node --test` for full test output. `node build.js --check` checks freshness without running tests. A successful build alone does not establish that tests passed.
+- When adding or changing features, consider regression coverage in `tests/game.test.cjs`. Add focused tests for new logic and relevant edge cases where practical, including both modes for shared mechanics. Run `node --test` for details when needed. Keep tests fast and use isolated state without touching player saves.
 - Open `Северный.html` to play. Never edit this generated file directly. Map a browser error line back to source with `node build.js --line 7000` using the number from the current build.
 - Use the backquote key for mission select. Practice uses tab-local storage. Return to the campaign via the same menu. Use a separate browser profile for save or restart tests.
 - Check both modes for shared changes and both languages for text changes.
+- Headless tests use browser stubs. Check visual changes, input feel and physical controllers in the browser when practical, and state what remains unverified.
 
 ## Keep changes local
 
@@ -56,3 +66,4 @@ Edit the smallest relevant source files. Start with `rg -n 'symbol' folder/` and
 - A new building needs placement in `townscape`. Check collisions, door targets, map footprints and NPC routes as applicable. World units are metres, north is negative Z. Interiors use local coordinates.
 - Preserve seed `817033`, random stream order, door IDs, car indices and save keys unless deliberately migrating them. A door like `2:2` means block and entrance. A flat like `2/19` means block and apartment.
 - Freeplay has no campaign step. Keep shared mechanics in gameplay and put mission effects in story. Campaign data must stay JSON-serializable. Check `resumeWalk` and the mission jump fixtures when changing steps.
+- Publishing instructions are in `SKILLS.md`. Follow the current user request for whether to publish. Published versions use the next `vX.Y` tag unless the user specifies otherwise.

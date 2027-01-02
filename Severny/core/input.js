@@ -28,7 +28,7 @@ canvas.addEventListener('mousedown',e=>{
 document.addEventListener('mouseup',e=>{if(e.button===2)keys.mapMouse=false});
 canvas.addEventListener('click',e=>{
   if(e.button!==0||!active||missionMenu.open||guideDialog.open||$('restartDialog').open)return;
-  if(document.pointerLockElement!==canvas){usingPad=false;startWalk();return}
+  if(document.pointerLockElement!==canvas){setInputDevice(false);startWalk();return}
   if(playerFall)return;
   if(heldWeapon()){startStrike(false);return}
   if(canLaunch()){launch();return}
@@ -57,7 +57,7 @@ function onKeyDown(e,fromPad=false){
   }
   return;
  }
- usingPad=fromPad;
+ setInputDevice(fromPad);
  if(active&&e.code==='Escape'){
   if(tool){e.preventDefault();dismissEquipment();return}
   if(!document.pointerLockElement&&!e.repeat){
@@ -152,7 +152,7 @@ function onKeyDown(e,fromPad=false){
  }
 }
 document.addEventListener('keydown',e=>{
- usingPad=false;delete padOwned[e.code];onKeyDown(e);
+ delete padOwned[e.code];onKeyDown(e);
 });
 document.addEventListener('wheel',e=>{
  if(!active||tool!=='watch'||lift||fading||!e.deltaY)return;
@@ -168,9 +168,6 @@ document.addEventListener('mousemove',e=>{
  }
  if(active&&!fading&&lookAllowed()&&!lift){yaw-=e.movementX*.002;pitch=Math.max(-1.48,Math.min(1.48,pitch-e.movementY*.002))}
 });
-// The last device used decides which control names are shown, so mouse use switches back from the gamepad.
-document.addEventListener('mousedown',()=>{usingPad=false});
-document.addEventListener('mousemove',e=>{if(e.movementX||e.movementY)usingPad=false});
 document.addEventListener('pointerlockchange',syncPointer);
 function syncPointer(){if(atTitle||missionMenu.open||$('bag').open||!selectedMode)return;
  const locked=document.pointerLockElement===canvas;

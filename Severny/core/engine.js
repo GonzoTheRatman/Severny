@@ -192,7 +192,7 @@ Object.assign(U,{
  lampPower:uni(1),headlamps:uni(new T.Vector4()),inCar:uni(0),chassis:uni(new V()),snowField:uni(null),skyMap:uni(null),env:uni(null),probeSize:uni(new V()),keyDepth:uni(null),keyVP:uni(new T.Matrix4()),
  invShadow:uni(1/2048),flashDepth:uni(null),flashVP:uni(new T.Matrix4()),air:uni(noise),
  corrosion:uni(oxide),rustFinish:uni(relief(oxide,'RUST')),gust:uni(new T.Vector2()),
- cloudDrift:uni(new T.Vector2()),accumulation:uni(.72),temperature:uni(-18),day:uni(0),solar:uni(new V()),moon:uni(0),
+ cloudDrift:uni(new T.Vector2()),accumulation:uni(.72),temperature:uni(-18),summer:uni(0),day:uni(0),solar:uni(new V()),moon:uni(0),
  quality:uni(0),capture:uni(0),roomMask:uni(null),inFlat:uni(0)
 });
 const vertex=`
@@ -210,6 +210,14 @@ uniform float inCar;
 uniform vec2 gust;
 void main(){
  vec4 world=instanceMatrix*vec4(position,1.);
+ #ifdef LEAVES
+ world.xz+=gust*position.y*position.y*(.32*sin(clock*1.52+world.z*.41)+.14*sin(clock*3.1+world.x*1.7));
+ #endif
+ #ifdef GRASS
+ float fade=1.-smoothstep(12.,20.,distance(cameraPosition.xz,world.xz));
+ world.y=texture2D(snowField,(world.xz+512.5)/1024.).r-.024+world.y*fade;
+ world.xz+=gust*position.y*sin(clock*2.7+world.x+world.z)*.65;
+ #endif
  #ifdef TREE
  // Keep every limb on its original axis, right through the detail transitions.
  float h=position.y;
@@ -377,7 +385,7 @@ uniform sampler2D tex,finishMap,air,corrosion,rustFinish,env,keyDepth,flashDepth
 uniform vec3 ambient,sun,sunTint,haze,warmth,probeSize;
 uniform mat4 keyVP,flashVP;
 uniform vec2 gust;
-uniform float blackout,upheaval,night,density,indoor,torch,clock,invShadow,accumulation,temperature,quality,capture;
+uniform float blackout,upheaval,night,density,indoor,torch,clock,invShadow,accumulation,temperature,quality,capture,summer;
 uniform vec4 lamps[16];
 varying vec3 tint,N,P;
 varying vec2 coord;
@@ -556,7 +564,7 @@ void main(){
  float crystal=texture2D(air,coord*.38).g;
  vec3 room=environment(reflect(ray,normalize(N)),.31);
  vec3 frostColor=ambient*.9+vec3(.09,.115,.15);
- float film=frostEdge*(.18+.75*crystal)*clamp(-temperature/22.,.2,1.);
+ float film=frostEdge*(.18+.75*crystal)*clamp(-temperature/22.,.2,1.)*(1.-summer);
  if(variant>1.5){
   float rimView=pow(1.-abs(dot(normalize(N),ray)),3.);
   gl_FragColor=vec4(mix(vec3(.026,.043,.063)+room*.46,frostColor,film*.65),.37+.33*rimView+film*.28);
@@ -585,6 +593,19 @@ void main(){
  vec3 patchNoise=texture2D(air,(P.xz+P.yy*.35)*.012).rgb;
  vec3 fine=texture2D(air,P.xz*.074).rgb;
  float fbm=.55*patchNoise.r+.31*fine.r+.14*texture2D(air,P.xz*.28).r;
+ #ifdef LEAVES
+ vec2 leafUV=P.xz+vec2(.73,-.51)*P.y;
+ vec3 leaf=texture2D(air,leafUV*.034).rgb;
+ float gaps=texture2D(air,leafUV*.16).r;
+ if(leaf.r*.6+gaps*.4<.35)discard;
+ albedo*=.49+.72*leaf.g+.5*gaps;
+ n=normalize(base+vec3(leaf.r-.5,.46,leaf.b-.5));
+ rough=.91;
+ #endif
+ #ifdef GRASS
+ n=normalize(vec3(base.x*.33,1.,base.z*.33));
+ albedo*=.48+.65*coord.y;
+ #endif
  #ifdef MONUMENT
  vec2 wall=vec2(P.x+P.z,P.y);
  float runoff=texture2D(air,wall*vec2(.036,.0024)).r;
@@ -685,6 +706,27 @@ void main(){
   #ifdef CITIZEN
   snowMask=0.;rough=.84;n=base;
   #endif
+  if(summer>.5){
+   snowMask=0.;
+   #if defined(POWDER) || defined(SNOW)
+   vec3 blades=texture2D(air,P.xz*vec2(.105,.036)).rgb;
+   float lawn=.46*fbm+.32*blades.r+.22*patchNoise.g;
+   albedo=mix(vec3(.045,.098,.021),vec3(.23,.275,.065),smoothstep(.26,.73,lawn));
+   albedo*=.72+.54*blades.b;
+   #ifdef SNOW
+   if(P.y>.06&&abs(P.x)<480.&&abs(P.z)<384.)albedo=tint*tint*(.16+.14*fbm);
+   #endif
+   rough=.94;
+   #elif defined(ROAD)
+   // The winter road texture includes white slush between the wheel tracks.
+   // Keep its cracks and grit, with a tighter range of dry asphalt colours.
+   float aggregate=clamp((img.r-.58)*.16,-.065,.038);
+   albedo=vec3(.113,.108,.102)*( .76+.42*fbm)+vec3(aggregate-.012*rut);
+   wet=0.;rough=.84;n=normalize(mix(base,n,.55));
+   #elif defined(FOOTWAY)
+   albedo*=vec3(.61,.58,.52);
+   #endif
+  }
   albedo=mix(albedo,snowColor,snowMask);
   metalness*=1.-snowMask;rough=mix(rough,.92,snowMask);
   vec2 slope=(patchNoise.gb-.5)*.11+(fine.gb-.5)*.06;

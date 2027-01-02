@@ -4,24 +4,31 @@ const climates=[
  ['light snow',.009,.61,.225,.21],['blizzard',.032,1,1,1],['freezing fog',.045,.92,.035,.075]
 ];
 const forecast=rng('forecast'),wx={from:2,to:2,age:0,duration:162,snow:.23,wind:.21};
+function summerActive(){return selectedMode==='free'&&!!freeplayAdmin.summer}
+const summerClimates=[
+ ['clear',.0036,.09,0,.13],['overcast',.006,.76,0,.21],
+ ['scattered clouds',.0043,.32,0,.24],['summer haze',.009,.52,0,.36],['mist',.015,.65,0,.11]
+];
+function daylightEdge(){return summerActive()?Math.min(hour-4.5,21-hour):Math.min(hour-9.5,16-hour)}
 function cycleWeather(direction){
  const presets=[0,2,3]; // Clear, light snow, blizzard: matching snow and fog levels.
  const current=wx.to<=1?0:wx.to===2?1:2;
  const next=presets[(current+direction+presets.length)%presets.length];
  // Apply the chosen weather immediately, then resume the usual forecast.
  wx.from=wx.to=next;wx.age=150;wx.duration=312;
- weather(0);window.onWeatherChange(climates[next][0]);saveWalk();
+ weather(0);window.onWeatherChange((summerActive()?summerClimates:climates)[next][0]);saveWalk();
 }
 function weather(dt){
+ const season=summerActive()?summerClimates:climates;
  wx.age+=dt;
  if(wx.age>wx.duration){
   wx.age=0;wx.from=wx.to;wx.to=(wx.to+1+Math.floor(forecast()*4))%5;
-  wx.duration=120+forecast()*180;window.onWeatherChange(climates[wx.to][0]);
+  wx.duration=120+forecast()*180;window.onWeatherChange(season[wx.to][0]);
  }
- const a=climates[wx.from],b=climates[wx.to],t=smooth(0,39,wx.age);
+ const a=season[wx.from],b=season[wx.to],t=smooth(0,39,wx.age);
  U.density.value=mix(a[1],b[1],t);U.cloud.value=mix(a[2],b[2],t);
  wx.snow=mix(a[3],b[3],t);wx.wind=U.wind.value=mix(a[4],b[4],t);
- if((!selectedMode||story.step==='buy'||story.step==='car')&&wx.age<150&&civilDay===0){
+ if(season===climates&&(!selectedMode||story.step==='buy'||story.step==='car')&&wx.age<150&&civilDay===0){
   const w=1-smooth(120,150,wx.age);
   wx.snow=mix(wx.snow,.49,w);U.density.value=mix(U.density.value,intro?.009:.016,w);U.cloud.value=mix(U.cloud.value,.78,w);
  }
@@ -151,20 +158,25 @@ function vapour(){
 // 10 · Low winter sun, twilight and moon. One day is 1200 seconds of walking.
 const ambNight=rgb(0x121f40),ambDay=rgb(0x94bbf3),ambDusk=rgb(0x526fa1);
 const keyWarm=new V(1,.72,.42),moonlight=new V(.11,.18,.35);
+const summerAmbient=rgb(0x9ec5ed),summerSun=new V(1,.88,.66);
 function daylight(dt){
  if(selectedMode==='free'&&freeplayAdmin.light)hour=freeplayAdmin.light==='day'?12.75:0;
  else {if(hour+dt*.02>=24)civilDay++;hour=(hour+dt*.02)%24}
- const edge=Math.min(hour-9.5,16-hour);
+ const summer=summerActive(),edge=daylightEdge();
+ U.summer.value=summer?1:0;
  const sunUp=smooth(-1.16,.85,edge),day=smooth(-.04,1.55,edge),dusk=smooth(-1.36,-.13,edge)*(1-day);
  U.night.value=1-smooth(-.9,.88,edge);
  const moon=smooth(-.59,-1.82,edge),a=(hour-16)*TAU/24-.025;
- const altitude=(8+7*sat(Math.sin((hour-9.5)*PI/6.5))-22*(1-smooth(-1.16,0,edge)))*PI/180;
+ const arc=summer?48*sat(Math.sin((hour-4.5)*PI/16.5)):7*sat(Math.sin((hour-9.5)*PI/6.5));
+ const altitude=(8+arc-22*(1-smooth(-1.16,0,edge)))*PI/180;
  U.solar.value.set(Math.sin(a)*Math.cos(altitude),Math.sin(altitude),-Math.cos(a)*Math.cos(altitude));
  U.day.value=smooth(-1.08,.64,edge);U.moon.value=moon;
  U.sun.value.copy(U.solar.value);U.sun.value.y=mix(U.sun.value.y,.32,moon);U.sun.value.normalize();
- U.ambient.value.copy(ambNight).lerp(ambDusk,Math.max(dusk,sunUp)).lerp(ambDay,day);
+ U.ambient.value.copy(ambNight).lerp(ambDusk,Math.max(dusk,sunUp)).lerp(summer?summerAmbient:ambDay,day);
  U.haze.value.copy(U.ambient.value).multiplyScalar(1.6);
- U.sunTint.value.copy(keyWarm).multiplyScalar((2.8+1.6*day)*U.day.value).lerp(moonlight,moon)
+ U.sunTint.value.copy(keyWarm);
+ if(summer)U.sunTint.value.lerp(summerSun,day);
+ U.sunTint.value.multiplyScalar((2.8+1.6*day)*U.day.value).lerp(moonlight,moon)
    .multiplyScalar(1-.965*smooth(.28,.92,U.cloud.value));
  U.inCar.value=driving?1:0;
  U.lampPower.value=1+.4*(tuning()?.lamps||0);
@@ -172,7 +184,7 @@ function daylight(dt){
  if(driving&&headlights)U.headlamps.value.set(player.x-Math.sin(yaw)*1.48,player.y+.809,player.z-Math.cos(yaw)*1.48,8+yaw%TAU);
  else U.headlamps.value.w=0;
  U.inFlat.value=flat?1:0;U.indoor.value=inside?1:0;U.torch.value=flash&&!driving?1:0;U.clock.value=time;
- U.temperature.value=-13-U.night.value*12+U.cloud.value*3;
+ U.temperature.value=summer?12+13*day-4*U.cloud.value:-13-U.night.value*12+U.cloud.value*3;
  U.accumulation.value=mix(U.accumulation.value,.69+wx.snow*.26,1-Math.exp(-dt*.035));
  U.gust.value.set(wx.wind*(1+Math.sin(time*.4)*.16),wx.wind*.32);
  sky.position.copy(camera.position);

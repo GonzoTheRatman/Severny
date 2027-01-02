@@ -125,10 +125,10 @@ function rehangProp(b){
  target=null;$('hint').textContent='';click();saveWalk();return true;
 }
 function propHint(b){
- const key='G',use='E';
+ const key=controlKey('G','X','□'),use=controlKey('E','A','×');
  target=b;
  $('hint').textContent=b===(inside||town).held?
-  (meleeWeapons[b.kind]?bi('ЛКМ  Ударить   /   ','LMB  Attack   /   '):'')+use+'  '+(wallMount(b)?bi('Повесить на стену','Hang on wall'):bi('Бросить','Throw'))+'   /   '+key+'  '+bi('Опустить','Drop')+'   /   P  '+bi('Упаковать','Pack'):
+  (meleeWeapons[b.kind]?controlKey(bi('ЛКМ','LMB'),'RT','R2')+'  '+bi('Ударить','Attack')+'   /   ':'')+use+'  '+(wallMount(b)?bi('Повесить на стену','Hang on wall'):bi('Бросить','Throw'))+'   /   '+key+'  '+bi('Опустить','Drop')+'   /   '+controlKey('P','RB','R1')+'  '+bi('Упаковать','Pack'):
   key+'  '+bi('Взять в руки','Pick up')+(b.stock?' · '+itemName(b):'');
 }
 

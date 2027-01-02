@@ -236,21 +236,29 @@ body:has(#hint.motor:not(:empty)) #speech{bottom:calc(4vh + 47px)}
  #controlsTitle{margin:0;font:900 clamp(21px,3.8vh,34px)/1 var(--face);letter-spacing:-.04em;text-transform:uppercase}
  #closeControls{border:0;border-radius:0;background:var(--coal);color:var(--stock);margin:0;padding:9px 18px;font:700 14px Arial}
  #closeControls:is(:hover,:focus-visible){background:var(--printed);outline:0}
- #pcControls{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:18px}
- #pcControls section{min-width:0}
- #pcControls h3{margin:0 0 8px;font:800 19px/1.2 var(--face)}
- #pcControls dl{display:grid;grid-template-columns:max-content 1fr;gap:7px 12px;align-items:baseline;margin:0}
- #pcControls dt{font:700 13px/1.3 var(--type);color:var(--printed)}
- #pcControls dd{margin:0;font:14px/1.35 Arial}
+ #pcControls{display:grid;gap:8px}
+ .controlCategory{border:1px solid #1c211f44}
+ .controlCategory summary{padding:10px 12px;cursor:pointer;font:800 17px/1.3 var(--face)}
+ .controlCategory[open] summary{border-bottom:1px solid #1c211f44}
+ .controlCategory summary:focus-visible{outline:2px solid var(--oxide);outline-offset:-2px}
+ .controlCategory .controlRows{padding:8px}
+ #wikiSearch{margin-bottom:8px}
+ #wikiSearch label{display:block;font:700 14px/1.4 Arial;margin-bottom:4px}
+ #wikiSearch>div{display:flex;gap:8px}
+ #controlSearch{flex:1;min-width:0;padding:9px;border:1px solid #1c211f66;background:#fff9e9;color:var(--coal);font:15px Arial}
+ #clearControlSearch{margin:0;padding:8px 12px;cursor:pointer}
+ #clearControlSearch:disabled{opacity:.5;cursor:default}
+ #controlResults{font:14px/1.4 Arial;margin:4px 0 8px}
+ #controlResults:empty{display:none}
  #controlDevices{display:flex;gap:8px;margin:0 0 12px}
  #controlDevices button,.controlRows button{border:1px solid #1c211f33;background:transparent;color:var(--coal);font:600 13px/1.35 Arial;padding:8px;margin:0;border-radius:0;text-align:left;cursor:pointer}
- #controlDevices button.current,.controlRows button.current{background:var(--coal);color:var(--chalk)}
+ #controlDevices button.current,.controlRows button[aria-expanded=true]{background:var(--coal);color:var(--chalk)}
  #controlDevices button:focus-visible,.controlRows button:focus-visible,.padEditor button:focus-visible{outline:2px solid var(--oxide);outline-offset:-2px}
- #controlIllustration{display:grid;grid-template-columns:minmax(140px,260px) 1fr;gap:15px;margin-bottom:16px;align-items:center}
- #controlExample{position:static;inset:auto;width:100%;height:auto;border:1px solid #1c211f44}
- #controlDetail{font:15px/1.35 Arial;margin:0}
+ #controlIntro{font:15px/1.4 Arial;margin:0 0 16px}
+ .controlExplanation{font:15px/1.45 Arial;margin:0;padding:10px 12px;background:#fff9e963;border-left:3px solid var(--oxide)}
  .controlRows{display:grid;gap:3px}
- .controlRows button{display:grid;grid-template-columns:minmax(70px,1fr) 1fr;gap:9px;align-items:baseline;padding:6px}
+ .controlRows button{display:grid;width:100%;grid-template-columns:minmax(70px,.85fr) 1fr;gap:9px;align-items:baseline;padding:7px}
+ .controlRows button:hover{border-color:var(--coal)}
  .controlRows strong{font:700 12px/1.35 var(--type);overflow-wrap:anywhere}
  .padEditor{border:1px solid var(--coal);background:var(--stock);padding:10px;margin-top:12px;color:var(--coal);max-width:100%}
  .padEditor>strong{display:block;padding:7px;min-height:1.4em;background:#f7edd1;margin-bottom:6px}

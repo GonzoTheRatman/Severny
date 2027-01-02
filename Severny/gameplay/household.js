@@ -141,7 +141,7 @@ function housePrompt(d){
  if(d?.type==='prop'){propHint(d);return true}
  if(d?.type!=='house')return false;
  target=d;
- $('hint').textContent=(serviceFault(d)||'E   '+bi(...d.labels[+d.on]))+(d.owner?'   /   G  '+bi('Взять','Pick up'):'');
+ $('hint').textContent=(serviceFault(d)||controlKey('E','A','×')+'   '+bi(...d.labels[+d.on]))+(d.owner?'   /   '+controlKey('G','X','□')+'  '+bi('Взять','Pick up'):'');
  return true;
 }
 

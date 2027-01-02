@@ -46,6 +46,7 @@ function snowFootprint(){
  snowStamp(x+s*.105,z+c*.105,a,.055,.052);
 }
 function carSnowTracks(v,oldX,oldZ){
+ if(summerActive())return;
  const s=snowPlay,dx=player.x-oldX,dz=player.z-oldZ,distance=Math.hypot(dx,dz);
  if(s.tireCar!==v){s.tireCar=v;s.tireDistance=0}
  if(distance<.001||story.step==='ashes'||blow)return;
@@ -101,6 +102,7 @@ function nearbySnowball(){
  return found;
 }
 function snowFocus(){
+ if(summerActive())return;
  if(inside||driving||riding||balconyVisit||town.held||launcher.armed||tool||lift||fading)return;
  if(nearbySnowball())return snowPickupTarget;
  // Only offer snow play when the player aims almost vertically at the ground.

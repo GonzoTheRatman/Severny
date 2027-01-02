@@ -4,6 +4,21 @@ let padBackUsed=false;
 const padIn={lx:0,ly:0,rx:0,ry:0,gas:0,reverse:0},padPrev=[],padOwned=Object.create(null);
 const fakeKey=code=>({code,key:code,repeat:false,ctrlKey:false,metaKey:false,altKey:false,preventDefault(){}});
 const padLabel=(ps,xbox)=>sonyPad?ps:xbox;
+const controlKey=(pc,xbox,ps=xbox)=>usingPad?padLabel(ps,xbox):pc;
+function setInputDevice(pad,sony=sonyPad){
+ if(usingPad===pad&&sonyPad===sony)return;
+ usingPad=pad;sonyPad=sony;
+ document.body.classList.toggle('pad',pad);
+ if(!booted)return;
+ if(tool==='map')drawMap();
+ else if(tool==='workshop')drawOrder();
+ else if(tool==='gym')drawGymTrainer();
+ else if(tool==='bag')refreshBagControlHints();
+}
+document.addEventListener('keydown',()=>setInputDevice(false),true);
+document.addEventListener('mousedown',()=>setInputDevice(false),true);
+document.addEventListener('mousemove',e=>{if(e.movementX||e.movementY)setInputDevice(false)},true);
+document.addEventListener('wheel',e=>{if(e.deltaX||e.deltaY)setInputDevice(false)},true);
 const padArrows=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
 function stick(x,y){
  const m=Math.hypot(x,y);
@@ -30,6 +45,7 @@ function closePadEditor(commit=true){
  if(!padEditor)return;
  const {input,original,panel}=padEditor;
  if(!commit)input.value=original;
+ input.dispatchEvent(new Event('input',{bubbles:true}));
  panel.remove();padEditor=null;padFocus(input);
 }
 function openPadEditor(input){
@@ -77,7 +93,8 @@ function padMenu(root,dir,edge){
   return;
  }
  if(dir<0&&!edge(0))return;
- const buttons=[...root.querySelectorAll('button:enabled,select:enabled,input:enabled')].filter(el=>el.getClientRects().length);
+ const buttons=[...root.querySelectorAll('button:enabled,select:enabled,input:enabled,summary')].filter(el=>
+  el.getClientRects().length&&(!el.closest('details:not([open])')||el.tagName==='SUMMARY'));
  if(!buttons.length)return;
  const current=document.activeElement,i=buttons.indexOf(current);
  if(i<0){padFocus(buttons.find(el=>el.closest('#choices'))||buttons[0]);return}
@@ -108,7 +125,7 @@ function pollPad(){
   if(padIndex!==-1){
    clearPad();padIndex=-1;padPrev.length=0;padDirection=-1;padBackUsed=false;
    if(usingPad&&booted&&active&&!tool&&!menuVisible()&&!missionMenu.open)pauseGame();
-   usingPad=false;document.body.classList.remove('pad');
+   setInputDevice(false);
   }
   return;
  }
@@ -126,9 +143,8 @@ function pollPad(){
  if(released(8))padBackUsed=false;
  const [lx,ly]=stick(gp.axes[0]||0,gp.axes[1]||0),[rx,ry]=stick(gp.axes[2]||0,gp.axes[3]||0);
  if(presses||lx||ly||rx||ry||gp.buttons[6].value>.05||gp.buttons[7].value>.05){
-  usingPad=true;sonyPad=/054c|dualsense|playstation|wireless controller/i.test(gp.id);
+  setInputDevice(true,/054c|dualsense|playstation|wireless controller/i.test(gp.id));
  }
- document.body.classList.toggle('pad',usingPad);
  const dialog=document.querySelector('dialog[open]');
  const menu=dialog||((atTitle||menuVisible())?$('cover'):null);
  let dir=padArrows.findIndex((_,i)=>down(12+i));

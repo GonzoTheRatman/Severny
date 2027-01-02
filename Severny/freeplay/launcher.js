@@ -141,7 +141,7 @@ function launcherFrame(dt){
  if(dt)rebuild(near?site:null,near&&keys.KeyE,dt);
  note.hidden=!active||!outsideOnFoot()||!(near||cacheNearby()||launcher.found);
  if(note.hidden)return;
- note.textContent=near?rebuildHint():cacheNearby()?'E'+bi(' · Взять атомную базуку',' · Take the atomic bazooka'):
-  armed?(launcher.shot||launcher.blast?bi('Перезарядка…','Reloading…'):bi('ЛКМ · Огонь','Click · Fire'))+'   /   V'+bi(' · Убрать',' · Holster'):
-  'V'+bi(' · Базука',' · Bazooka');
+ note.textContent=near?rebuildHint():cacheNearby()?controlKey('E','A','×')+bi(' · Взять атомную базуку',' · Take the atomic bazooka'):
+  armed?(launcher.shot||launcher.blast?bi('Перезарядка…','Reloading…'):controlKey(bi('ЛКМ','Click'),'RT','R2')+bi(' · Огонь',' · Fire'))+'   /   '+controlKey('V','D-pad →')+bi(' · Убрать',' · Holster'):
+  controlKey('V','D-pad →')+bi(' · Базука',' · Bazooka');
 }

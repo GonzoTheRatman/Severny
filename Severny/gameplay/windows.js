@@ -107,7 +107,7 @@ function balconyWalk(dt){
  if(tool)return;
  const outward=Math.cos(yaw-p.a)<0;
  target={type:'balcony',outward};
- $('hint').textContent='E   '+(outward?bi('Спрыгнуть с балкона','Jump off balcony'):bi('Вернуться в квартиру','Return to apartment'));
+ $('hint').textContent=controlKey('E','A','×')+'   '+(outward?bi('Спрыгнуть с балкона','Jump off balcony'):bi('Вернуться в квартиру','Return to apartment'));
 }
 function useBalcony(){
  const {id,back}=balconyVisit,p=decks.get(id);

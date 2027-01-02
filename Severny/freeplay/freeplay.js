@@ -20,7 +20,7 @@ function freeplayPrompt(d){
  if(d?.type==='salvage')cue=bi('Взять · ','Collect · ')+bi(...d.item);
  if(!cue)return false;
  target=d;
- const text='E   '+cue;if($('hint').textContent!==text)$('hint').textContent=text;
+ const text=controlKey('E','A','×')+'   '+cue;if($('hint').textContent!==text)$('hint').textContent=text;
  return true;
 }
 
@@ -51,7 +51,7 @@ function scrapDropFocus(show=true){
  if(show){
   const found=scrapDropItem(),item=Array.isArray(found)?found[1]:found;
   target=scrapDropTarget;
-  const text=item?bi('E  Сдать · ','E  Deposit · ')+itemName(item)+'\n'+materialText(itemInfo(item).slice(3,6)):
+  const text=item?controlKey('E','A','×')+'  '+bi('Сдать · ','Deposit · ')+itemName(item)+'\n'+materialText(itemInfo(item).slice(3,6)):
    bi('Ящик для лома · Нет подходящих вещей','Scrap drop · No suitable items');
   if($('hint').textContent!==text)$('hint').textContent=text;
  }
