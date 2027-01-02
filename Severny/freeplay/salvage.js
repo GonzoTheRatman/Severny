@@ -4,7 +4,7 @@ const scrapKinds=[['Лом','Scrap'],['Детали','Parts'],['Редкости
 const scrapItems=[
  [['Пустая канистра','Empty fuel can'],['Гайки и болты','Nuts and bolts'],['Изолента и хомуты','Tape and clamps'],['Жесть и металлолом','Tin and scrap metal'],['Медный провод','Copper wire'],['Шланги и ремни','Hoses and belts']],
  [['Свечи зажигания','Spark plugs'],['Моторное масло','Motor oil'],['Тормозные колодки','Brake pads'],['Пружины','Coil springs'],['Автоэмаль','Enamel paint'],['Лампы и стекло','Bulbs and glass']],
- [['Крыльчатка турбины','Turbo impeller'],['Аккумулятор','Car battery'],['Баллон закиси азота','Nitrous canister'],['Подшипники','Wheel bearings'],['Октановая присадка','Octane booster']]
+ [['Крыльчатка турбины','Turbo impeller'],['Аккумулятор','Car battery'],['Дифференциал','Differential'],['Подшипники','Wheel bearings'],['Октановая присадка','Octane booster']]
 ];
 const salvage={seed:0,taken:new Set(),models:[]};
 function refreshSalvage(){

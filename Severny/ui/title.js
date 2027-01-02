@@ -39,8 +39,6 @@ try{
  autoExplore=sessionStorage.getItem(afterlifeKey)==='1';
 }catch{}
 const autoBoot=!!chosenWorld||autoFilm||autoExplore;
-let beginBoot;
-const bootChoice=new Promise(resolve=>{beginBoot=resolve});
 function showProgress(){
  const percent=Math.round(progressShare*100)+'%';
  $('loadStage').textContent=loadingMessage();
@@ -83,7 +81,7 @@ function beginChoice(id){
  // The player and audio stay inactive until the selected world is ready.
  if(!usingPad)try{$('view').requestPointerLock()?.catch(()=>{})}catch{}
  if(booted)requestAnimationFrame(()=>setTimeout(finishChoice,0));
- else requestAnimationFrame(()=>setTimeout(beginBoot,0));
+ // An in-progress preload finishes the choice once the world is ready.
 }
 function finishChoice(){
  if(!chosenWorld)return;
@@ -96,12 +94,12 @@ document.addEventListener('keydown',e=>{
  if(atTitle&&e.code==='KeyL'&&!e.repeat&&!e.ctrlKey&&!e.metaKey)setLanguage(language==='ru'?'en':'ru');
 });
 titleReady=true;drawTitle();
-// Let the menu paint, then keep the main thread free until a world is chosen.
+// Let the menu paint before preloading the shared world in small slices.
 await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
 if(!autoBoot){
  function titlePad(){
   if(chosenWorld||booted)return;
   pollPad();requestAnimationFrame(titlePad);
  }
- titlePad();await bootChoice;
+ titlePad();
 }

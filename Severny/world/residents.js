@@ -127,7 +127,8 @@ const life=await (async()=>{
    return m;
   });
  }
- const street=stream(people,true),room=stream(rooms,false),ghostStreet=stream(people,true,true);
+ const mirrorPlayer=new T.Group();mirrorPlayer.visible=false;
+ const street=stream(people,true),room=stream(rooms,false),ghostStreet=stream(people,true,true),mirrorBody=stream(mirrorPlayer,false);
  let batch=street,near=true,mid=true;
  const neck=new T.Matrix4(),root=new T.Matrix4(),point=new V(),Y=new V(0,1,0),spin=new T.Euler(),quat=new T.Quaternion(),scale=new V();
  // Limb poses are written straight to an instance buffer. A scene object
@@ -257,9 +258,9 @@ const life=await (async()=>{
   const casual=summer&&(job==='coat'||job==='guest'||job==='child'||job==='junior');
   const dress=casual&&girl&&!kid&&(old||cut<4);
   const shorts=summer&&(job==='sport'||kid&&job!=='pupil');
-  const coat=summer?attire.summerShirt(job,id,look):attire.coat(job,id,look,dye(wool[(look>>>21)%wool.length],1.145));
+  const coat=motion?.coatColor??(summer?attire.summerShirt(job,id,look):attire.coat(job,id,look,dye(wool[(look>>>21)%wool.length],1.145)));
   const trousers=dress?coat:summer?attire.summerPants(look,military,worker):military?0x252a23:asleep?0x758688:[0x303443,0x443938,0x36383c,0x2d3e50][id%4];
-  const shoe=summer&&shorts?cream:0x302724,hand=!summer&&(outside||military||worker)?shoe:porcelain;
+  const shoe=summer&&shorts?cream:0x302724,hand=motion?.gloveColor??(!summer&&(outside||military||worker)?shoe:porcelain);
   const stride=walking?motion?.stride??1:0,seat=motion?.seat??1;
   const cycle=dist/(pace*size),t=cycle*TAU;
   const swing=cos(t-.177)*(1-.28*chill)*stride,pulse=sin(time*(1.9+look%9*.1)+id*17);
@@ -539,7 +540,7 @@ const life=await (async()=>{
  }
 
  const now=()=>intro?14.5*50-18+filmTime:hour*50; // real seconds in one 20-minute town day
- const doors=town.doors.filter(d=>d.type==='enter'),routes=[],crossings=[],events=new Map();
+ const doors=town.doors.filter(d=>d.type==='enter'),routes=[],crossings=[],events=new Map(),residentialWalks=[];
  const homes=[...registry.values()].filter(a=>a.era!=='abandoned'&&a.blockId!==37&&a.id!==OWN_FLAT&&a.id!==GRAN);
  const resident=a=>a.blockId*100+a.num;
  const homeList=doors.map(d=>{
@@ -588,12 +589,18 @@ const life=await (async()=>{
  }
  function track(id,start,finish){
   if(!events.has(id))events.set(id,[]);
-  events.get(id).push([start,finish]);
+  const interval=[start,finish];events.get(id).push(interval);return interval;
  }
  function trip(id,route,start,pace,job='coat',prop=''){
   const finish=start+route.len/pace;
-  routes.push({id,start,finish,route,pace,job,prop});track(id,start,finish);
+  routes.push({id,start,finish,route,pace,job,prop,interval:track(id,start,finish)});
   return finish;
+ }
+ function residentialWalk(i,kind,absence){
+  const legs=routes.slice(-2),id=legs[0].id;
+  const walk={i,kind,legs,absences:[{id,interval:absence}],rank:seed('residential outing',doors[i].id,id,kind)};
+  for(const leg of legs)leg.residentialWalk=walk;
+  residentialWalks.push(walk);
  }
  function porch(d){
   const x=sin(d.a),z=cos(d.a);
@@ -615,7 +622,7 @@ const life=await (async()=>{
    const end=trip(id,w,start,pace,'coat',prop);
    const ret=dogWalk?end+3:end+31+R()*45;
    const finish=trip(id,path([...paths[j],...p.slice().reverse()],doorBlocks[j],doorBlocks[i]),ret,pace,'coat',prop);
-   track(id,start,finish);
+   residentialWalk(i,'visit',track(id,start,finish));
   }
  }
  // Resolve shoulder room along busy stretches without feeding offsets back
@@ -892,7 +899,8 @@ const life=await (async()=>{
    const start=Math.min(1080-2*w.len/pace,R()<.54?323+R()*102:420+R()*362);
    const dog=R()<.19,finish=trip(id,w,start,pace,'coat',dog?'dog':'');
    const back=Math.max(finish+19,Math.min(1105-w.len/pace,805+R()*185));
-   trip(id,path(pts.reverse(),doorBlocks[j],doorBlocks[i]),back,pace,'coat',dog?'dog':R()<.4?'bag':'');track(id,start,back);
+   trip(id,path(pts.reverse(),doorBlocks[j],doorBlocks[i]),back,pace,'coat',dog?'dog':R()<.4?'bag':'');
+   residentialWalk(i,'errand',track(id,start,back));
   }
  }
  
@@ -1191,7 +1199,7 @@ const life=await (async()=>{
    spots.sleep??=spots.sofa;
    function act(t){
     t=(t+1200)%1200;
-    if(outings.some(([s,e,visit])=>t>=s&&t<e&&(visit===undefined||(visit+civilDay)%5!==4)))return 'out';
+    if(outings.some(([s,e,visit])=>t>=s&&t<e&&(visit===undefined||(visit+civilDay)%5<3)))return 'out';
     const h=t/50;
     if(kid)return h<6.56||h>20.85?'sleep':seat&&h>18.91?'sofa':'meal';
     if(i!==id){
@@ -1419,14 +1427,8 @@ const life=await (async()=>{
    const b=steps[j],dist=b.start+Math.max(0,Math.min(b.l,(T-leg.times[j])*b.v));
    const [x,z,a]=sample(leg.route,dist,true);
    v.x=x;v.z=z;v.dist=leg.reverse?-dist:dist;v.moving=moving;v.v=moving?b.v:0;
-   if(v.crashV||v.crashOffset){
-    const offset=v.crashOffset??=new V(),seconds=active?frameDelta:0;
-    if(v.crashV){offset.addScaledVector(v.crashV,seconds);v.crashV.multiplyScalar(Math.exp(-seconds*4));if(v.crashV.lengthSq()<.025)v.crashV=null}
-    offset.clampLength(0,2.4).multiplyScalar(Math.exp(-seconds*.8));
-    v.x+=offset.x;v.z+=offset.z;
-    if(offset.lengthSq()<.0004&&!v.crashV)v.crashOffset=null;
-   }
    v.a=leg.reverse?PI+a:a;
+   if(v.crashV||v.crashOffset)recoverTrafficCar(v,active?frameDelta:0);
    v.s=sin(v.a);v.c=cos(v.a);v.reverse=leg.reverse;
    v.replaced=npcCarReplaced(v);
    if(!v.replaced&&abs(v.x-eye.x)<12&&abs(v.z-eye.z)<12&&!inside)passingCars.push(v);
@@ -1436,7 +1438,7 @@ const life=await (async()=>{
    if(v.replaced)continue;
    if(abs(x-eye.x)>136||abs(z-eye.z)>136)continue;
    if(moving&&dt>0&&!reset){
-    let limit=1;
+    let limit=v.crashHold>0?0:1;
     const s=v.reverse?-v.s:v.s,c=v.reverse?-v.c:v.c;
     function obstacle(X,Z,width,stop){
      const u=X-x,w=Z-z,d=u*s+w*c;
@@ -1548,7 +1550,7 @@ const life=await (async()=>{
  function neighbours(t){
   for(const {a,i,j,visits} of social){
    // Bench outings always return through the same door. Avoid a mid-visit disappearance.
-   if(blockedWalk(doorBlocks[i])||(i*3+j+civilDay)%5===4)continue;
+   if(blockedWalk(doorBlocks[i])||(i*3+j+civilDay)%5>=3)continue;
    const pair=visits.length>1;
    for(let k=0;k<visits.length;k++){
     const {id,s,e,px,pz,walk,back}=visits[k];
@@ -1573,10 +1575,7 @@ const life=await (async()=>{
  // Larger flats can be shared. The second resident has a separate calendar
  // and sometimes accompanies their housemate on an existing walk.
  const partners=new Set(),owners=new Map();
- for(const a of routes)if(a.prop==='dog'){
-  const span=owners.get(a.id)||[1200,0];
-  owners.set(a.id,[Math.min(span[0],a.start),Math.max(span[1],a.finish)]);
- }
+ for(const a of routes)if(a.prop==='dog')owners.set(a.id,[Infinity,-Infinity]);
  for(let i=0;i<homeList.length;i++){
   await bootSlice("Расписание жителей",.92);
   const R=rng('housemates',i);
@@ -1586,20 +1585,110 @@ const life=await (async()=>{
    partners.add(id);
    const visit=routes.filter(r=>r.id===id&&!r.pair&&r.prop!=='dog');
    if(visit.length===2&&!duties.some(p=>p.id===id)&&R()<.52&&visit[1].finish<1120){
+    const outing=visit[0].residentialWalk===visit[1].residentialWalk?visit[0].residentialWalk:null;
     for(const r of visit){
      r.pair=1;trip(partner,r.route,r.start,r.pace);routes.at(-1).pair=-1;
+     if(outing)outing.legs.push(routes.at(-1));
     }
-    track(partner,visit[0].start,visit[1].finish);
+    const absence=track(partner,visit[0].start,visit[1].finish);
+    if(outing)outing.absences.push({id:partner,interval:absence});
    }else{
     const options=paths.map((h,k)=>[h,k]).filter(([h,k])=>k!==i&&doors[k].id.split(':')[0]===doors[i].id.split(':')[0]);
     if(!options.length)continue;
     const [p,k]=pick(R,options),pts=[...paths[i],...p.slice().reverse()];
     const start=382+R()*207,finish=trip(partner,path(pts,doorBlocks[i],doorBlocks[k]),start,1.17);
     const end=trip(partner,path(pts.reverse(),doorBlocks[k],doorBlocks[i]),finish+146+R()*107,1.23,'coat','bag');
-    track(partner,start,end);
+    residentialWalk(i,'housemate',track(partner,start,end));
    }
   }
  }
+
+ // Keep civic appointments and the already assigned household/driver IDs.
+ // Quiet residential visits are optional, and their walks are booked into
+ // less busy pavement cells across the whole daytime schedule.
+ async function spreadResidentialWalks(){
+  const byEntrance=new Map(),removed=new Set(),optionalLegs=new Set();
+  for(const walk of residentialWalks){
+   const key=walk.i+':'+walk.kind;
+   if(!byEntrance.has(key))byEntrance.set(key,[]);
+   byEntrance.get(key).push(walk);
+   for(const leg of walk.legs){optionalLegs.add(leg);removed.add(leg.interval)}
+   for(const a of walk.absences)removed.add(a.interval);
+  }
+  const selected=[];
+  for(const group of byEntrance.values()){
+   group.sort((a,b)=>a.rank-b.rank);
+   if(group[0].kind==='visit'){
+    // At most a couple of short visits per entrance, including a dog walk
+    // where there is one. Other residents remain at home.
+    const dog=group.find(w=>w.legs[0].prop==='dog'),other=group.find(w=>w.legs[0].prop!=='dog');
+    if(dog)selected.push(dog);if(other)selected.push(other);
+   }else{
+    const count=Math.round(group.length*(group[0].kind==='errand'?.42:.30));
+    selected.push(...group.slice(0,count));
+   }
+  }
+  for(const [id,intervals] of events)events.set(id,intervals.filter(interval=>!removed.has(interval)));
+  const traffic=new Map(),accepted=new Set();
+  function marks(leg,offset=0){
+   const duration=leg.finish-leg.start,result=[];
+   if(leg.route.len<=.01)return result;
+   for(let t=0;t<=duration+18;t+=18){
+    const u=Math.min(duration,t),[x,z]=sample(leg.route,Math.min(leg.route.len,u*leg.pace));
+    result.push([Math.floor(x/36)+','+Math.floor(z/36),offset+u]);
+   }
+   return result;
+  }
+  function cells(points,start){
+   const result=new Set();
+   for(const [cell,t] of points)result.add(cell+':'+Math.floor((start+t)/24));
+   return result;
+  }
+  function reserve(keys,weight=1){for(const key of keys)traffic.set(key,(traffic.get(key)||0)+weight)}
+  for(const leg of routes){
+   if(!optionalLegs.has(leg)){
+    await bootSlice('Расписание жителей',.92);
+    reserve(cells(marks(leg),leg.start));
+   }
+  }
+  selected.sort((a,b)=>a.rank-b.rank);
+  for(const walk of selected){
+   await bootSlice('Расписание жителей',.92);
+   const [out,back]=walk.legs,oldStart=out.start,travel=out.finish-out.start,returnTravel=back.finish-back.start;
+   const dog=out.prop==='dog';
+   const dwell=dog?5+walk.rank%12:walk.kind==='visit'?24+walk.rank%48:48+walk.rank%83;
+   const returnOffset=travel+dwell,duration=returnOffset+returnTravel;
+   const points=[...marks(out),...marks(back,returnOffset)],weight=walk.legs.length/2;
+   let best=null,score=Infinity;
+   for(let start=330+walk.rank%21;start+duration<1090;start+=21){
+    if(walk.absences.some(({id})=>events.get(id)?.some(([a,b])=>start<b+12&&start+duration>a-12)))continue;
+    const keys=cells(points,start);
+    let cost=0;
+    for(const key of keys)cost+=(traffic.get(key)||0)**2;
+    cost+=seed('residential departure',walk.rank,start)/4294967296;
+    if(cost<score){score=cost;best={start,keys}}
+   }
+   if(!best)continue;
+   reserve(best.keys,weight);
+   for(const leg of walk.legs){
+    const length=leg.finish-leg.start;
+    leg.start=best.start+(leg.start===oldStart?0:returnOffset);leg.finish=leg.start+length;
+    leg.interval[0]=leg.start;leg.interval[1]=leg.finish;
+    events.get(leg.id).push(leg.interval);accepted.add(leg);
+   }
+   for(const {id,interval} of walk.absences){interval[0]=best.start;interval[1]=best.start+duration;events.get(id).push(interval)}
+  }
+  let count=0;
+  for(const leg of routes){
+   if(optionalLegs.has(leg)&&!accepted.has(leg))continue;
+   routes[count++]=leg;
+   if(leg.prop==='dog'){
+    const span=owners.get(leg.id);span[0]=Math.min(span[0],leg.start);span[1]=Math.max(span[1],leg.finish);
+   }
+  }
+  routes.length=count;
+ }
+ await spreadResidentialWalks();
 
  let eye=player,onBus=false;
  function draw(b,fn){
@@ -1675,10 +1764,22 @@ const life=await (async()=>{
    draw(room,()=>{residence();drawInterruptedResidents()});
   }
  }
- update.prepareGraphics=async target=>{
-  const warmRoom=new T.Scene();warmRoom.add(rooms);
+ update.drawMirrorPlayer=w=>{
+  if(mirrorPlayer.parent!==w.scene)w.scene.add(mirrorPlayer);
+  const previousEye=eye,previousBatch=batch,previousNear=near,previousMid=mid;
+  eye=player;mirrorPlayer.visible=true;
   try{
-   for(const [b,w] of [[street,scene],[ghostStreet,scene],[room,warmRoom]]){
+   const walking=keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD;
+   draw(mirrorBody,()=>person(29998,player.x,player.y,player.z,yaw+PI,'coat',walking?'walk':'',stride,1.04,'',{
+    gloveColor:parseInt(gloves.base.slice(1),16),coatColor:gloveKit.sleeve.color.getHex(),nod:-pitch
+   },true));
+  }finally{eye=previousEye;batch=previousBatch;near=previousNear;mid=previousMid}
+  return mirrorPlayer;
+ };
+ update.prepareGraphics=async target=>{
+  const warmRoom=new T.Scene();warmRoom.add(rooms,mirrorPlayer);mirrorPlayer.visible=true;
+  try{
+   for(const [b,w] of [[street,scene],[ghostStreet,scene],[room,warmRoom],[mirrorBody,warmRoom]]){
     await loading('Жители и транспорт',.94);
     for(const m of b){m.count=1;m.visible=true}
     renderer.setRenderTarget(target);
@@ -1690,7 +1791,7 @@ const life=await (async()=>{
     renderer.render(w,camera);
     for(const m of b){m.count=0;m.visible=false}
    }
-  }finally{rooms.removeFromParent()}
+  }finally{rooms.removeFromParent();mirrorPlayer.visible=false;mirrorPlayer.removeFromParent()}
  };
  return update;
 })();

@@ -490,6 +490,41 @@ function bedroomHockeyStick(x,z,a){
   box(.167,.06,.02,.145,.072,.04,0x3e3b36);
  }));
 }
+// Small, readable food shapes in the same enamel, wood and painted finish.
+function ryeSandwich(x,y,z,a=0){
+ local(x,z,a,()=>{
+  soft(0,y+.019,0,.132,.038,.102,0x81502b);
+  soft(0,y+.038,0,.119,.012,.09,0xb3905d);
+  box(-.006,y+.049,0,.104,.012,.082,0xf2dda0,plain,.12);
+  cyl(-.026,y+.061,.012,.055,.013,0xb85749,enamel);
+  cyl(.024,y+.061,-.013,.055,.013,0xb85749,enamel);
+  for(const [X,Z] of [[-.039,.008],[-.018,.026],[.017,-.023],[.031,-.003]])ball(X,y+.068,Z,.009,.002,.008,0xf3c9a2);
+ });
+}
+function preservedFood(x,y,z){
+ box(x,y+.008,z,.28,.016,.196,0xe9d9b8,enamel);
+ for(let i=0;i<4;i++){
+  const X=x-.09+i*.031;
+  cyl(X,y+.025,z-.034,.067,.017,0x9c4339,enamel);
+  cyl(X,y+.035,z-.034,.052,.005,0xcf7861,enamel);
+  for(let j=0;j<3;j++)ball(X+(j-1)*.011,y+.038,z-.034+(j%2?.011:-.008),.007,.003,.008,0xf2c8a9);
+ }
+ for(let i=0;i<3;i++)box(x+.054+i*.019,y+.026+i*.009,z+.038,.086,.013,.067,0xf4d98a,plain,-.14);
+}
+function fridgePantry(){
+ // Pickled cucumbers in a jar and eggs in a cardboard tray.
+ cyl(3.83,.16,-4.58,.22,.174,0x697347,enamel);
+ cyl(3.83,.25,-4.58,.23,.024,0xb4954f,enamel);
+ box(4.15,.095,-4.54,.36,.044,.23,0xa99a77,millwork);
+ for(let i=0;i<3;i++)for(let j=0;j<2;j++)ball(4.04+i*.11,.134,-4.6+j*.11,.078,.099,.075,i%2?0xf0dfbb:0xe9c9a1);
+}
+function bakedPirozhki(x,y,z){
+ for(let i=0;i<3;i++){
+  const X=x+(i-1)*.074,Z=z+(i%2?.021:-.015);
+  ball(X,y+.028,Z,.086,.056,.104,i===1?0xcc8d3e:0xd9a44f,enamel);
+  bar(X-.021,y+.053,Z,X+.021,y+.053,Z,.005,0xf3c888);
+ }
+}
 function kitchen(r){
  const kc=home.kitchen;
  // Enamel fridge, divided door seals, magnets, a note and old snapshots.
@@ -545,6 +580,9 @@ function kitchen(r){
     cyl(5.59+j*.188,1.196,-4.58,.16,.027,brass);
    });
   }
+  // A sliced loaf on the counter, clear of the movable knife and tins.
+  box(5.62,.952,-4.265,.28,.018,.175,0xb5834b,millwork);
+  ryeSandwich(5.61,.962,-4.267,.1);
   if(home.modern)teapot(6.633,1.041,-4.31);
   else{
    loose('pot',()=>{
@@ -571,7 +609,11 @@ function kitchen(r){
   }else if(setting<.36){
    loose('bowl',()=>{
     put(bowlForm,enamel,china,.143,.845,-.076,.374,.108,.374);
-    for(let j=0;j<5;j++)ball(.143+Math.sin(j*1.257)*.089,.947+j%2*.032,-.076+Math.cos(j*1.257)*.089,.11,.109,.112,j%2?0xe29236:0x9c3a2a);
+    for(let j=0;j<5;j++){
+     const x=.143+Math.sin(j*1.257)*.089,y=.947+j%2*.032,z=-.076+Math.cos(j*1.257)*.089;
+     ball(x,y,z,.11,.109,.112,[0xb63b2c,0xe3aa43,0x9fbd50,0xc85031,0xc1bd58][j],enamel);
+     bar(x,y+.046,z,x+.007,y+.066,z-.003,.009,0x67452b);
+    }
    });
    mug(-.461,.843,.107,home.deep);journal(-.294,.843,-.221,13,.119);
    bottle(.542,.843,-.321,.324,0x597459);
@@ -581,7 +623,7 @@ function kitchen(r){
    journal(-.199,.843,-.26,home.modern?15:13,.19);
    loose('bowl',()=>{
     put(bowlForm,enamel,home.accent,.35,.845,.211,.201,.068,.201);
-    for(let j=0;j<4;j++)box(.321+.064*(j%2),.906,.182+.062*Math.floor(j/2),.05,.05,.05,whiteC);
+    bakedPirozhki(.35,.884,.211);
    });
   }else{
    vase(.377,.843,-.176,.298,home.deep);
@@ -590,6 +632,10 @@ function kitchen(r){
     loose('plate',()=>{
      put(bowlForm,enamel,china,X,.844,Z,.288,.042,.288);
      ring(X,.885,Z,.254,.254,home.sofa,Q);
+     if(k){
+      for(let j=0;j<4;j++)ball(X-.051+(j%2)*.103,.914,Z-.043+Math.floor(j/2)*.084,.08,.063,.071,0xf2d881,enamel);
+      for(let j=0;j<3;j++)cyl(X-.031+j*.031,.948,Z+.025,.018,.004,0x58763a);
+     }else ryeSandwich(X,.89,Z,-.18);
     });
     loose('spoon',()=>{
      bar(X+.184,.854,Z-.117,X+.184,.854,Z+.119,.011,steel);
@@ -634,7 +680,8 @@ function bath(tile){
  cyl(4.79,.347,5.14,.242,.663,china);put(bowlForm,enamel,china,4.79,.663,5.075,.726,.231,.579);
  cyl(4.79,.705,5.124,.072,.005,steel);
  local(4.79,5.318,PI,()=>tap(0,.866,0,basin));
- soft(4.79,1.612,5.35,.719,.901,.051,0x94a7b3,enamel);solid(4.79,5.08,.65,.53);build.boxes.at(-1).propTop=.9;
+ soft(4.79,1.612,5.35,.719,.901,.051,0x94a7b3,enamel);
+ apartmentMirror(4.79,1.612,5.319,.675,.857,PI);solid(4.79,5.08,.65,.53);build.boxes.at(-1).propTop=.9;
  box(4.79,1.119,5.273,.76,.035,.22,china);bottle(4.99,1.14,5.262,.193,home.sofa);
  soft(3.83,.48,5.01,.75,.96,.74,china,enamel);
  bar(3.83,.446,4.66,3.83,.446,4.6,.549,steel);

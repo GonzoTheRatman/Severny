@@ -5,7 +5,6 @@ const upgradeList=[
  ['engine','Разгон','Acceleration','+13% к разгону','+13% acceleration'],
  ['terrain','Бездорожье','Off-road','+5,4 км/ч и лучшее сцепление вне дорог','+5.4 km/h and better grip off-road'],
  ['brakes','Тормоза','Brakes','+18% к силе торможения · Пробел','+18% braking force · Space'],
- ['nitro','Закись азота','Nitro','Shift + W · Самозарядка, дольше с каждым уровнем','Shift + W · Recharges automatically. Each tier lasts longer.'],
  ['handling','Подвеска','Handling','Меньше крен и тряска, точнее руль','Less roll and vibration, sharper steering'],
  ['fuel','Экономичность','Efficiency','−12% расхода топлива','−12% fuel consumption'],
  ['lamps','Фары','Headlights','+40% к яркости фар · F','+40% headlight brightness · F'],
@@ -15,7 +14,6 @@ const upgradeList=[
 function upgradeControlDescription(key,description){
  if(!usingPad)return description;
  if(key==='brakes')return description.replace(bi('Пробел','Space'),controlKey('Space','LB','L1'));
- if(key==='nitro')return description.replace('Shift + W',controlKey('Shift + W','B + RT','○ + R2'));
  if(key==='lamps')return description.replace(/F$/,controlKey('F','X','□'));
  if(key==='horn')return description.replace(/H$/,controlKey('H','D-pad →'));
  return description;
@@ -28,7 +26,7 @@ const horns=[['Штатный','Stock',330],['Бас','Bass',170,215],['Такс
 const freeplayAdmin={light:'',summer:false,notices:false,freeUpgrades:false,maxSprint:false};
 function newCarState(){return {
  level:Object.fromEntries(upgradeList.map(([key])=>[key,0])),
- owned:{paint:new Set([0]),horn:new Set([0])},fuel:100,nitro:100,boost:false
+ owned:{paint:new Set([0]),horn:new Set([0])},fuel:100
 }}
 const workshop={met:false,stock:[0,0,0]},emptyCarState=newCarState();
 // Every day has a deterministic mix of stock, lightly tuned and rare fast cars.
@@ -39,8 +37,9 @@ function randomCarState(v){
  const ceiling=roll<.22?0:roll<.65?2:roll<.91?3:5;
  for(const [key] of upgradeList){
   if(state.owned[key])continue;
-  const max=key==='nitro'&&roll<.8?0:ceiling;
-  state.level[key]=Math.floor(r()*(max+1));
+  const max=ceiling;
+ state.level[key]=Math.floor(r()*(max+1));
+  if(key==='brakes')r(); // Preserve the subsequent seeded upgrade rolls.
  }
  if(ceiling&&!Object.values(state.level).some(Boolean))state.level.engine=1;
  return state;
@@ -65,7 +64,7 @@ for(const key of Object.keys(emptyCarState))Object.defineProperty(workshop,key,{
 function serviceCar(v=driving||recentCar){
  if(!v)return;
  if(v===recentCar&&garageParked())setDents(v,0);
- const state=carState(v);state.fuel=state.nitro=100;state.boost=false;
+ const state=carState(v);state.fuel=100;
 }
 function tuning(){
  return selectedMode==='free'&&driving?carState(driving).level:null;
@@ -152,12 +151,6 @@ function soundHorn(){
 function updateMotor(dt,throttle,brake,level){
  const w=workshop;
  w.fuel=Math.max(0,w.fuel-dt*Math.abs(speed)*(1-.12*level.fuel)/47);
- const held=keys.ShiftLeft||keys.ShiftRight;
- const boost=!!(held&&level.nitro&&!brake&&throttle>0&&speed>=0&&w.nitro>0&&w.fuel>0);
- if(boost&&!w.boost)pulse('noise',0,0,900,.3,.68);
- w.boost=boost;
- if(boost)w.nitro=Math.max(0,w.nitro-dt*100/(2.4+.68*level.nitro));
- else if(!held)w.nitro=Math.min(100,w.nitro+dt*6);
  // Reserve power keeps the filling station reachable on an empty tank.
  return w.fuel>0?1:.53;
 }

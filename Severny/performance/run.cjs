@@ -12,12 +12,13 @@ const game=path.join(root,'THIS ONE','Северный (Play the game! Executabl
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 
 function options(args){
-  const result={headed:false,hz:165,width:1920,height:1080,sample:3000,bootTimeout:300000,reportOnly:false,newGame:false};
+  const result={headed:false,hz:165,width:1920,height:1080,sample:3000,bootTimeout:300000,reportOnly:false,newGame:false,preloadCheck:false};
   for(let i=0;i<args.length;i++){
     const arg=args[i];
     if(arg==='--headed')result.headed=true;
     else if(arg==='--report-only')result.reportOnly=true;
     else if(arg==='--new')result.newGame=true;
+    else if(arg==='--preload-check')result.preloadCheck=true;
     else if(arg==='--browser')result.browser=args[++i];
     else if(arg==='--json')result.json=args[++i];
     else if(arg==='--hz')result.hz=Number(args[++i]);
@@ -93,8 +94,8 @@ function fixture(){
   // A valid isolated save ensures the cold Continue Freeplay button is exercised.
   return {renewed:false,launcher:false,ruins:[],gloves:'wool',decor:{poses:{},imports:{}},
     inventory:{next:0,cycle:1,utilities:{},removed:{},temporary:{},materials:[0,0,0],sprintUpgrades:0,residentHits:{}},
-    met:false,stock:[0,0,0],level:{speed:0,engine:0,terrain:0,brakes:0,nitro:0,handling:0,fuel:0,lamps:0,paint:0,horn:0},
-    paint:[0],horn:[0],fuel:100,nitro:100,seed:817033,taken:[],dents:[],
+    met:false,stock:[0,0,0],level:{speed:0,engine:0,terrain:0,brakes:0,handling:0,fuel:0,lamps:0,paint:0,horn:0},
+    paint:[0],horn:[0],fuel:100,seed:817033,taken:[],dents:[],
     car:[-104,-37,0],driving:false,recentId:null,drivenId:null,vehicleStates:[],npcCars:[],moved:[],
     position:[.63,0,2.2],door:'2:2',flat:'2/19',yaw:-.18,pitch:-.08,hour:12.75,civilDay:1,time:40,
     flash:false,headlights:false,wx:{from:2,to:2,age:40,duration:162,snow:.225,wind:.21},forecast:817033};
@@ -166,6 +167,17 @@ async function main(){
     gameUrl.searchParams.set('severnyTestAudio','1');
     await cdp.call('Page.navigate',{url:gameUrl.href});
     await waitFor(()=>evaluate('!!document.querySelector("#cover.title.ready")'),30000,'title screen');
+    if(o.preloadCheck){
+      const start=Date.now();
+      await waitFor(()=>evaluate('!!window.__severnyPerf.api?.state().booted'),o.bootTimeout,'idle preload');
+      const idle=await evaluate('window.__severnyPerf.api.state()');
+      if(!idle.atTitle||idle.mode)throw Error('Preload started a game before selection');
+      console.log('Preload completed on the title screen without a click in '+((Date.now()-start)/1000).toFixed(2)+' s.');
+      await click('#wander');
+      await waitFor(()=>evaluate('window.__severnyPerf.api.state().mode==="free"'),o.bootTimeout,'Free Roam resume');
+      console.log('Continue Free Roam entered successfully.');
+      return;
+    }
     const startup=await finish();
     console.log('Title ready; measuring idle display cadence and menu input.');
     await begin('title-idle','baseline');await sleep(1200);
@@ -209,7 +221,7 @@ async function main(){
     await evaluate('window.__severnyPerf.api.resume()');
     const state=await evaluate('window.__severnyPerf.api.state()');
     console.log('Game ready: '+state.renderer+'; '+state.width+'×'+state.height+'; observed idle '+number(1000/displayBudget,1)+' Hz.');
-    for(const name of ['home','street','kick','apartment-entry','apartment-exit','map','watch','driving']){
+    for(const name of ['home','mirror','street','kick','apartment-entry','apartment-exit','map','watch','driving']){
       console.log('Measuring '+name+' for '+o.sample/1000+' seconds.');
       await begin(name,'gameplay');
       await evaluate('window.__severnyPerf.api.scenario('+JSON.stringify(name)+')');
@@ -222,7 +234,7 @@ async function main(){
         await sleep(Math.max(0,deadline-Date.now()));
       }else await sleep(o.sample);
       const phase=await finish();
-      if(phase.frames.length<2)throw Error('No rendered gameplay frames captured in '+name);
+      if(phase.frames.length<2)throw Error('No rendered gameplay frames captured in '+name+(phase.errors.length?' — '+phase.errors.join('; '):''));
       raw.push(phase);
     }
     await evaluate('window.__severnyPerf.api.stop()');

@@ -1,5 +1,5 @@
 // A single on-demand viewer for the selected item. No animation loop when idle.
-const ledger={bench:false,key:null,sort:'recent',note:'',viewer:null,bulkPending:false};
+const ledger={bench:false,key:null,sort:'recent',note:'',viewer:null,bulkPending:false,openSerial:0};
 const materialText=a=>a.map((n,i)=>bi(...scrapKinds[i])+' '+n).join('   ·   ');
 function openBag(bench,delivery=null){
  if(!active||balconyVisit||windowFall||tool||driving||lift||riding||fading||intro||inside?.seated||$('bag').open)return;
@@ -10,19 +10,32 @@ function openBag(bench,delivery=null){
  <div id="bagStock"></div><div class="ledgerBody">
  <section><select id="bagSort"></select><div id="bagRows"></div></section>
  <section id="bagDetail"><div id="inspect"></div><h3></h3><div id="bagDesc"></div><strong id="bagYield"></strong><div id="bagActions"></div></section>
- </div><footer><span id="bagNote"></span><button id="bagBulk"></button></footer>`;
+ </div><footer><span id="bagNote"></span><button id="bagBulk" hidden></button></footer>
+ <div id="bagLoading" role="status" aria-live="polite"><span></span></div>`;
  el.querySelector('h2').textContent=bench?bi('Разборка','Workbench'):bi('Инвентарь','Inventory');
  $('bagClose').onclick=closeBag;
  ledger.notices=false;
- if(!bench&&selectedMode==='free'&&freeplayAdmin.notices)setupNotices(delivery);
  const sort=$('bagSort');
  for(const [k,ru,en] of [['recent','Сначала новые','Most recent'],['name','Название','Name'],['category','Категория','Category'],['rare','Редкость','Rarity'],['star','Избранное','Favourites']])
   sort.add(new Option(bi(ru,en),k));
  sort.value=ledger.sort;
  sort.onchange=()=>{ledger.sort=sort.value;ledger.key=null;$('bagRows').scrollTop=0;renderBag()};
+ const opening=++ledger.openSerial,body=el.querySelector('.ledgerBody');
+ $('bagLoading').querySelector('span').textContent=bench?bi('Открываем верстак…','Opening workbench…'):bi('Открываем инвентарь…','Opening inventory…');
+ el.classList.add('bag-opening');el.setAttribute('aria-busy','true');body.inert=true;
  el.showModal();
  if(document.pointerLockElement)document.exitPointerLock();
- renderBag();
+ // Let the ledger and its ghost content paint before building the item list
+ // and initializing the 3D preview. Closing or reopening invalidates this task.
+ requestAnimationFrame(()=>setTimeout(()=>{
+  if(opening!==ledger.openSerial||!el.open)return;
+  try{
+   if(!bench&&selectedMode==='free'&&freeplayAdmin.notices)setupNotices(delivery);
+   renderBag();
+  }finally{
+   el.classList.remove('bag-opening');el.removeAttribute('aria-busy');body.inert=false;$('bagLoading').hidden=true;
+  }
+ },0));
 }
 function bagKey(e){
  if(e.code==='Escape'||e.code==='KeyI'){e.preventDefault();if(!e.repeat)closeBag()}
@@ -30,6 +43,7 @@ function bagKey(e){
 $('bag').oncancel=e=>{e.preventDefault();closeBag()};
 function closeBag(){
  if(!$('bag').open)return;
+ ledger.openSerial++;$('bag').classList.remove('bag-opening');$('bag').removeAttribute('aria-busy');
  $('bag').close();tool='';resetKeys();target=null;
  disposePreview();$('bag').replaceChildren();
  recoverMouse();

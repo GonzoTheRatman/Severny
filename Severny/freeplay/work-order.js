@@ -92,10 +92,9 @@ function freeplayHUD(dt){
  if(note.textContent!==message)note.textContent=message;
  motor.hidden=!visible||!tune;
  if(motor.hidden)return;
- const km=Math.round(Math.abs(speed)*3.6),fuel=Math.floor(workshop.fuel),nitro=Math.ceil(workshop.nitro);
- const signature=[km,fuel,nitro,tune.nitro,workshop.boost,language,usingPad].join('/');
+ const km=Math.round(Math.abs(speed)*3.6),fuel=Math.floor(workshop.fuel);
+ const signature=[km,fuel,language].join('/');
  if(motor.dataset.state===signature)return;
  motor.dataset.state=signature;
- motor.innerHTML='<strong class="'+(km>80?'over':'')+'">'+km+' <small>'+bi('км/ч','km/h')+'</small></strong>'+bi('Бак','Fuel')+' '+fuel+'%'+
- (tune.nitro?'<div class="'+(workshop.boost?'boost':'')+'">N₂O &nbsp; '+(controlKey('Shift','B'))+' <meter min="0" max="100" value="'+nitro+'"></meter></div>':'');
+ motor.innerHTML='<strong class="'+(km>80?'over':'')+'">'+km+' <small>'+bi('км/ч','km/h')+'</small></strong>'+bi('Бак','Fuel')+' '+fuel+'%';
 }

@@ -162,6 +162,28 @@ test('adaptive quality stays stable at 165 Hz instead of changing buffers every 
   // Stable frames permit one recovery step only after the cooldown; no per-frame churn.
   assert.ok(g.run('changes<=1&&tier>=1'));
 });
+test('inventory paints its opening state before preparing previews and cancels stale loading tasks',()=>{
+  const g=game(section('ui/inventory.js','const ledger=','function renderBag('),`
+    let active=true,tool='',target=null,draws=0;
+    const balconyVisit=null,windowFall=null,driving=null,lift=null,riding=null,fading=false,intro=false,inside=null;
+    const selectedMode='free',freeplayAdmin={notices:false},bi=(a,b)=>b,document={pointerLockElement:null};
+    const frames=[],timers=[],classes=new Set(),attributes=new Map(),body={},heading={},status={};
+    const bag={open:false,querySelector:s=>s==='h2'?heading:body,showModal(){this.open=true},close(){this.open=false},replaceChildren(){},
+      classList:{add:k=>classes.add(k),remove:k=>classes.delete(k)},setAttribute:(k,v)=>attributes.set(k,v),removeAttribute:k=>attributes.delete(k)};
+    const nodes={bag,bagClose:{},bagSort:{add(){}},bagLoading:{querySelector:()=>status},hint:{}};
+    function $(id){return nodes[id]} function resetKeys(){} function disposePreview(){} function recoverMouse(){}
+    function Option(){} function renderBag(){draws++}
+    function requestAnimationFrame(fn){frames.push(fn)} function setTimeout(fn){timers.push(fn)}
+  `);
+  g.run('openBag(false)');
+  assert.deepEqual(g.json('[bag.open,classes.has("bag-opening"),attributes.get("aria-busy"),body.inert,draws,status.textContent]'),[true,true,'true',true,0,'Opening inventory…']);
+  g.run('frames.shift()()');
+  assert.equal(g.run('draws'),0);
+  g.run('closeBag();openBag(false);timers.shift()()');
+  assert.equal(g.run('draws'),0);
+  g.run('frames.shift()();timers.shift()()');
+  assert.deepEqual(g.json('[draws,classes.has("bag-opening"),attributes.has("aria-busy"),body.inert,nodes.bagLoading.hidden]'),[1,false,false,false,true]);
+});
 test('adaptive quality lowers detail after sustained slow frames and never exceeds available tiers',()=>{
   const g=qualityGame();
   g.run('for(let i=0;i<300;i++)adjustQuality(20)');
@@ -177,21 +199,23 @@ test('hidden windows and transitions do not skew refresh statistics and driving 
   assert.deepEqual(g.json('[tier,changes]'),[3,1]);
 });
 
-test('title click updates busy feedback before the renderer is started, and duplicate clicks are ignored',()=>{
+test('title click waits for the ongoing preload and ignores duplicate choices',()=>{
   const g=game(section('ui/title.js','function beginChoice(', 'function finishChoice('),`
     let chosenWorld='',atTitle=true,booted=false,selectedMode='',progressShare=0,usingPad=true,progressLabel='';
     const events=[],frames=[],tasks=[];
     function drawTitle(){events.push('busy:'+chosenWorld)}
     function requestAnimationFrame(fn){frames.push(fn)}
     function setTimeout(fn){tasks.push(fn)}
-    function beginBoot(){events.push('boot')}
+    function finishChoice(){events.push('finish')}
   `);
   g.run("beginChoice('wander');beginChoice('newFree')");
-  assert.deepEqual(g.json('[chosenWorld,events,frames.length,tasks.length]'),['wander',['busy:wander'],1,0]);
+  assert.deepEqual(g.json('[chosenWorld,events,frames.length,tasks.length]'),['wander',['busy:wander'],0,0]);
+  g.run("chosenWorld='';booted=true;beginChoice('wander')");
+  assert.equal(g.run('frames.length'),1);
   g.run('frames.shift()()');
-  assert.deepEqual(g.json('[events,tasks.length]'),[['busy:wander'],1]);
+  assert.deepEqual(g.json('[events,tasks.length]'),[['busy:wander','busy:wander'],1]);
   g.run('tasks.shift()()');
-  assert.deepEqual(g.json('events'),['busy:wander','boot']);
+  assert.deepEqual(g.json('events'),['busy:wander','busy:wander','finish']);
 });
 
 test('loading stages retain monotonic progress and yield through a display frame and a task',async()=>{

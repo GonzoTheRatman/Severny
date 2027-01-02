@@ -134,6 +134,14 @@ function fxSample(name,variant=0){
   case 'shift':thump(0,162,.15);rub(.04,1370,360,.16,.13);break;
   case 'skid':rub(0,2850,680,.36,.48,.034);tone(.026,676,420,.042,.39);tone(.04,911,784,.027,.29);break;
   case 'scrape':rub(0,3400,570,.54,.67);ticks(22,0,.31,5100,.144);tone(.02,459,218,.08,.54);break;
+  case 'bump':thump(0,126,.25);rub(.009,810,270,.22,.14);tone(.032,196,98,.051,.23);break;
+  case 'crumple':
+   thump(0,104,.45);rub(.008,2100,230,.58,.34);
+   for(let i=0;i<5;i++){
+    const at=.016+i*.019+r()*.012;
+    tone(at,211+r()*188,106+r()*66,.079,.18);rub(at,2400,480,.26,.084);
+   }
+   thump(.086,78,.21);ticks(12,.11,.25,3100,.095);break;
   case 'crash':thump(0,101,.44);rub(0,3200,210,.62,.48);thump(.058,179,.26);
    tone(.033,573,147,.126,.42);ticks(25,.06,.37,5700,.21);
    for(let j=0;j<6;j++)thump(.13+r()*.55,160+r()*400,.045);break;
@@ -157,7 +165,7 @@ function fxSample(name,variant=0){
 async function prepareTravelSounds(){
  // AudioBuffer needs no live audio context or permission to play sound.
  if(typeof AudioBuffer==='undefined')return;
- for(const name of ['starter','carDoor','shift','skid','scrape','crash','break','impact','bus','door','lift']){
+ for(const name of ['starter','carDoor','shift','skid','scrape','crash','bump','crumple','break','impact','bus','door','lift']){
   await bootSlice('Звуки',.94);
   fxSample(name);
  }
@@ -232,7 +240,11 @@ function fxCar(){
  if(speed<0)gear=0;
  else if(rate>gears[gear+1])gear++;
  else if(gear&&rate<gears[gear]-.9)gear--;
- if(gear!==fxMix.gear){fxPlay('shift',.44);fxMix.gear=gear}
+ if(gear!==fxMix.gear){if(time-crashSoundAt>.38)fxPlay('shift',.44);fxMix.gear=gear}
+ if(time-bumper.scrape<.15&&rate>2){
+  fxLoop('grind','noise',0,740+bumper.grind*1540,.16*bumper.grind,bumper.pan);
+  fxLoop('panel','triangle',118+rate*4+Math.sin(time*47)*8,410,.037*bumper.grind,bumper.pan);
+ }
  const rev=35+rate*16/(1+gear*.79)+(load?8:0)+Math.sin(time*16)*.66;
  const outside=chase.enabled?1.18:.91;
  fxLoop('motor','triangle',rev,350,(load?.133:.092)*outside);
@@ -242,7 +254,10 @@ function fxCar(){
  fxLoop('rush','noise',0,390+rate*25,Math.min(.18,.00023*rate*rate),.2);
  if(keys.Space&&rate>5||carDrifting(rate,steer,keys.Space)){
   fxLoop('slide','noise',0,road?2450:1100,.11,-steer*.46);
-  if(road&&ac.currentTime-(fxMix.last.get('skid')??-1)>.55)fxPlay('skid',.33);
+  if(road&&!fxMix.skidding&&time-crashSoundAt>.28)fxPlay('skid',.33);
+  fxMix.skidding=true;
+ }else{
+  fxMix.skidding=false;
  }
  if(keys.KeyE&&atPump()&&pumpStopped()&&workshop.fuel<100){
   fxLoop('pump','triangle',91+Math.sin(time*19)*6,288,.066,.5);

@@ -283,8 +283,7 @@ function pollPad(){
  if(!down(0))padHold('KeyE',false);
  if(!down(driving?2:12))padHold('KeyF',false);
  padHold('KeyZ',map&&down(8));
- // B remains held for nitro in the car. LB or L3 toggles sprint on foot.
- padHold('ShiftLeft',driving&&!tool&&down(1));
+ // LB or L3 toggles sprint on foot.
  if(!down(4))padSprintChord=false;
  if(!driving&&(edge(10)||edge(4)&&!down(8))){
   press('ShiftLeft');if(edge(4))padSprintChord=true;

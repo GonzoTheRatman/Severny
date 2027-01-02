@@ -538,7 +538,7 @@ function tableau(id,r){
    box(-1.6+i*.34,2.21-h/2,-3.3,.32,h,.03,pick(r,[rust,0x668596,china,0x855276]));
   }
   bar(-1.94,2.21,-3.3,3.23,2.21,-3.3,.03);table(.44,-2);break;
- case 'mirrors':for(let i=0;i<3;i++){box(-1+i*1.42,1.55,-4.84,1,1.57,.08,0x91a9b5);chair(-1+i*1.42,-3.5,PI)}break;
+ case 'mirrors':for(let i=0;i<3;i++){box(-1+i*1.42,1.55,-4.84,1,1.57,.08,0x91a9b5);apartmentMirror(-1+i*1.42,1.55,-4.795,.948,1.518);chair(-1+i*1.42,-3.5,PI)}break;
  case 'gym':bar(0,2.68,-2,0,1.85,-2,.04);cyl(0,1.44,-2,.58,1.3,0x782822);solid(0,-2,.58,.58);break;
  case 'snow':for(let i=0;i<6;i++)box(1.86,.8+i*.27,-4.78,2.6,.24,.08,wood);drift(r,1,-4,3);break;
  case 'red':face(.6,1.4,-4.76,4.89,2.5,whiteC,finish('rug',0));floor(.6,.02,-2,4.81,5.6,whiteC,finish('rug',6));couch(.5,-4);break;

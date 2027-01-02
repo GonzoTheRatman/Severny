@@ -96,6 +96,10 @@ if(performanceProbe)performanceProbe.connect({
   resetKeys();if(tool)dismissEquipment();
   if(!active||menuVisible()){setInputDevice(true);startWalk()}
   if(name==='home'){if(!flat)spawnAtHome();keys.KeyW=true;return}
+  if(name==='mirror'){
+   if(!flat)spawnAtHome();
+   spawn(4.79,0,4.28,PI);return;
+  }
   if(driving){speed=0;crashSlip.setScalar(0);exitCar();if(driving)throw Error('Cannot leave benchmark vehicle')}
   if(inside)changeDoor({type:'exit'});
   if(name==='kick'){

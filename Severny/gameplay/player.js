@@ -18,6 +18,7 @@ function retireRoom(w){
   retiredRoomJobs.push(()=>{m.uniforms.tex.value.dispose();m.uniforms.finishMap.value?.dispose();m.dispose()});
  }
  if(w.contact)retiredRoomJobs.push(()=>w.contact.dispose());
+ if(w.mirrors?.length)retiredRoomJobs.push(()=>disposeApartmentMirrors(w));
  w.scene.clear();
  scheduleRoomRetirement();
 }

@@ -211,9 +211,12 @@ function refrigerator(){
   if(ice&&!home.quiet)for(let i=0;i<2;i++)loose('parcel',()=>box(3.86+i*.27,1.445,-4.36,.231,.106,.27,0xdac6a0),d);
   if(!ice){
    inside.enclosure=d;
-   if(!home.quiet)for(let i=0;i<3;i++)bottle(3.79+i*.205,.487,-4.32,.292,i?0x608156:china);
+   if(!home.quiet)for(let i=0;i<3;i++)loose('bottle',()=>{
+    labelledBottle(3.79+i*.205,.487,-4.32,.105,.292,[china,0x8c4d39,0x546d46][i],home.handle,houseLabels,[1,0,3][i]);
+   });
    inside.enclosure=null;
-   loose('parcel',()=>box(4,.945,-4.41,.295,.042,.192,0xe6dbad),d);
+   loose('parcel',()=>preservedFood(4,.945,-4.41),d);
+   if(!home.quiet)fridgePantry();
    reveal(d,()=>ball(4.32,1.21,-4.37,.06,.139,.08,0xffe6bc,bulb));
   }
  }

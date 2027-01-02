@@ -5,7 +5,7 @@ function saveRoam(){
  try{
   localStorage.setItem(roamKey,JSON.stringify({
    renewed:sitesById.get(37).renewed,launcher:launcher.found,ruins:[...ruins].map(s=>s.id),gloves:gloves.id,decor:rememberHome(),inventory,met:w.met,stock:w.stock,level:w.level,paint:[...w.owned.paint],horn:[...w.owned.horn],
-   notices,fuel:w.fuel,nitro:w.nitro,seed:salvage.seed,taken:[...salvage.taken],
+   notices,fuel:w.fuel,seed:salvage.seed,taken:[...salvage.taken],
    dents:saveDents(),car:[ownCar.x,ownCar.z,ownCar.a],driving:!!driving,recentId:recentCar?.id??null,admin:freeplayAdmin,
    drivenId:driving?.id??null,drivenCar:driving?[player.x,player.z,yaw]:null,
    moved:cars.filter(v=>v.moved&&v!==driving).map(v=>[v.id,v.x,v.z,v.a]),
@@ -61,14 +61,14 @@ function resumeRoam(){
    state.owned[key]=new Set([0,...(Array.isArray(owned)?owned.filter(n=>Number.isInteger(n)&&n>=0&&n<options.length):[])]);
    if(!state.owned[key].has(state.level[key]))state.level[key]=0;
   }
-  for(const key of ['fuel','nitro'])if(Number.isFinite(s[key]))state[key]=Math.max(0,Math.min(100,s[key]));
+  if(Number.isFinite(s.fuel))state.fuel=Math.max(0,Math.min(100,s.fuel));
   if(state.level.paint&&finishes[state.level.paint])respray(finishes[state.level.paint][2],v);
  }
  if(Array.isArray(data.vehicleStates)){
   for(const entry of data.vehicleStates)if(Array.isArray(entry)&&entry.length===2&&Number.isInteger(entry[0]))restoreCarState(cars[entry[0]],entry[1]);
   recentCar=Number.isInteger(data.recentId)?cars[data.recentId]||null:null;
  }else{
-  restoreCarState(ownCar,{level:data.level,owned:{paint:data.paint,horn:data.horn},fuel:data.fuel,nitro:data.nitro});
+  restoreCarState(ownCar,{level:data.level,owned:{paint:data.paint,horn:data.horn},fuel:data.fuel});
   recentCar=driven||(data.driving||Object.values(data.level).some(Boolean)?ownCar:null);
  }
  restoreDents(data.dents);

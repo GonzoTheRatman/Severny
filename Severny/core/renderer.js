@@ -354,6 +354,10 @@ function renderView(w,trace=null){
  const started=trace?performance.now():0;
  if(!inside)treeLOD(U.upheaval.value> -5?camera.position:player);
  atmosphereProbe(w);if(U.upheaval.value<=-5){shadows(w);rearView()}
+ if(w!==town&&w.mirrors?.length){
+  const mirrorStarted=trace?performance.now():0;
+  if(renderApartmentMirrors(w)&&trace)trace.apartmentMirror=performance.now()-mirrorStarted;
+ }
  if(w===town)treesFor(camera);
  const backdrop=flat&&streetThroughGlass(w);
  if(trace)trace.auxiliaryViews=performance.now()-started;
@@ -464,6 +468,7 @@ async function prepareRuntimeGraphics(){
   await loading('Эффекты и снаряжение',.94);
   await prepareMaterialTextures();
   snowMeshes();
+  prepareCrashBits();
   if(!town.props)prepareOutdoorItems();
   await flushRelief();
   if(!launcher.model)createLauncher();
@@ -479,6 +484,7 @@ async function prepareRuntimeGraphics(){
    await gpuBootYield('Эффекты и снаряжение',.94);
   }finally{gun.visible=launcher.grips.visible=false}
   await prepareStrikeGraphics();
+  await prepareApartmentMirrorGraphics(warm);
   const views=[{scene:wrist.world,camera:wrist.cam},{scene:atlasView.world,camera:atlasView.cam}];
   for(const {scene:w,camera:cam} of views){
    await loading('Эффекты и снаряжение',.95);
@@ -487,12 +493,12 @@ async function prepareRuntimeGraphics(){
    renderer.render(w,cam);
    await gpuBootYield('Эффекты и снаряжение',.95);
   }
-  for(const mesh of [snowPlay.tracks,snowPlay.lumps]){
+  for(const mesh of [snowPlay.tracks,snowPlay.lumps,crashBits.sparks,crashBits.trim]){
    mesh.count=1;mesh.visible=true;
    mesh.setMatrixAt(0,new T.Matrix4().makeTranslation(0,-50,0));mesh.instanceMatrix.needsUpdate=true;
   }
   await life.prepareGraphics(warm);
-  for(const mesh of [snowPlay.tracks,snowPlay.lumps])mesh.count=0;
+  for(const mesh of [snowPlay.tracks,snowPlay.lumps,crashBits.sparks,crashBits.trim])mesh.count=0;
   for(const m of sunBatches.map(b=>b.mesh)){m.visible=true;m.count=1}
   for(const target of [...sunShadows,torchShadow]){
    await loading('Освещение и тени',.965);
@@ -577,10 +583,22 @@ async function prepareHomes(){
  const warm=buffer(4,4,T.HalfFloatType,true),warmth=U.warmth.value.clone();
  const saved={inside,flat,build,group,home,cloth,timber,rug,ox,oz,angle,detail,mask:U.roomMask.value};
  const homes=new Set([registry.get(OWN_FLAT)]);
+ // Warm the exact Free Roam apartment and entrance without restoring or
+ // modifying the save. Actual restoration still happens only after selection.
+ let roamHome=null,roamEntry=null;
+ try{
+  const saved=JSON.parse(localStorage.getItem(roamKey));
+  roamHome=saved?.flat?registry.get(saved.flat):null;
+  if(roamHome&&saved.door===roamHome.blockId+':'+roamHome.entrance){
+   homes.add(roamHome);
+   roamEntry=[blocks[roamHome.blockId-1],roamHome.entrance];
+  }
+ }catch{}
  for(const plan of plans)homes.add([...registry.values()].find(a=>a.floorplan===plan&&!a.storyId));
  for(const era of eras)homes.add([...registry.values()].find(a=>a.era===era&&!a.storyId));
  for(const a of registry.values())if(a.storyId)homes.add(a);
  const samples=[...new Set(blocks.map(b=>b.floors))].map(f=>()=>stairwell(blocks.find(b=>b.floors===f),1));
+ if(roamEntry?.[0])samples.push(()=>stairwell(...roamEntry));
  for(const A of homes)if(A)samples.push(()=>{flat=A;apartmentScene(A)});
  renderer.setRenderTarget(warm);
  try{
@@ -616,7 +634,7 @@ async function prepareHomes(){
     if(!releaseRoomBatch(b)){b.mesh.geometry.dispose();b.mesh.dispose()}
    }
    for(const m of w.owned){m.uniforms.tex.value.dispose();m.uniforms.finishMap.value?.dispose();materials.delete(m.key);m.dispose()}
-   w.contact?.dispose();w.scene.clear();
+   w.contact?.dispose();disposeApartmentMirrors(w);w.scene.clear();
   }
  }finally{
   renderer.setRenderTarget(null);warm.dispose();

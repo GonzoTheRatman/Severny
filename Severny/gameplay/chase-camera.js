@@ -60,6 +60,7 @@ function chasePose(){
  chase.distance=Math.min(clear,reach,mix(Number.isFinite(chase.distance)?chase.distance:clear,clear,1-Math.exp(-dt*6)));
  const d=chase.distance,close=1-smooth(0,reach,d);
  camera.position.set(player.x+dx*d,targetY+rise,player.z+dz*d);
- camera.rotation.set(-Math.atan2(rise+close*height*.65,Math.max(.001,d)),angle,0,'YXZ');
+ const kick=crashJolt*Math.sin((time-bumper.at)*26);
+ camera.rotation.set(-Math.atan2(rise+close*height*.65,Math.max(.001,d))-kick*.29,angle,kick*bumper.roll*.36,'YXZ');
  camera.updateMatrixWorld();
 }

@@ -280,7 +280,6 @@ body:has(#hint.motor:not(:empty)) #speech{bottom:calc(4vh + 47px)}
 #motorPanel div{color:#a7e0dc;margin-top:8px}
 #motorPanel meter{margin-left:6px;vertical-align:middle;width:96px}
 #motorPanel meter::-webkit-meter-optimum-value{background:#75c5c6}
-#motorPanel .boost{color:white;text-shadow:0 0 7px cyan}
 #workOrder{left:50%;top:50%;transform:translate(-50%,-50%);width:min(720px,94vw);max-height:96vh;overflow:auto;box-shadow:0 6px #13151399,0 20px 85px #0007;border-top:5px solid var(--coal);color:var(--coal);background:var(--stock);background-image:var(--fibres);font:clamp(12px,2vh,16px)/1.35 Arial}
 .woHead,.woBody,.woList div,.woInfo>div{display:flex;align-items:center;justify-content:space-between}
 .woHead{padding:1.15em 1.6em;border-bottom:2px solid}
@@ -335,6 +334,17 @@ body:has(#hint.motor:not(:empty)) #speech{bottom:calc(4vh + 47px)}
 #bag{width:min(920px,92vw);height:min(710px,88vh);padding:clamp(12px,2.4vw,32px);border:1px solid #736d58;background:var(--fibres),#e5e0cc;color:#252923;font:700 clamp(12px,1.65vh,16px)/1.35 var(--type);box-sizing:border-box}
 #bag[open]{display:flex;flex-direction:column;gap:12px}
 #bag::backdrop{background:#121812a8}
+#bagLoading{display:none;position:absolute;inset:auto 10% 12%;justify-content:center;pointer-events:none}
+#bag.bag-opening #bagLoading{display:flex}
+#bagLoading span{background:#323d36;color:#fff4d7;padding:10px 19px;border:1px solid #736d58;box-shadow:0 3px 12px #29271c29}
+#bagLoading span::before{content:'';display:inline-block;width:12px;height:12px;margin-right:10px;border:2px solid #e6e1ca66;border-top-color:#fff4d7;border-radius:50%;vertical-align:-2px;animation:bagSpin .7s linear infinite}
+#bag.bag-opening #bagStock{min-height:1.35em;width:50%;background:#867c6121}
+#bag.bag-opening #bagRows{background:repeating-linear-gradient(0deg,#867c6128 0 25px,transparent 25px 41px);opacity:.55}
+#bag.bag-opening #inspect::after{content:'';position:absolute;inset:23% 32%;border-radius:8px;background:#867c6121;animation:bagGhost 1.15s ease-in-out infinite alternate}
+#bag.bag-opening #bagDetail h3,#bag.bag-opening #bagDesc{min-height:1em;width:70%;background:#867c6121}
+@keyframes bagSpin{to{transform:rotate(360deg)}}
+@keyframes bagGhost{to{opacity:.35}}
+@media(prefers-reduced-motion:reduce){#bagLoading span::before,#bag.bag-opening #inspect::after{animation:none}}
 #bag header,#bag footer,#bagActions{display:flex;align-items:center;justify-content:space-between;gap:8px}
 #bag header{border-bottom:3px solid;padding-bottom:8px}
 #bag small,#bagYield{color:#923e2c;letter-spacing:.055em}

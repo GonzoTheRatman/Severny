@@ -11,7 +11,7 @@ const sources = [
   'world/culture', 'world/school', 'world/post-office', 'world/power-station',
   'world/landings', 'world/interiors', 'world/cellars', 'world/gallery', 'world/prints', 'world/furniture', 'world/zhiguli', 'world/wares', 'world/apartments', 'world/environment',
   'core/saves', 'gameplay/gloves', 'gameplay/equipment', 'gameplay/held-map', 'gameplay/navigation', 'gameplay/buses', 'gameplay/elevators',
-  'gameplay/vehicles', 'gameplay/chase-camera', 'gameplay/dashboard', 'gameplay/household', 'gameplay/water', 'gameplay/windows', 'gameplay/props', 'gameplay/public-items', 'gameplay/home', 'gameplay/items', 'gameplay/inventory', 'gameplay/workbench', 'ui/inventory', 'gameplay/player', 'gameplay/snow', 'gameplay/ragdolls', 'gameplay/reactions', 'gameplay/melee', 'gameplay/strikes', 'core/input', 'core/audio',
+  'gameplay/vehicles', 'gameplay/chase-camera', 'gameplay/dashboard', 'gameplay/household', 'gameplay/water', 'gameplay/windows', 'gameplay/mirrors', 'gameplay/props', 'gameplay/public-items', 'gameplay/home', 'gameplay/items', 'gameplay/inventory', 'gameplay/workbench', 'ui/inventory', 'gameplay/player', 'gameplay/snow', 'gameplay/ragdolls', 'gameplay/reactions', 'gameplay/melee', 'gameplay/strikes', 'core/input', 'core/audio',
   'freeplay/garage', 'gameplay/rebuilding', 'freeplay/launcher', 'freeplay/vegetation', 'core/effects', 'core/renderer',
   'story/chapters-1-3', 'story/story', 'story/cinematics',
   'story/chapters-4-6', 'story/afterlife', 'story/errands', 'story/interactions', 'story/mission-select',

@@ -374,6 +374,46 @@ function drivingGame(mode='free') {
   return g;
 }
 
+test('a sustained scrape sounds once, and contact can restart after separation',()=>{
+  const g=drivingGame();
+  g.run(`
+    const sounds=[];fxEnabled=()=>true;function fxPlay(name){sounds.push(name)}
+    for(let i=0;i<180;i++){time+=1/60;crashImpact(driving,-2,-18,{x:1,z:0})}
+  `);
+  assert.deepEqual(g.json('sounds'),['scrape']);
+  g.run('time+=.5;crashImpact(driving,-2,-18,{x:1,z:0})');
+  assert.deepEqual(g.json('sounds'),['scrape','scrape']);
+});
+
+test('a ram uses relative velocity, pushes traffic and only plays glass for new damage',()=>{
+  const g=drivingGame();
+  g.run(`
+    const sounds=[];fxEnabled=()=>true;function fxPlay(name){sounds.push(name)}
+    const car={npcCar:true,moving:true,v:18,flow:1,s:0,c:-1,a:PI};
+    const hit={x:0,z:1,other:car,lever:.8,arm:.35};
+    crashImpact(driving,0,-18,hit);
+  `);
+  assert.deepEqual(g.json('[sounds,speed,!!car.crashV]'),[[],18,false]);
+  g.run('car.v=4;time+=.05;crashImpact(driving,0,-18,hit)');
+  assert.deepEqual(g.json('sounds'),['crumple','break']);
+  assert.ok(g.run('car.crashV.z< -14&&car.crashSpin<0&&car.crashHold>0&&speed>12'));
+  g.run('time+=1;car.crashV=null;crashImpact(driving,0,-18,hit)');
+  assert.deepEqual(g.json('sounds'),['crumple','break','crumple']);
+});
+
+test('an off-centre hit rotates a parked car and can shove it into another car',()=>{
+  const g=drivingGame();
+  g.run(`
+    const first={id:1,x:0,z:-2,a:0,w:1.73,l:3.9,bounds:{l:-.865,r:.865,b:-3.95,f:-.05}};
+    const next={id:2,x:0,z:-7,a:0,w:1.73,l:3.9,bounds:{l:-.865,r:.865,b:-8.95,f:-5.05}};
+    cars.push(first,next);town.boxes.push(first.bounds,next.bounds);
+    relocate=(v,x,z,a)=>Object.assign(v,{x,z,a});
+    player.x=.75;drive(.05);
+    for(let i=0;i<10;i++)updateCrashCars(.016);
+  `);
+  assert.ok(g.run('Math.abs(first.a)>.01&&first.z< -2&&next.crashV.z<0&&next.dents'));
+});
+
 for (const mode of ['story','free']) {
   test(mode + ' driving blocks solid impacts and damages the correct end', () => {
     for (const width of [.18,.3,20]) {
@@ -643,6 +683,8 @@ test('the military truck has a lower top speed than a car', () => {
   const g = openRoad('story');
   g.run("Object.assign(army,{id:9,w:2.4,l:6});driving=army;hold('KeyW');run(15)");
   assert.ok(g.run('Math.abs(speed-16)<.1'));
+  g.run("hold('KeyW','KeyA');run(12)");
+  assert.ok(g.run('Math.abs(speed-25)<.1'),'truck can also reach 90 km/h by sliding');
 });
 
 test('Freeplay fuel burns with distance and an empty tank still limps to the pumps', () => {
@@ -657,17 +699,20 @@ test('Freeplay fuel burns with distance and an empty tank still limps to the pum
   assert.equal(story.run('workshop.fuel'), 100);
 });
 
-test('nitro only works once installed, drains while held and refills after release', () => {
-  const g = openRoad();
-  g.run("for(const k in workshop.level)workshop.level[k]=0;hold('KeyW','ShiftLeft');run(10)");
-  assert.deepEqual(g.json('[workshop.boost,workshop.nitro]'), [false, 100]);
-  const plain = g.run('speed');
-  g.run('workshop.level.nitro=1;run(2)');
-  assert.ok(g.run('workshop.boost && workshop.nitro<40'));
-  assert.ok(g.run('speed') > plain + 5);
-  const left = g.run('workshop.nitro');
-  g.run("hold('KeyW');run(2)");
-  assert.ok(g.run('!workshop.boost') && g.run('workshop.nitro') > left);
+for(const mode of ['story','free'])for(const road of [true,false]){
+  test(mode+' sliding reaches 90 km/h '+(road?'on road':'off road'),()=>{
+    const g=openRoad(mode);
+    g.run('asphalt='+road+";hold('KeyW');run(10);hold('KeyW','KeyA');run(12)");
+    assert.ok(g.run('Math.abs(speed-25)<.1'),'speed '+g.run('speed'));
+    assert.equal(g.run('driftDrive.charge'),.30);
+  });
+}
+test('sliding preserves higher normal tuned speeds and nitro is absent',()=>{
+  const g=openRoad();
+  g.run("workshop.level.speed=5;hold('KeyW','KeyA');run(20)");
+  assert.ok(g.run('Math.abs(speed-31)<.1'));
+  assert.equal(g.run("'nitro' in workshop.level"),false);
+  assert.equal(g.run("'nitro' in workshop"),false);
 });
 
 test('speed upgrades raise the top speed in Freeplay only', () => {

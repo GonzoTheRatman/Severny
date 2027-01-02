@@ -50,6 +50,64 @@ test('resident instance transforms match scene objects for aligned, rotated and 
   }
 });
 
+test('residential walks are thinned and staggered while civic schedules and paired walkers remain intact',async()=>{
+  const source=section('world/residents.js','async function spreadResidentialWalks()','await spreadResidentialWalks();');
+  const g=game(source,`
+    const routes=[],events=new Map(),residentialWalks=[],owners=new Map(),WORLD=817033;
+    function seed(...parts){let h=WORLD;for(const c of parts.join('/'))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0}
+    function bootSlice(){}function sample(route,d){return [route.x+d,route.z]}
+    function interval(id,start,end){if(!events.has(id))events.set(id,[]);const a=[start,end];events.get(id).push(a);return a}
+    function leg(id,start,prop=''){const a={id,start,finish:start+48,prop,pace:1,route:{x:0,z:0,len:48},interval:interval(id,start,start+48)};routes.push(a);return a}
+    function walk(id,kind,rank,prop=''){
+      const out=leg(id,400,prop),back=leg(id,590,prop),absence=interval(id,400,638);
+      const a={i:0,kind,rank,legs:[out,back],absences:[{id,interval:absence}]};residentialWalks.push(a);
+      if(prop==='dog')owners.set(id,[Infinity,-Infinity]);return a;
+    }
+    const civic=leg(999,500),civicInterval=civic.interval;
+    for(let i=0;i<5;i++)walk(100+i,'visit',i,i%2===0?'dog':'');
+    for(let i=0;i<5;i++)walk(200+i,'errand',i);
+    for(let i=0;i<3;i++)walk(300+i,'housemate',i);
+    const paired=residentialWalks[1];paired.legs.push(leg(30101,400),leg(30101,590));paired.absences.push({id:30101,interval:interval(30101,400,638)});
+  `);
+  await g.run('spreadResidentialWalks()');
+  assert.equal(g.run('routes.length'),13);
+  assert.deepEqual(g.json('civicInterval'),[500,548]);
+  assert.deepEqual(g.json('routes.filter(r=>r.id===101).map(r=>r.start)'),g.json('routes.filter(r=>r.id===30101).map(r=>r.start)'));
+  assert.equal(g.run('routes.every(r=>events.get(r.id).includes(r.interval)&&r.interval[0]===r.start&&r.interval[1]===r.finish)'),true);
+  assert.ok(g.run('new Set(routes.filter(r=>r.id!==999).map(r=>Math.floor(r.start/24))).size>=5'));
+  assert.equal(g.run('owners.get(102)[0]'),Infinity);
+});
+
+test('apartment mirrors reflect the camera and clip the room behind the glass',async()=>{
+  const T=await three;
+  const g=game(read('gameplay/mirrors.js'),`
+    const V=T.Vector3,build={scene:new T.Scene()},quad=new T.PlaneGeometry(),angle=0;
+    const camera=new T.PerspectiveCamera(66,16/9,.045,620);
+    const U={capture:{value:0}},avatar=new T.Group(),draws=[],culls=[];
+    let clock=100,renderTarget='main',visible=true;
+    const performance={now:()=>clock};
+    function housePoint(x,y,z){return new V(x,y,z)}
+    function clearHouseView(){return visible}
+    function cull(w,cam=camera){culls.push(cam)}
+    const life={drawMirrorPlayer(){avatar.visible=true;return avatar}};
+    const renderer={autoClear:false,getRenderTarget:()=>renderTarget,setRenderTarget:t=>{renderTarget=t},
+      render(w,cam){draws.push({hidden:build.mirrors.every(m=>!m.mesh.visible),avatar:avatar.visible,target:renderTarget})}};
+  `,{T});
+  g.run('apartmentMirror(4.79,1.612,5.319,.675,.857,Math.PI);camera.position.set(4.79,1.612,4.28);camera.lookAt(4.79,1.612,5.319);camera.updateMatrixWorld(true);build.scene.updateMatrixWorld(true)');
+  const reflected=g.run('poseApartmentMirror(build.mirrors[0],camera)');
+  assert.ok(Math.abs(reflected.position.z-(2*5.319-4.28))<1e-8);
+  assert.ok(reflected.getWorldDirection(new T.Vector3()).z<-.99);
+  assert.ok(new T.Vector3(4.79,1.612,4.28).project(reflected).z>-1);
+  assert.ok(new T.Vector3(4.79,1.612,5.6).project(reflected).z<-1);
+  assert.equal(g.run('renderApartmentMirrors(build)'),true);
+  assert.equal(g.run('draws[0].hidden&&draws[0].avatar'),true);
+  assert.equal(g.run('draws[0].target===build.mirrors[0].target'),true);
+  assert.equal(g.run('!avatar.visible&&build.mirrors[0].mesh.visible&&renderTarget==="main"&&!renderer.autoClear'),true);
+  assert.equal(g.run('build.mirrors[0].mesh.material.uniforms.ready.value'),1);
+  g.run('clock+=10;renderApartmentMirrors(build);clock+=50;visible=false;renderApartmentMirrors(build)');
+  assert.equal(g.run('draws.length'),1);
+});
+
 function townGame(){
   const g=game(seeded+'\n'+section('world/town.js','const districts=', '// 06 · Street furniture')+'\n'+section('world/cellars.js','function cellarLinks(', 'function cellarBoundary('),`
     const WORLD=817033,PI=Math.PI,Q=PI/2,window={},town={doors:[]};
@@ -380,13 +438,13 @@ test('Freeplay save roundtrip restores the latest car, independent upgrades, pai
   const g=saveGame();
   g.run(`
     roamReady=true;recentCar=parked;parked.tune=newCarState();ownCar.tune=newCarState();parked.tune.level.speed=3;ownCar.tune.level.engine=2;
-    parked.tune.owned.paint.add(2);parked.tune.level.paint=2;parked.tune.fuel=42;parked.tune.nitro=67;
+    parked.tune.owned.paint.add(2);parked.tune.level.paint=2;parked.tune.fuel=42;
     workshop.stock=[9,4,2];workshop.met=true;freeplayAdmin.light='night';freeplayAdmin.freeUpgrades=true;
     inventory.sprintUpgrades=5;salvage.taken.add('a');launcher.found=true;gloves.id='new';player.set(10,0,20);
     saveRoam();parked.tune=ownCar.tune=null;recentCar=null;workshop.stock=[0,0,0];freeplayAdmin.light='';inventory.sprintUpgrades=0;salvage.taken.clear();
     const restored=resumeRoam();
   `);
-  assert.deepEqual(g.json('[restored,recentCar.id,parked.tune.level.speed,ownCar.tune.level.engine,parked.tune.level.paint,parked.tune.fuel,parked.tune.nitro]'),[true,1,3,2,2,42,67]);
+  assert.deepEqual(g.json('[restored,recentCar.id,parked.tune.level.speed,ownCar.tune.level.engine,parked.tune.level.paint,parked.tune.fuel]'),[true,1,3,2,2,42]);
   assert.deepEqual(g.json('[workshop.stock,inventory.sprintUpgrades,freeplayAdmin.light,freeplayAdmin.freeUpgrades,[...salvage.taken],launcher.found,gloves.id]'),[[9,4,2],5,'night',true,['a'],true,'new']);
 });
 
@@ -420,7 +478,7 @@ test('invalid optional vehicle records are ignored and upgrade and fuel values a
     old.recentId=1;old.drivenId=900;old.driving=true;old.drivenCar=[2,0,3];localStorage.setItem(roamKey,JSON.stringify(old));
     const restored=resumeRoam();
   `);
-  assert.deepEqual(g.json('[restored,workshop.stock,parked.x,parked.z,parked.tune.level.speed,parked.tune.level.engine,parked.tune.level.paint,parked.tune.level.horn,parked.tune.fuel,parked.tune.nitro,driving]'),[true,[0,3,4],30,40,5,0,0,0,100,0,null]);
+  assert.deepEqual(g.json('[restored,workshop.stock,parked.x,parked.z,parked.tune.level.speed,parked.tune.level.engine,parked.tune.level.paint,parked.tune.level.horn,parked.tune.fuel,driving]'),[true,[0,3,4],30,40,5,0,0,0,100,null]);
 });
 
 test('Freeplay rejects a saved flat whose block entrance does not match the saved door',()=>{
@@ -796,7 +854,7 @@ test('admin car spawn searches for a clear location and creates nothing if all n
   assert.equal(g.run('cars.length'),0);
   g.run('clear=true');
   assert.equal(g.run('spawnMaxCar()'),true);
-  assert.deepEqual(g.json('[cars.length,cars[0].tune.level.engine,cars[0].tune.level.nitro,saves]'),[1,5,5,1]);
+  assert.deepEqual(g.json('[cars.length,cars[0].tune.level.engine,cars[0].tune.level.speed,saves]'),[1,5,5,1]);
   assert.ok(g.run('Math.hypot(cars[0].x,cars[0].z)>=8'));
 });
 

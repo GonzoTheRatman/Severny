@@ -92,6 +92,7 @@ function chinaHutch(x,z,a){
  local(x,z,a,()=>{
   cabinet(home.r,0,0,1.31,1.02);
   box(0,1.54,-.205,1.31,1.05,.055,0x56605d,enamel);
+  apartmentMirror(0,1.54,-.173,1.19,.97);
   for(const s of [-1,1])box(s*.63,1.538,0,.057,1.052,.45,timber,millwork);
   for(const h of [1.046,1.398,1.725,2.067])box(0,h,0,1.317,.036,.475,timber,millwork);
   for(const X of [-.577,0,.577])box(X,1.56,.226,.018,.994,.016,home.handle);

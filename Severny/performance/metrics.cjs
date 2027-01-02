@@ -40,6 +40,7 @@ function summarize(phase,targetHz=165,displayBudget=1000/60){
   }
   const failures=[];
   const isGameplay=phase.kind==='gameplay'&&phase.frames.length>1;
+  if(phase.name==='mirror'&&!stageWork.apartmentMirror?.count)failures.push('No apartment reflection was rendered');
   const kickOnsets=[];
   if(phase.name==='kick'){
     let kick=null;
