@@ -61,7 +61,7 @@ const steps={
 function advance(event){
  if(selectedMode!=='story')return false;
  const s=steps[story.step];
- if(s.action!==event||!s.valid()||unavailable(story.step))return false;
+ if(!s?.action||s.action!==event||!s.valid()||unavailable(story.step))return false;
  s.apply();story.step=s.next;saveWalk();fieldSound(event);return true;
 }
 function say(who,line,duration=7){

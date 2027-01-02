@@ -105,13 +105,15 @@ function cellarLinks(b,e,entryIndex=null){
 function cellarBoundary(x,z,w,d,H,c,m,y,links,side){
  const horizontal=w>d,center=horizontal?x:z,length=horizontal?w:d;
  const gaps=links.filter(t=>t.side===side).map(t=>horizontal?t.x:t.z).filter(v=>v>center-length/2&&v<center+length/2).sort((a,b)=>a-b);
+ // Stop inside the slab above. Flush tops flicker through the landing floor.
+ H-=.1;
  let edge=center-length/2;
- for(const end of [...gaps.map(v=>v-.8),center+length/2]){
+ for(const end of [...gaps.map(v=>v-.81),center+length/2]){
   const span=end-edge;
   if(span>0)wall(horizontal?(edge+end)/2:x,horizontal?z:(edge+end)/2,horizontal?span:w,horizontal?d:span,H,c,m,y);
-  edge=end+1.6;
+  edge=end+1.62;
  }
- for(const p of gaps)wall(horizontal?p:x,horizontal?z:p,horizontal?1.6:w,horizontal?d:1.6,H-2.2,c,m,y+2.2);
+ for(const p of gaps)wall(horizontal?p:x,horizontal?z:p,horizontal?1.62:w,horizontal?d:1.62,H-2.215,c,m,y+2.215);
 }
 function cellarTunnels(b,stone,lime){
  const y=-2*b.level,gray=0x9b998d;
@@ -147,7 +149,7 @@ function cellarLevels(b,e,stone,lime){
  w.props=[];w.actions=[];w.moving=new Set();
  const start=w.boxes.length,gray=0x9b998d;
  wall(0,-5.5,4,.16,2*H,gray,lime,-2*H);
- for(const s of [-1,1])wall(s*2.95,-1.975,1.96,6.95,2*H,gray,lime,-2*H);
+ for(const s of [-1,1])wall(s*2.95,-1.98,1.96,6.94,2*H-.1,gray,lime,-2*H);
  // The ground landing covers the central portion of the cellar ceiling.
  for(const s of [-1,1])box(s*6.5,-.1,3.5,5,.2,4,gray,lime);
  box(0,-.1,6.8,18,.2,2.6,gray,lime);
@@ -159,8 +161,8 @@ function cellarLevels(b,e,stone,lime){
   for(const s of [-1,1]){
    const side=s<0?'left':'right';
    cellarBoundary(s*9,4.8,.14,6.6,H,gray,lime,y,tunnels,side);
-   cellarBoundary(s*5.49,1.44,7.04,.12,H,gray,lime,y,tunnels,'front');
-   if(!tunnels.some(t=>t.side==='front'&&Math.sign(t.x)===s))box(s*5.49,y+.64,1.51,7.04,1.28,.03,trim,lime);
+   cellarBoundary(s*5.505,1.44,7.01,.12,H,gray,lime,y,tunnels,'front');
+   if(!tunnels.some(t=>t.side==='front'&&Math.sign(t.x)===s))box(s*5.505,y+.64,1.51,7.01,1.28,.03,trim,lime);
    if(!tunnels.some(t=>t.side===side))box(s*8.92,y+.64,4.8,.04,1.28,6.6,trim,lime);
    sign(s*3,y+1.62,1.54,1.55,.33,s<0?'ВВЕРХ  →':f===-1?'←  ВНИЗ':'−2','#25433d','#eee6c7');
   }
@@ -199,7 +201,7 @@ function restoreGateClearance(){
 function storerooms(y,H,lime){
  const r=rng(inside.cellarId),tall=['tree','broom','skis','tree','broom','skis'];
  const art=['icon','icon','painting','painting','painting','painting'];
- for(let i=0;i<=6;i++)wall(i*3-9,6.18,.11,3.77,H,0x918773,lime,y);
+ for(let i=0;i<=6;i++)wall(i*3-9,6.18,.11,3.77,H-.1,0x918773,lime,y);
  for(let i=0;i<6;i++){
   const x=i*3-7.5,wood=pick(r,[0x855536,0x755742,0x5c6356,0x946945]);
   const take=a=>a.splice(Math.floor(r()*a.length),1)[0];
@@ -222,10 +224,10 @@ function storerooms(y,H,lime){
    bar(x-.14,y+.86,4.06,x-.14,y+1.19,4.06,.046,metal);
    sign(x-.69,y+1.45,4.056,.34,.23,'0'+(i+1),'#293634','#fcecca',PI);
   },(m,u)=>m.makeTranslation(1.39*u,0,0));
-  wall(x-.76,4.34,1.48,.105,H,wood,lime,y);
-  wall(x+1.44,4.34,.12,.105,H,wood,lime,y);
+  wall(x-.76,4.34,1.48,.105,H-.1,wood,lime,y);
+  wall(x+1.44,4.34,.12,.105,H-.1,wood,lime,y);
   box(x,y+2.17,4.18,3,.1,.11,metal);
-  for(let j=0;j<14;j++)cyl(x-1.4+j*.21,y+(2.2+H)/2,4.31,.026,H-2.2,metal);
+  for(let j=0;j<14;j++)cyl(x-1.4+j*.21,y+(2.1+H)/2,4.31,.026,H-2.3,metal);
   lampControl(x,y+H-.37,6,()=>cellarLamp(x,y+H-.32,6));
   for(const dx of [-1.23,1.23])for(const z of [7.28,7.91])box(x+dx,y+.87,z,.07,1.74,.07,metal);
   const frameSlot=pick(r,[-.78,0,.78]);
@@ -270,7 +272,7 @@ function heatingRoom(y,H){
   // The return lines rise to the ceiling beside the workbench.
   for(const dx of [-.61,.61]){
    const X=s*3+dx,pipe=dx<0?0x864531:0x517279;
-   cyl(X,y+H/2,6.7,.19,H,pipe);
+   cyl(X,y+(H-.1)/2,6.7,.19,H-.1,pipe);
    for(const h of [.26,1.67,1.95])cyl(X,y+h,6.7,.25,.085,metal);
    bar(X,y+1.31,6.7,X,y+1.31,7.99,.18,pipe);
   }

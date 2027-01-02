@@ -35,7 +35,7 @@ function resumeWalk(){
  try{
   const data=JSON.parse(raw);
   if(!Array.isArray(data.position)||data.position.length!==3||!data.position.every(Number.isFinite))return false;
-  if(!data.story?.started||!steps[data.story.step])return false;
+  if(!data.story?.started||(!Object.hasOwn(steps,data.story.step)&&data.story.step!=='compare'))return false;
   if(!data.grandmaAddress&&data.flat)data.flat=movedFlat(data.flat);
   wearGloves(data.gloves);readDecor(data.decor);readInventory(data.inventory,data.civilDay);
   Object.assign(story,data.story);

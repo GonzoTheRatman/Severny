@@ -59,7 +59,7 @@ function garageRow(b){
  box(0,4.06,0,w+.54,.22,12.58,metal);
  box(0,4.24,0,w+.61,.19,12.66,0xe5e5e3,snow);
  box(0,3.51,5.9,w,.92,.21,cream,panels);
- box(0,3.11,6.04,w,.14,.12,red);
+ box(0,3.11,6.04,w+.02,.13,.12,red);
  ao(0,0,w*1.35,22);
  for(let i=0;i<8;i++){
   if(i===3||i===4)continue;

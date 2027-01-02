@@ -165,7 +165,7 @@ function throwSnow(){
  const b=snowPlay.held;clearSnowHand();
  const dir=camera.getWorldDirection(new V());
  b.p.copy(camera.position);b.v=dir.multiplyScalar(15/(1+b.r*.55));
- b.v.y+=1.2;pulse('noise',0,0,1300,.09,.16);
+ b.v.y+=1.2;if(!fxPlay('swing',.67,null,1.45))pulse('noise',0,0,1300,.09,.16);
 }
 function pushSnow(dx,dz){
  for(const b of snowPlay.balls){
@@ -192,7 +192,7 @@ function snowBurst(p){
   if(s.flakes.length>=48)s.flakes.shift();
   s.flakes.push({p:p.clone(),v:new V(R()*5-2.5,R()*3,R()*5-2.5),life:.28+R()*.18});
  }
- step('snow');
+ if(!fxPlay('snow',1.45,p,.82))step('snow');
 }
 function updateSnowPlay(dt){
  const s=snowPlay;

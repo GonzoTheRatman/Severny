@@ -6,6 +6,7 @@ function startFreeplay(){
  for(const id of ['film','record','workPin','meter','speech','quest'])$(id).hidden=true;
  if(!resumeRoam()){refreshSalvage();spawnAtHome()}
  roamReady=true;
+ dailyBoard();
  weather(0);
 }
 
@@ -15,7 +16,7 @@ function freeplayAllows(type){
 }
 
 function freeplayPrompt(d){
- let cue;
+ let cue=freeplayAdmin.notices?noticePrompt(d):null;
  if(d?.type==='ivan')cue=workshop.met?bi('Иван · Мастерская','Ivan · Car upgrades'):bi('Поговорить с Иваном','Talk to Ivan');
  if(d?.type==='salvage')cue=bi('Взять · ','Collect · ')+bi(...d.item);
  if(!cue)return false;
@@ -25,6 +26,7 @@ function freeplayPrompt(d){
 }
 
 function freeplayAction(d){
+ if(freeplayAdmin.notices&&noticePrompt(d)){serveNotice(d);return true}
  if(d.type==='salvage'){collectSalvage(d);return true}
  if(d.type!=='ivan')return false;
  const firstVisit=!workshop.met;
@@ -71,6 +73,6 @@ function depositScrap(){
  const total=itemInfo(item).slice(3,6);
  total.forEach((value,i)=>workshop.stock[i]+=value);workshop.met=true;
  target=null;$('hint').textContent='';
- pulse('noise',0,0,1200,.18,.17);pulse('triangle',420,130,850,.13,.18);
+ if(!fxPlay('scrap',1,null,.72)){pulse('noise',0,0,1200,.18,.17);pulse('triangle',420,130,850,.13,.18)}
  workNotice(bi('Сдано · ','Deposited · ')+itemName(item)+' / '+materialText(total));saveWalk();
 }

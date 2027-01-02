@@ -4,6 +4,7 @@
 let dismissedAt=-Infinity;
 let pointerUnlockedAt=-Infinity;
 let pauseRequested=false;
+let sprintShiftChord=false;
 const menuVisible=()=>$('cover').classList.contains('off')===false;
 function pauseGame(){
  pauseRequested=true;
@@ -67,6 +68,13 @@ function onKeyDown(e,fromPad=false){
   return;
  }
  if(!active)return;
+ if(!driving&&!lift&&!intro&&!fading&&(!tool||tool==='map'||tool==='watch')&&
+    (e.code==='ShiftLeft'||e.code==='ShiftRight')){
+  if(!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+   toggleSprint();sprintShiftChord=!fromPad;
+  }
+  return;
+ }
  if(story.step==='ashes'){
   if(e.code!=='KeyE'||fromPad||e.key!==e.code)keys[e.code]=true;
   return;
@@ -91,6 +99,7 @@ function onKeyDown(e,fromPad=false){
   if(['KeyE','KeyG','KeyP','KeyV'].includes(e.code))return;
  }
  if(e.code==='KeyK'&&travelAllowed()&&!lift&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
+  if(e.shiftKey&&sprintShiftChord){toggleSprint();sprintShiftChord=false}
   cycleGloves(e.shiftKey?-1:1);return;
  }
  if(e.code==='KeyI'&&!tool&&!e.repeat){openBag(false);return}
@@ -158,7 +167,10 @@ document.addEventListener('wheel',e=>{
  if(!active||tool!=='watch'||lift||fading||!e.deltaY)return;
  e.preventDefault();cycleWeather(Math.sign(e.deltaY));
 },{passive:false});
-document.addEventListener('keyup',e=>keys[e.code]=false);
+document.addEventListener('keyup',e=>{
+ keys[e.code]=false;
+ if(e.code==='ShiftLeft'||e.code==='ShiftRight')sprintShiftChord=false;
+});
 document.addEventListener('mousemove',e=>{
  if(document.pointerLockElement!==canvas)return;
  if(intro||story.step==='custody'||blow||story.step==='meltdown')return;

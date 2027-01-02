@@ -43,10 +43,11 @@ function poseHouse(d,u){
 }
 function updateHouse(dt){
  if(!inside?.actions)return;
+ const grid=buildingServices();
  for(const d of inside.actions){
   if(d.owner?.packed)continue;
-  // A restored radio can have its switch on even when the supply is off.
-  if(d.needsPower&&buildingServices().power){
+  // A restored fixture can have its switch on even when its supply is off.
+  if(d.needsPower&&grid.power||d.needsWater&&grid.supply&&grid.return){
    if(d.t){d.t=0;poseHouse(d,0)}
    continue;
   }
@@ -56,7 +57,7 @@ function updateHouse(dt){
    if(d.continuous)d.flow=(d.flow+dt*(d.spinUp?d.t:1))%3600;
    poseHouse(d,d.t*d.t*(3-2*d.t));
   }
-  if(d.on&&d.loop&&(d.sound-=dt)<=0){
+  if(d.on&&d.loop&&!(d.fx&&fxEnabled())&&(d.sound-=dt)<=0){
    const volume=1/(1+.24*d.point.distanceToSquared(camera.position));
    d.loop(volume);d.sound=.24;
   }
@@ -80,15 +81,17 @@ function useHouse(d){
   else if(!d.occupied){
    inside.seated=d;d.on=true;yaw=d.a;pitch=-.13;resetKeys();
   }
-  pulse('noise',0,0,640,.13,.31);
+  if(!fxPlay('cloth'))pulse('noise',0,0,640,.13,.31);
  }else{
   if(d.timer>0)return;
   if(d.owner)d.owner.touched=true;
   d.on=!d.on;d.sound=0;d.timer=d.duration||0;
   if(d.play)d.play();
   else if(d.storage){
-   pulse('triangle',175,89,480,.06,.134);
-   pulse('noise',0,0,540,.12,.17,.23);
+   if(!fxPlay(d.on?'cupboard':'shut',1,d.point)){
+    pulse('triangle',175,89,480,.06,.134);
+    pulse('noise',0,0,540,.12,.17,.23);
+   }
   }else click();
  }
  target=null;$('hint').textContent='';
@@ -151,12 +154,12 @@ function cupboard(x,y,z,w,h,depth,c,mat,drawDoor,slot=''){
  const d=houseControl(x,y+h*.54,z+front+.045,Math.min(.48,h*.49),
   ['Открыть шкаф','Open cupboard'],['Закрыть шкаф','Close cupboard']);
  d.storage=true;
- box(x,y+h/2,z+back+.018,w,h,.036,home.deep,millwork);
+ box(x,y+h/2,z+back+.021,w-.012,h-.006,.036,home.deep,millwork);
  for(const s of [-1,1]){
   box(x+s*(w/2-.022),y+h/2,z,.044,h,depth,c,mat);
   hinge(d,x+s*w/2,y,z+front,s*1.52,()=>drawDoor(s));
  }
- for(const v of [.04,.51,.97])box(x,y+h*v,z,w,.032,depth,c,mat);
+ for(const v of [.04,.51,.97])box(x,y+h*v,z,w-.012,.032,depth-.006,c,mat);
  if(slot)inside.caches.push({slot,gate:d,point:housePoint(x,y+h*.51+.018,z+.035)});
  inside.enclosure=d;
  if(!home.quiet){
@@ -220,7 +223,7 @@ function cooker(){
  const d=houseControl(6.84,.49,-4,.329,['Открыть духовку','Open oven'],['Закрыть духовку','Close oven']);
  d.storage=true;d.openPoint=new V(6.84,.25,-3.59);
  for(const s of [-1,1])box(6.84+s*.38,.49,-4.51,.09,.96,.784,china,enamel);
- for(const y of [.115,.862])box(6.84,y,-4.51,.85,.217,.784,china,enamel);
+ for(const y of [.115,.862])box(6.84,y,-4.51,.842,.217,.778,china,enamel);
  box(6.84,.494,-4.856,.76,.55,.09,ink);
  for(let i=0;i<8;i++)bar(6.55+i*.084,.43,-4.816,6.55+i*.084,.43,-4.13,.013,steel);
  movingParts(d,()=>{
@@ -255,7 +258,7 @@ function cooker(){
    box(X,.877,-4.047,.01,.03,.008,china);
   },pivotMotion(new V(X,.859,-4.051),new V(0,0,1),-1.65));
  }
- stove.loop=v=>pulse('noise',0,0,2900,v*.019,.49);
+ stove.fx='stove';stove.loop=v=>pulse('noise',0,0,2900,v*.019,.49);
 }
 
 function bathroomControls(){
@@ -263,6 +266,7 @@ function bathroomControls(){
  const flush=houseControl(5.74,.692,4.935,.394,['Смыть','Flush toilet'],['Смыв…','Flushing…']);
  flush.needsWater=true;flush.duration=2.8;flush.continuous=true;
  flush.play=()=>{
+  if(fxPlay('flush',1,flush.point))return;
   pulse('noise',0,0,1600,.31,3);
   for(let j=0;j<6;j++)pulse('sine',148+j*13,57,465,.086,.36,.48+j*.31);
  };
@@ -284,7 +288,7 @@ function bathroomControls(){
   for(let j=0;j<5;j++)ball(3.83+.126*Math.sin(j*1.257),.447+.126*Math.cos(j*1.257),4.547,.128,.112,.035,j%2?0x68828d:0x9aa9a5);
  },(m,u)=>rotate(m,wash.flow%1));
  reveal(wash,()=>ball(3.97,.813,4.62,.054,.03,.021,0x80e898,bulb));
- wash.loop=v=>pulse('sine',82,69,250,.071*v,.5);
+ wash.fx='washer';wash.loop=v=>pulse('sine',82,69,250,.071*v,.5);
 }
 function lampControl(x,y,z,draw){
  const d=houseControl(x,y,z,.32,['Выключить свет','Turn light off'],['Включить свет','Turn light on']);
@@ -301,12 +305,12 @@ function radioControl(x,y,z){
  const d=houseControl(x,y,z,.267,['Включить радио','Turn radio on'],['Выключить радио','Turn radio off']);
  d.needsPower=true;
  reveal(d,()=>ball(x+.184,y-.075,z,.026,.026,.022,0xffb93a,bulb));
- d.loop=v=>pulse('noise',0,0,1250+650*Math.sin(time*3),v*.096,.47);
+ d.fx='radio';d.loop=v=>pulse('noise',0,0,1250+650*Math.sin(time*3),v*.096,.47);
 }
 function phoneControl(y){
  const d=houseControl(0,y+.142,0,.186,['Снять трубку','Pick up receiver'],['Повесить трубку','Hang up']);
  d.needsPower=true;
- d.loop=v=>pulse('sine',425,425,680,v*.067,.53);
+ d.fx='phone';d.loop=v=>pulse('sine',425,425,680,v*.067,.53);
  return d;
 }
 
@@ -336,7 +340,7 @@ function hoodControl(){
  light(6.84,1.66,-4.33,0);
  const l=build.lights.at(-1);
  d.update=u=>l.s=u*1.94;
- d.loop=v=>pulse('noise',0,0,490,v*.172,.55);
+ d.fx='hood';d.loop=v=>pulse('noise',0,0,490,v*.172,.55);
 }
 function showerScreen(){
  const d=houseControl(6.576,1.37,3.886,.42,['Задёрнуть шторку','Draw shower curtain'],['Раздвинуть шторку','Open shower curtain']);
@@ -348,5 +352,5 @@ function showerScreen(){
   d.point.z=3.886+.575*u;
   if(u>.3&&d.on&&Math.abs(player.x-6.576)<.19&&player.z>3.4&&player.z<5.48)d.on=false;
  };
- d.play=()=>pulse('noise',0,0,3100,.08,.51);
+ d.play=()=>{if(!fxPlay('cloth',1,d.point,.73))pulse('noise',0,0,3100,.08,.51)};
 }

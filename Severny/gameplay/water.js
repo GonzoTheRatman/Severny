@@ -6,7 +6,8 @@ function waterControl(x,y,z,end,shower=false){
   shower?['Выключить душ','Stop shower']:['Закрыть кран','Turn tap off']);
  d.needsWater=true;
  d.rate=shower?2.45:4;d.continuous=true;
- d.play=()=>pulse('noise',0,0,1100,.065,.16);
+ d.fx=shower?'shower':'tap';
+ d.play=()=>{if(!fxPlay(d.on?'switch':'tapOff',.76,d.point))pulse('noise',0,0,1100,.065,.16)};
  d.loop=v=>pulse('noise',0,0,shower?4100:2300,v*(shower?.14:.093),.52);
  const h=y-end,drift=shower?-.29:0,spread=shower?.205:.013;
  const hide=m=>m.makeTranslation(0,-50,0);

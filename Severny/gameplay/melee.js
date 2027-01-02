@@ -2,8 +2,8 @@
 // Track nearby poses only while a weapon is in hand or recently thrown.
 const melee={tracking:false,trackUntil:0,ray:new T.Ray(),onRay:new V(),onBody:new V(),hit:new V(),cut:0,
  random:rng('impact drops')};
-const meleeWeapons={knife:{reach:1.75,duration:.39,force:5},axe:{reach:2.1,duration:.61,force:8},
- hockeyStick:{reach:2.52,duration:.52,force:7}};
+const meleeWeapons={knife:{reach:1.75,duration:.42,contact:.43,force:5},axe:{reach:2.1,duration:.72,contact:.48,force:8},
+ hockeyStick:{reach:2.52,duration:.61,contact:.46,force:7}};
 function heldWeapon(){
  const b=(inside||town)?.held;
  return b&&meleeWeapons[b.kind]?b:null;

@@ -14,7 +14,7 @@ const english={
  "«Уже темно. Иди домой через двор, там фонари горят».": "Look how dark it’s got. Go through the courtyard, love. The lamps are on.",
  "Вернуться домой": "Head home",
  "Глава I   /   Хлеб": "Chapter I   /   Bread",
- "Шесть утра. За окном просыпается Северный.": "Six o’clock. Северный is just waking up.",
+ "Шесть утра. За окном просыпается Северный.": "Six o’clock. Severny is just waking up.",
  "14:30　·　Бабушка по телефону": "14:30　·　Grandma calling",
  "«Забежишь за хлебом? Мне бы буханку ржаного. А я поставлю чайник».": "Sweetheart, could you bring me a loaf of rye? I’ll put the kettle on.",
  "Сначала дело": "First things first",
@@ -58,7 +58,9 @@ const english={
  "Продолжить": "Continue",
  "Начать историю": "Start story",
  "Новая Земля, российская Арктика": "Novaya Zemlya, Russian Arctic",
- "Западная Сибирь": "Western Siberia",
+ "Российская Арктика - Атомград 322": "Russian Arctic - Atomgrad 322",
+ "Российская Арктика - Атомград 322　 /　 Декабрь": "Russian Arctic - Atomgrad 322　 /　 December",
+ "Северный": "Severny",
  "Движение": "Move",
  "Мышь": "Mouse",
  "Обзор": "Look",
@@ -97,9 +99,9 @@ Object.assign(english,{
  "Освещение и тени": "Lighting and shadows",
  "Буферы изображения": "Render buffers",
  "Подготовка изображения": "Preparing rendering",
- "Бумажная карта Северного": "Paper map of Северный",
+ "Бумажная карта Северного": "Paper map of Severny",
  "ПЛАН ГОРОДА": "TOWN MAP",
- "Северный    /    План города": "Северный    /    Town map",
+ "Северный    /    План города": "Severny    /    Town map",
  "    /    Дом ": "    /    Block ",
  "    /    Этаж ": "    /    Floor ",
  "    /    Кв. ": "    /    Apt. ",
@@ -220,8 +222,8 @@ function setLanguage(lang){
  language=lang;menuLanguage();
  try{localStorage.setItem(languageKey,lang)}catch{}
  for(const b of document.querySelectorAll('#languages button'))b.setAttribute('aria-pressed',String(b.lang===lang));
- $('region').textContent=tr('Западная Сибирь');
- $('caption').firstChild.textContent=tr('Западная Сибирь　 /　 Декабрь');
+ $('region').textContent=tr('Российская Арктика - Атомград 322');
+ $('caption').firstChild.textContent=tr('Российская Арктика - Атомград 322　 /　 Декабрь');
  $('caption').lastChild.textContent=document.querySelector('h1').textContent=tr('Северный');
  if(booted)refreshTitle();else if(titleReady)drawTitle();
  if(!booted)return;

@@ -108,7 +108,7 @@ function liftHint(){
  const action=lift.to===lift.at?bi('Выйти','Exit'):bi('На этаж ','Go to floor ')+lift.to;
  const ride=bi('Этаж ','Floor ')+lift.at+' → '+lift.to;
  $('hint').className='lift';
- $('hint').textContent=destination+(lift.riding?ride:action);
+ $('hint').textContent=destination+(lift.riding?ride:controlKey('E','A')+'  '+action);
 }
 function showLift(){
  tool='';resetKeys();target=null;paintButtons();liftHint();
@@ -141,7 +141,7 @@ function runLift(dt){
  if(lift.to===lift.at){leaveLift();return}
  lift.at+=Math.sign(lift.to-lift.at);paintButtons();liftHint();
  if(lift.at===lift.to){
-  pulse('sine',866,865,1100,.111,.52);pulse('noise',0,0,635,.091,.48);
+  if(!fxPlay('lift')){pulse('sine',866,865,1100,.111,.52);pulse('noise',0,0,635,.091,.48)}
   lift.after=.48;
  }else lift.after=.29;
 }

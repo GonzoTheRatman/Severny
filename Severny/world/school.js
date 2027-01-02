@@ -11,7 +11,7 @@ function schoolHeight(x,z,prev){
  }
  return .24+4.4*Math.max(0,Math.min(2,Math.round((prev-.24)/4.4)));
 }
-function school(){
+async function school(){
  const r=rng('school 1976'),ivory=0xe6d9bb,teal=0x346460,ink=0x333632,oak=0x905330,
   pine=0xc28b52,red=0x8e3727,blue=0x456080,steel=0x777d74,tube=material(fleck,'DAYLIGHT');
  const wood=(x,y,z,w,h,d,c=oak)=>box(x,y,z,w,h,d,c,millwork);
@@ -33,6 +33,7 @@ function school(){
  zone(35.5,294,28);
  solid(0,0,47,18);schoolPlot=town.boxes.at(-1);
  for(let level=0;level<3;level++){
+  await bootSlice("Школа",.65);
  schoolY=4.4*level;
  zone(schoolX,294,24,3+schoolY);group.schoolLevel=level;
  box(0,.072,0,36.3,.32,18.3,0x72695f);
@@ -41,6 +42,7 @@ function school(){
  box(0,4.67,0,36.94,.18,18.96,metal);
  box(0,4.81,0,36.97,.116,18.99,whiteC,snow);
  for(const x of [-14,-11,11,14]){
+  await bootSlice("Школа",.65);
   box(x,5.17,-4,1.43,.95,1.26,0x858482,panels);
   box(x,5.68,-4,1.61,.14,1.42,metal);
   for(let j=0;j<4;j++)box(x,5.12+j*.111,-3.35,1.21,.067,.06,ink);
@@ -68,15 +70,16 @@ function school(){
  local(17.83,0,Q,()=>skin(18,false));
  // Open the west end of the hall to the stair landings.
  for(const [z,d] of [[-2.85,12.3],[7.8,2.4]]){
+  await bootSlice("Школа",.65);
   box(-17.83,2.19,z,.34,4.38,d,ivory,enamel);solid(-17.83,z,.34,d);
  }
- box(-17.83,3.8,4.95,.34,1.2,3.32,ivory);
+ box(-17.83,3.8,4.95,.34,1.2,3.3,ivory);
  sign(-17.63,3.46,4.95,3.21,.39,level?'ЛЕСТНИЦА':'ЛЕСТНИЦА • СПОРТЗАЛ','#245451','#ffedc5',Q);
  if(!level){
  door(0,.24,8.94,0,'school','school7');
  box(0,.106,10.36,8.12,.26,3.32,0x958c7c,curbstone);
- box(0,3.32,10.38,8.28,.27,3.52,teal);
- box(0,3.51,10.38,8.31,.119,3.54,whiteC,snow);
+ box(0,3.32,10.42,8.28,.27,3.44,teal);
+ box(0,3.51,10.425,8.31,.119,3.45,whiteC,snow);
  box(0,4.39,9.25,8.22,1.7,.45,teal);
  const title=material(paint(1152,216,(g,w,h)=>{
   rect(g,'#245653',0,0,w,h);g.font='bold 147px Arial';g.textAlign='center';g.fillStyle='#ffe7af';
@@ -84,6 +87,7 @@ function school(){
  },false),'FASCIA');
  face(0,4.39,9.51,8,1.52,whiteC,title);
  for(const s of [-1,1]){
+  await bootSlice("Школа",.65);
   box(s*3.59,1.7,11.38,.36,3.08,.36,ivory);solid(s*3.59,11.38,.38,.38);
   box(s*2.35,1.73,9.18,1.29,3.07,.39,teal,enamel);
   face(s*2.35,1.76,9.42,.97,2.54,0x798f8b,glass,0,2,-.54);
@@ -104,10 +108,11 @@ function school(){
  floor(0,.24,0,35.65,17.69,whiteC,tile,11,6);
  function wainscot(w){
   box(0,.895,0,w,1.31,.05,0x7da598,enamel);
-  wood(0,1.56,0,w,.085,.081,teal);wood(0,.32,0,w,.16,.09);
+  wood(0,1.56,0,w+.01,.085,.081,teal);wood(0,.32,0,w+.01,.16,.09);
  }
  local(0,-8.64,0,()=>wainscot(35.4));
  for(const s of [-1,1]){
+  await bootSlice("Школа",.65);
   if(s>0)local(s*17.63,0,-s*Q,()=>wainscot(17.3));else local(-17.63,-2.83,Q,()=>wainscot(12.1));
   local(s*9.75,8.64,PI,()=>wainscot(15.89));
   box(s*6,2.24,-3,.18,4,11.4,ivory,enamel);solid(s*6,-3,.18,11.4);
@@ -123,6 +128,7 @@ function school(){
  }
  if(!level)sign(0,3.39,8.619,1.32,.32,'ВЫХОД','#245249','#ffedc5',PI);
  for(let x=-15;x<=15;x+=5)for(const z of [-6,-2,2,6]){
+  await bootSlice("Школа",.65);
   for(const s of [-1,1]){
    bar(x+s*.87,4.24,z,x+s*.87,3.83,z,.017,steel);
    bar(x-1.08,3.696,z+s*.126,x+1.08,3.696,z+s*.126,.071,whiteC,tube);
@@ -149,10 +155,10 @@ function school(){
   }
  }
  function shelf(x,z,w){
-  solid(x,z,w,.53);wood(x,1.38,z-.22,w,2.28,.063,0x593621);
+  solid(x,z,w,.53);wood(x,1.38,z-.215,w-.012,2.27,.063,0x593621);
   for(const s of [-1,1])wood(x+s*(w/2-.035),1.38,z,.07,2.28,.5);
   for(let j=0;j<=5;j++){
-   const y=.32+j*.434;wood(x,y,z,w,.058,.5);
+   const y=.32+j*.434;wood(x,y,z,w-.012,.058,.49);
    if(j===5)break;
    for(let u=-w*.5+.14;u<w*.5-.1;u+=.118){
     const h=.24+r()*.142;
@@ -165,7 +171,9 @@ function school(){
    }
   }
  }
- for(const X of [-12,0,12])local(X,0,0,()=>{
+ for(const X of [-12,0,12]){
+  await bootSlice("Школа",.65);
+  local(X,0,0,()=>{
   const subject=level*3+X/12+1;
   const title=['МАТЕМАТИКА','БИБЛИОТЕКА','РУССКИЙ ЯЗЫК','ФИЗИКА','ГЕОГРАФИЯ','БИОЛОГИЯ','ИСТОРИЯ','ГЕОМЕТРИЯ','ЛИТЕРАТУРА'][subject];
   for(const s of [-1,1]){
@@ -235,8 +243,10 @@ function school(){
   sign(4.43,2.36,-8.6,1.87,.692,level?String(101+level*100+X/12):X<0?'5 «А»':'6 «Б»','#923927','#ffe8bf');
   plant(4.66,-7.77,.24);
  });
+ }
  // Notice boards, coat pegs, benches and a clock in the entrance hall.
  for(const s of [-1,1]){
+  await bootSlice("Школа",.65);
   const X=s*7.7;
   wood(X,2.24,2.914,4.04,1.74,.117);
   box(X,2.24,2.982,3.92,1.606,.04,0x72765d);
@@ -291,6 +301,7 @@ function school(){
  box(17.43,13.22,294,11.52,.38,18.64,ivory);
  box(17.43,13.53,294,11.6,.24,18.85,whiteC,snow);
  for(let k=0;k<3;k++){
+  await bootSlice("Школа",.65);
   face(17.38,2.38+4.4*k,303.085,7.36,2.87,0x85969a,glass,0,3,-.54);
   for(const x of [13.68,16.15,18.6,21.08])box(x,2.4+4.4*k,303.11,.14,3.13,.19,ivory);
   for(let i=0;i<5;i++)face(11.942,2.68+k*4.4,287+i*3.48,2.81,2.24,0x899694,glass,-Q,3,-.54);
@@ -299,12 +310,13 @@ function school(){
  face(17.5,10.96,284.96,11,4.52,whiteC,stone,PI,0,1,4,2);
  zone(17.5,294,18,7);group.school=true;origin();
  for(let k=0;k<3;k++){
+  await bootSlice("Школа",.65);
   const h=k*4.4,F=h+.24;
   function landing(x,z,w,d){
    box(x,F-.134,z,w,.25,d,ivory);
    floor(x,F,z,w,d,whiteC,tile,w/3.24,d/3);
   }
-  landing(19.73,294,6.66,18);
+  landing(19.7875,294,6.775,18);
   landing(14.2,288,4.4,6);landing(14.2,301,4.4,4);
   if(!k)landing(14.2,295,4.4,8);
   for(const z of [288.4,294,300.55]){
@@ -323,7 +335,7 @@ function school(){
   if(k<2){
    for(let j=0;j<24;j++){
     const y=F+(j+1)*4.4/24,z=299-(j+.5)/3;
-    box(14.36,y-.127,z,4.08,.254,.344,0xafa79a);
+    box(14.36,y-.127,z+.006,4.08,.254,.332,0xafa79a);
     box(14.36,y+.007,z+.138,4.08,.018,.046,teal);
     if(!(j%2))bar(16.29,y,z,16.29,y+.96,z,.045,teal);
    }
@@ -363,11 +375,12 @@ function school(){
  box(30,4.22,269.53,.29,8.44,23.06,ivory);solid(30,269.53,.29,23.06);
  box(30,6.36,284.72,36,4.24,.32,ivory);
  box(30,4.215,282.68,36, .23,4.65,ivory);
- floor(30,.24,282.94,36,3.88,whiteC,tile,12,1);
+ floor(30,.24,283,36,4,whiteC,tile,12,1);
  for(const [x,w] of [[15,6],[34.55,26.9]]){
+  await bootSlice("Школа",.65);
   box(x,2.22,284.64,w,4.42,.77,ivory);solid(x,284.64,w,.77);
  }
- box(19.55,3.65,284.64,3.11,1.1,.77,ivory);
+ box(19.55,3.65,284.64,3.1,1.1,.77,ivory);
  sign(19.55,3.53,284.22,3,.56,'К ШКОЛЕ','#245451','#ffebc5',PI);
  for(const x of [15,20,25,30,35,40,45])box(x,3.93,282.55,2.31,.1,.38,ivory,tube);
  for(const X of [21,39])local(X,269.5,0,()=>{
@@ -376,7 +389,7 @@ function school(){
    box(s*5.45,1.27,11.53,7.09,2.52,.09,teal);
    wood(s*1.89,1.73,11.35,.16,3.2,.41);
   }
-  box(0,5.76,11.35,3.83,5.27,.3,ivory);
+  box(0,5.76,11.35,3.8,5.27,.3,ivory);
   sign(0,3.56,11.54,3.78,.621,X===21?'СПОРТЗАЛ':'БАССЕЙН','#235366','#ffefcc');
   for(const z of [-8,-4,0,4,8]){
    box(0,7.96,z,18,.61,.27,steel);
@@ -450,7 +463,7 @@ function school(){
    floor(s*7.19,.24,0,3.38,23,whiteC,ceramic,2,14);
    floor(0,.24,s*10.25,11,2.5,whiteC,ceramic,7,1.5);
    box(s*5.56,.199,0,.25,.19,18.42,ivory,enamel);
-   box(0,.199,s*9.09,11.29,.19,.25,ivory,enamel);
+   box(0,.201,s*9.09,11.29,.19,.25,ivory,enamel);
    if(s<0)box(0,1.04,s*11.154,17.56,1.58,.076,aqua,enamel);
   }
   // The deck is walkable around all four sides. The basin is out of bounds.
@@ -572,7 +585,7 @@ function canteen(){
  sign(7.21,1.52,-3.705,.46,.153,'0  0  0','#192c25','#ffe4ac');
  });
  for(const s of [-1,1]){
-  box(s*6,.72,-7.16,9,1.08,.98,cream,enamel);box(s*6,1.28,-7.16,9,.07,1.06,steel);
+  box(s*6,.72,-7.16,9,1.08,.98,cream,enamel);box(s*6,1.28,-7.16,9.03,.07,1.06,steel);
   for(let i=0;i<4;i++){
    const x=s*(3+i*1.74);publicItem('pot',()=>{cyl(x,1.58,-7.1,.7,.54,steel,enamel);cyl(x,1.86,-7.1,.75,.05,metal);
    cyl(x,1.92,-7.1,.15,.09,metal);

@@ -38,7 +38,7 @@ function knockDown(b,dx,dz,force,low=false,countHit=true,instant=false,cut=0){
  falls.set(b.id,fall);
  reactToHit(b,fall);
  if(fall.final)saveWalk();
- pulse('noise',0,0,480,.18,.11);pulse('sine',91,37,240,.15,.13);
+ if(!fxPlay('impact',1.18,b)){pulse('noise',0,0,480,.18,.11);pulse('sine',91,37,240,.15,.13)}
  return true;
 }
 function makeFall(b,dx,dz,force,low,cut=0){

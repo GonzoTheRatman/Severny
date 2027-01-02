@@ -177,10 +177,17 @@ function crashImpact(v,vx,vz,hit){
   crashJolt=Math.max(crashJolt,.17*Math.min(1,impact/10));
   if(time-crashSoundAt>.18){
    crashSoundAt=time;
-   pulse('triangle',115,39,480,.11+.24*power,.24);
-   pulse('noise',0,0,1800,.07+.22*power,.11);
-   pulse('noise',0,0,460,.11+.25*power,.29,.025);
-   pulse('triangle',430,152,1250,.05+.08*power,.14,.035);
+   padRumble(95+145*power,.12+.38*power,.18+.29*power);
+   if(fxEnabled()){
+    const pan=Math.max(-.8,Math.min(.8,-(hit.offset||0)));
+    fxPlay(slide>closing*2?'scrape':'crash',.32+.81*power,null,1.14-.25*power,pan);
+    if(closing>11)fxPlay('break',.39,null,.85,pan);
+   }else{
+    pulse('triangle',115,39,480,.11+.24*power,.24);
+    pulse('noise',0,0,1800,.07+.22*power,.11);
+    pulse('noise',0,0,460,.11+.25*power,.29,.025);
+    pulse('triangle',430,152,1250,.05+.08*power,.14,.035);
+   }
   }
   dentCar(v,yaw,nx,nz,impact,hit.offset);
   const other=hit.other;
@@ -226,7 +233,10 @@ function startCar(v,resume=false){
  $('hint').textContent='';$('hint').className='motor';
  if(!resume){spawn(v.x,groundLevel(v.x,v.z),v.z,v.a);pitch=-.081}
  drivingCamera(chase.enabled);chase.travel=0;
- if(!resume){pulse('noise',0,0,320,.31,.29);pulse('triangle',47,118,270,.14,.53)}
+ if(!resume){
+  if(!fxPlay('starter')){pulse('noise',0,0,320,.31,.29);pulse('triangle',47,118,270,.14,.53)}
+  padRumble(140,.07,.15);
+ }
  if(!cockpit)makeCockpit();
  cockpit.paint.color.setHex(v.col);
  if(!resume&&selectedMode==='story')storyDrive(v);
@@ -249,12 +259,13 @@ function exitCar(){
  }
  if(!clear){$('hint').textContent=tr('Переставьте машину на свободное место');drivingTip=2;return}
  relocate(v,X,Z,a);driving=null;speed=0;resetKeys();target=null;cockpit.root.visible=false;$('hint').className='';
+ stopPadRumble();
  if(selectedMode==='free'&&garageParked()){
   setDents(v,0);
   workNotice(bi('Машина в боксе','Car parked in service bay'));
  }
  spawn(x,0,z,Math.atan2(x-X,z-Z));pitch=-.111;$('hint').textContent='';
- pulse('noise',0,0,310,.27,.15);pulse('sine',91,48,140,.19,.19);
+ if(!fxPlay('carDoor')){pulse('noise',0,0,310,.27,.15);pulse('sine',91,48,140,.19,.19)}
  saveWalk();
 }
 function drive(dt){
@@ -270,7 +281,8 @@ function drive(dt){
  if(tune)maxSpeed=(maxSpeed+(asphalt?2.4*tune.speed:1.5*tune.terrain)+(boost?7+tune.nitro:0))*power;
  if(brake||!throttle){
   const decel=brake?11.2*braking:asphalt?1.76:4.4;
-  speed=Math.sign(speed)*Math.max(0,Math.abs(speed)-decel*dt);
+  const remaining=Math.max(0,Math.abs(speed)-decel*dt);
+  speed=remaining?Math.sign(speed)*remaining:0;
  }else{
   const changing=throttle*speed<0;
   const torque=tune?(4.65*(1+.13*tune.engine)+(boost?6:0))*power:4.65;
@@ -306,6 +318,13 @@ function drive(dt){
  player.y=mix(player.y,groundLevel(player.x,player.z),1-Math.exp(-dt*11));
  chase.travel-=(player.x-oldX)*Math.sin(yaw)+(player.z-oldZ)*Math.cos(yaw);
  carSnowTracks(v,oldX,oldZ);
+ // A soft motor buzz on roads, with more texture on snow and while boosting.
+ const pace=Math.min(1,Math.hypot(player.x-oldX,player.z-oldZ)/Math.max(dt,.001)/19);
+ if(pace>.025){
+  const load=Math.abs(throttle),rough=asphalt?0:.06;
+  padRumble(125,.025+pace*.035+(boost?.045:0)+rough*.5,
+   .035+pace*.045+load*.025+(boost?.035:0)+rough, true);
+ }
  if(selectedMode==='free'){
   updateGarageParking(dt);
   updatePump(dt);
@@ -315,6 +334,13 @@ function drive(dt){
 }
 function motorAudio(){
  if(!ac)return;
+ if(fxEnabled()){
+  if(engine){
+   engine.gain.setTargetAtTime(0,ac.currentTime,.045);
+   tireNoise.gain.setTargetAtTime(0,ac.currentTime,.045);
+  }
+  return;
+ }
  if(driving&&!engine){
   engine=continuous(52,'sawtooth',175);
   tireNoise=continuous(0,'noise',950);
@@ -331,7 +357,13 @@ function motorAudio(){
 // The instrument panel is modelled in metres relative to the driver's eye.
 // The speedometer needle, steering wheel and wiper linkage are live meshes.
 let cockpit=null;
-function makeCockpit(){
+function makeCockpit(preparedRear=null){
+ for(const step of cockpitSteps(preparedRear)){}
+}
+async function prepareCockpit(preparedRear){
+ for(const step of cockpitSteps(preparedRear))await bootSlice('Салон автомобиля',.895);
+}
+function* cockpitSteps(preparedRear){
  const root=new T.Group();scene.add(root);
  const dark=new T.MeshStandardMaterial({color:0x282929,roughness:.72});
  const trim=new T.MeshStandardMaterial({color:0x777874,metalness:.45,roughness:.47});
@@ -353,6 +385,7 @@ function makeCockpit(){
   }
   grain(g,rng('car upholstery'),27);
  },false);
+ yield;
  const rubber=paint(512,512,(g,w,h)=>{
   rect(g,'#282829',0,0,w,h);
   for(let i=14;i<500;i+=22){
@@ -361,6 +394,7 @@ function makeCockpit(){
   for(const x of [6,503])rect(g,'#676059',x,3,3,h-6);
   grain(g,rng('ribbed rubber'),27);
  },false);
+ yield;
  fabric.colorSpace=rubber.colorSpace=T.SRGBColorSpace;
  const cloth=new T.MeshStandardMaterial({map:fabric,roughness:.94});
  const mat=new T.MeshStandardMaterial({map:rubber,bumpMap:rubber,bumpScale:.0018,roughness:.88});
@@ -392,6 +426,7 @@ function makeCockpit(){
   piece(vinyl,X,.156,.674,.357,.203,.158,seat);
   piece(dark,X-side*.344,-.571,.336,.058,.164,.087);
   piece(latch,X-side*.344,-.484,.336,.042,.019,.062);
+  yield;
  }
  piece(vinyl,0,-.573,1.134,1.693,.277,.553,seat);
  piece(dark,.041,-.689,-.015,.207,.158,.878);
@@ -414,7 +449,8 @@ function makeCockpit(){
  }
  const footLight=new T.PointLight(0xffe6c6,.31,1.24,2);
  footLight.position.set(-.315,-.608,-.074);root.add(footLight);
- const panel=fitDashboard(root,part,piece,dark,trim,vinyl,paintwork);
+ yield;
+ const panel=yield* fitDashboard(root,part,piece,dark,trim,vinyl,paintwork);
  const {wheel}=panel;
  piece(vinyl,0,.365,.458,1.886,.112,2.15);
  piece(dark,0,.301,-.528,1.81,.069,.156);
@@ -454,11 +490,14 @@ function makeCockpit(){
  }
  const light=new T.HemisphereLight(0xffeddb,0x939ab4,1.51);
  root.add(light);
- const grips=[wheelGrip(wheel,-1),wheelGrip(wheel,1)];
- cockpit={root,...panel,grips,blades,light,pedals,paint:paintwork,rearCam,rearTarget,rearScene:makeRearScene()};
+ yield;
+ const grips=[wheelGrip(wheel,-1)];
+ yield;
+ grips.push(wheelGrip(wheel,1));
+ cockpit={root,...panel,grips,blades,light,pedals,paint:paintwork,rearCam,rearTarget,rearScene:preparedRear||makeRearScene()};
 }
 // Separate instance lists keep the main view intact while rendering the mirrors.
-function makeRearScene(){
+function* rearSceneSteps(){
  const w=world(new T.Scene());w.rear=true;
  w.sky=new T.Mesh(sky.geometry,sky.material);w.sky.renderOrder=-5;w.scene.add(w.sky,flurry.clone());
  for(const g of town.groups){
@@ -477,21 +516,32 @@ function makeRearScene(){
    copy.parts.set(key,part);b.parts.push(part);b.size+=p.colors.length/3;
   }
   if(copy.parts.size)w.groups.push(copy);
+  yield;
  }
  w.list=Array.from(w.batches.values());
  // Reuse the same seeded branches and omit fine twigs below mirror resolution.
- w.trees=treeBatches.map((m,i)=>{
-  if(i%4<1)return null;
-  const tree=new T.InstancedMesh(m.geometry,bark,m.instanceMatrix.count);
+ w.trees=[];
+ for(const [i,m] of treeBatches.entries()){
+  if(i%4<1)continue;
+  const tree=new T.InstancedMesh(m.geometry,bark,0);
+  tree.instanceMatrix=new T.InstancedBufferAttribute(new Float32Array(m.instanceMatrix.array.length),16);
   tree.instanceColor=new T.InstancedBufferAttribute(new Float32Array(m.instanceColor.array.length),3);
-  tree.frustumCulled=false;tree.treeOrder=[];w.scene.add(tree);return tree;
- }).filter(Boolean);
+  tree.frustumCulled=false;tree.treeOrder=[];w.scene.add(tree);w.trees.push(tree);yield;
+ }
  return w;
+}
+function makeRearScene(){
+ const steps=rearSceneSteps();let next=steps.next();while(!next.done)next=steps.next();return next.value;
+}
+async function prepareRearScene(){
+ const steps=rearSceneSteps();let next=steps.next();
+ while(!next.done){await bootSlice('Зеркала автомобиля',.895);next=steps.next()}
+ return next.value;
 }
 let lastMirrorTime=-Infinity;
 function rearView(){
  if(!driving||chase.enabled||keys.KeyR)return;
- if(!first&&time-lastMirrorTime<1/60)return;
+ if(!first&&time-lastMirrorTime<(refreshBudget<8?1/40:1/60))return;
  lastMirrorTime=time;
  const {root,rearCam,rearTarget,rearScene:w}=cockpit;
  rearCam.position.set(player.x+.74*Math.sin(yaw),root.position.y+.1,player.z+.74*Math.cos(yaw));

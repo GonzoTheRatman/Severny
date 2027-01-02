@@ -1,12 +1,37 @@
 // 11 · Player and scene transitions
 const keys=Object.create(null),look=new V();
-let stride=0,bob=0,target=null,exteriorDoor=null;
-function resetKeys(){for(const k in keys)keys[k]=false}
+let stride=0,bob=0,target=null,exteriorDoor=null,sprintToggled=false;
+function toggleSprint(){sprintToggled=!sprintToggled}
+function resetKeys(){for(const k in keys)keys[k]=false;sprintToggled=false}
 function spawn(x,y,z,a){player.set(x,y,z);yaw=a;pitch=0;stride=bob=0}
 function spawnAtHome(){
   changeDoor(town.doors.find(d=>d.id===OWN_DOOR));
   changeDoor({type:'flat',id:OWN_FLAT});
   spawn(.63,0,2.2,-.18);pitch=-.08;
+}
+const retiredRoomJobs=[];
+let roomRetirementPending=false;
+function retireRoom(w){
+ for(const b of w.list)retiredRoomJobs.push(()=>{b.mesh.geometry.dispose();b.mesh.dispose()});
+ for(const m of w.owned){
+  materials.delete(m.key);
+  retiredRoomJobs.push(()=>{m.uniforms.tex.value.dispose();m.uniforms.finishMap.value?.dispose();m.dispose()});
+ }
+ if(w.contact)retiredRoomJobs.push(()=>w.contact.dispose());
+ if(w.probe)retiredRoomJobs.push(()=>w.probe.dispose());
+ w.scene.clear();
+ scheduleRoomRetirement();
+}
+function scheduleRoomRetirement(){
+ if(roomRetirementPending||!retiredRoomJobs.length)return;
+ roomRetirementPending=true;
+ const drain=deadline=>{
+  roomRetirementPending=false;
+  const end=performance.now()+1.2;
+  while(retiredRoomJobs.length&&performance.now()<end&&(!deadline||deadline.timeRemaining()>1))retiredRoomJobs.shift()();
+  scheduleRoomRetirement();
+ };
+ if(window.requestIdleCallback)requestIdleCallback(drain);else setTimeout(()=>drain(null),16);
 }
 function changeDoor(d){
  const tunnelFrom=d.type==='tunnel'?exteriorDoor?.id:null;
@@ -28,10 +53,8 @@ function changeDoor(d){
  }
  if(inside){
   rememberHome();
-  for(const b of inside.list){b.mesh.geometry.dispose();b.mesh.dispose()}
-  for(const m of inside.owned){m.uniforms.tex.value.dispose();m.uniforms.finishMap.value?.dispose();materials.delete(m.key);m.dispose()}
-  inside.contact?.dispose();U.roomMask.value=null;home=null;
-  inside.probe?.dispose();inside.scene.clear();inside=null;group=null;build=town;rug=null;
+  retireRoom(inside);U.roomMask.value=null;home=null;
+  inside=null;group=null;build=town;rug=null;
  }
  U.warmth.value.set(1,.58,.235);
  if(d.type==='exit'){
@@ -79,7 +102,7 @@ function goToSleep(){
   if(selectedMode==='story')advance('rest');
   else if(selectedMode==='free'){refreshSalvage();serviceCar()}
   replenishItems();
-  if(selectedMode==='free')resetCarUpgrades();
+  if(selectedMode==='free'){resetCarUpgrades();dailyBoard()}
   if(hour>=6)civilDay++;
   hour=6;
   // Wake facing away from the bed, towards the room. walk() moves along (-sin yaw, -cos yaw).
@@ -108,8 +131,11 @@ function interact(){
  if(target.type==='car'){startCar(cars[target.id]);return}
  if(target.type==='npcCar'){takeNpcCar(target.npc);return}
  if(target.type==='bed'){goToSleep();return}
- const d=target;fading=true;$('black').style.opacity=1;$('hint').textContent='';
- if(['grocer','station'].includes(d.type))fieldSound(d.type);else click();
+ walkThroughDoor(target);
+}
+function walkThroughDoor(d){
+ fading=true;$('black').style.opacity=1;$('hint').textContent='';
+ if(['grocer','station'].includes(d.type))fieldSound(d.type);else if(!fxPlay('door'))click();
  setTimeout(()=>{
   changeDoor(d);
   setTimeout(()=>{$('black').style.opacity=0;fading=false},130);
@@ -363,14 +389,14 @@ function walk(dt){
  let x=padIn.lx+(keys.KeyD?1:0)-(keys.KeyA?1:0),z=padIn.ly+(keys.KeyS?1:0)-(keys.KeyW?1:0);
  if(x||z){
   standUp();
-  let dist=dt*(keys.ShiftLeft||keys.ShiftRight?sprintSpeed():1.55)*Math.min(1,Math.hypot(x,z)),speed=dist/Math.hypot(x,z);
+  let dist=dt*(sprintToggled?sprintSpeed():1.55)*Math.min(1,Math.hypot(x,z)),speed=dist/Math.hypot(x,z);
   const oldX=player.x,oldZ=player.z;
   const steps=Math.max(1,Math.ceil(dist/.16));
   const dx=(x*Math.cos(yaw)+z*Math.sin(yaw))*speed/steps,dz=(z*Math.cos(yaw)-x*Math.sin(yaw))*speed/steps;
   for(let i=0;i<steps;i++){
    const px=player.x,pz=player.z;
    move(dx,dz);
-   if((keys.ShiftLeft||keys.ShiftRight)&&dt>0){
+   if(sprintToggled&&dt>0){
     const vx=player.x-px,vz=player.z-pz,v=Math.hypot(vx,vz)*steps/dt;
     if(v>2.7)movingBodyHit(player.x,player.z,Math.atan2(-vx,-vz),.23,.27,v,false);
    }

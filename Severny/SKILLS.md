@@ -5,6 +5,8 @@ description: Publish the current local Severny game to the main branch of GonzoT
 
 # Publish Severny
 
+For an authorized publish on Windows, run `Publish-Severny.ps1` from this folder. It builds, tests, versions and pushes using a temporary checkout. Use `-DryRun` to preview without publishing. Review any failure output before retrying.
+
 1. Treat this folder as the source of truth for the game. The GitHub repository stores the project under `Severny/`. Use a temporary checkout of `https://github.com/GonzoTheRatman/Severny.git` on `main` to preserve that layout.
 2. Run `node build.js` and `node build.js --check` so the playable HTML matches the sources.
 3. Copy the intended project files into the checkout's `Severny/` directory, excluding Git metadata, backups and temporary files. Preserve remote-only files unless their removal is intended. Review the diff for unexpected changes.

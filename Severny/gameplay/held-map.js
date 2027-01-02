@@ -43,7 +43,8 @@ function makeHeldMap(){
  world.add(group,key,new T.HemisphereLight(0xecf3ff,0xa99887,1.9));
  const left=mapGlove(group,-1);
  mapGlove(group,1);
- const ink=new T.CanvasTexture($('sheet'));
+ const sheet=$('sheet');sheet.width=1080;sheet.height=900;
+ const ink=new T.CanvasTexture(sheet);
  ink.colorSpace=T.SRGBColorSpace;ink.anisotropy=4;
  const geo=new T.PlaneGeometry(1080,900,72,60),p=geo.attributes.position,shades=[];
  for(let i=0;i<p.count;i++){
@@ -58,6 +59,8 @@ function makeHeldMap(){
  geo.computeVertexNormals();
  const page=new T.Mesh(geo,new T.MeshLambertMaterial({map:ink,vertexColors:true,side:T.DoubleSide,toneMapped:false}));
  group.add(page);
+ const overlay=new T.Mesh(geo,new T.MeshLambertMaterial({map:ink,vertexColors:true,side:T.DoubleSide,transparent:true,depthWrite:false,toneMapped:false}));
+ overlay.position.z=1;overlay.renderOrder=1;group.add(overlay);
  // Small independent ink stamps avoid re-uploading the full map each frame.
  function stamp(size,draw){
   const tex=paint(128,128,g=>{g.translate(64,64);g.scale(128/size,128/size);draw(g)},false);
@@ -154,5 +157,11 @@ function drawHeldMap(dt){
 }
 async function prepareHeldMap(){
  atlasView=makeHeldMap();
+ await prepareMapBases();
+ const saved=selectedMode;selectedMode='free';
+ try{drawMap()}finally{selectedMode=saved}
+ renderer.initTexture(atlasView.ink);
  if(renderer.compileAsync)await renderer.compileAsync(atlasView.world,atlasView.cam);
+ await loading('Карта и перчатки',.93);
+ renderer.setRenderTarget(null);renderer.render(atlasView.world,atlasView.cam);
 }

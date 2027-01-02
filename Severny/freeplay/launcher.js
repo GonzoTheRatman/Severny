@@ -1,5 +1,5 @@
 // The unmarked cache, projectile and blast exist only in Freeplay.
-const launcher={found:false,armed:false,cache:new V(-38,1.08,147.45),shot:null,blast:null};
+const launcher={found:false,armed:false,cache:new V(-38,1.08,147.45),shot:null,blast:null,fireAge:Infinity};
 function outsideOnFoot(){
  return selectedMode==='free'&&!balconyVisit&&!windowFall&&!inside&&!driving&&!riding&&!tool&&!fading;
 }
@@ -62,6 +62,8 @@ function launch(){
   }else aimAt(s,s.x,s.z,s.w,s.d,siteHeight(s));
  }
  launcher.shot={ray,distance,site,travel:0};
+ launcher.fireAge=0;
+ padRumble(240,.46,.54);
  pulse('noise',0,0,1000,.19,.56);pulse('sine',180,60,520,.17,.34);
 }
 function startBlast(p,site){
@@ -74,6 +76,7 @@ function startBlast(p,site){
   ring.rotation.x=-Q;scene.add(ring);launcher.ring=ring;
  }
  launcher.blast={p,t:0,reduce:matchMedia('(prefers-reduced-motion: reduce)').matches};
+ if(fxPlay('blast',1.2))return;
  pulse('noise',0,0,610,.36,2.7);pulse('sine',98,23,320,.31,2.15);
  for(let i=0;i<4;i++)pulse('noise',0,0,210+i*75,.13,2.4,.15+i*.32);
 }
@@ -118,12 +121,17 @@ function bloomCloud(dt){
 function launcherFrame(dt){
  if(!launcher.model)createLauncher();
  const gun=launcher.model,armed=canLaunch(),note=$('renewNote');
+ launcher.fireAge+=dt;
  gun.visible=!launcher.found||armed;
  if(!launcher.found){
   gun.position.copy(launcher.cache);gun.rotation.set(0,Q,0);gun.scale.setScalar(1.3);
  }else if(armed){
-  gun.position.set(.26,-.25+.008*Math.sin(time*3),-.55).applyQuaternion(camera.quaternion).add(camera.position);
-  gun.quaternion.copy(camera.quaternion);gun.scale.setScalar(.81);
+  const age=launcher.fireAge,kick=(1-smooth(.065,.24,age))*smooth(0,.035,age);
+  const reposition=smooth(.16,.42,age)*(1-smooth(.48,.95,age));
+  gun.position.set(.26+.04*reposition,-.25+.008*Math.sin(time*3)-.12*reposition,-.55+.085*kick+.04*reposition)
+   .applyQuaternion(camera.quaternion).add(camera.position);
+  gun.quaternion.copy(camera.quaternion);gun.rotateX(.12*kick-.14*reposition);gun.rotateZ(-.08*reposition);
+  gun.scale.setScalar(.81);
  }
  const shot=launcher.shot;
  launcher.missile.visible=!!shot;

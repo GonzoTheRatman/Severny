@@ -22,7 +22,49 @@ function createWardrobe({part,box,limb,dye,cream,black}){
   }
  }
 
- function jacket(job,id,x,y,top,width,c,near){
+ // Use different bits of the existing resident seed for cloth, cut and hat.
+ const cotton=[0x86b6bd,0xd58464,0xdac997,0x679885,0xc799ae,0x5683a6,0xe7dcb9,0xac5448,0x91a26c,0x60999b,0xd4a551,0xb3bfcc];
+ const canvas=[0x365568,0x455b70,0x47726b,0x3e5360];
+ const linens=[0x504b43,0x5c6e7c,0x947d5b,0x46534a,0x65525a,0x31475b];
+ function summerShirt(job,id,seed){
+  switch(job){
+   case 'escort':return id===27402?0x85865a:0x9d9a69;
+   case 'driver':case 'postal':return job==='driver'?0x9bbcca:0x82a8c3;
+   case 'worker':case 'shift':return [0x9aa9a2,0xc1b48c,0x879aab,0xcac1a4][(seed>>>12)%4];
+   case 'mechanic':return 0xb25b40;
+   case 'clerk':return 0x7cad9d;
+   case 'teacher':return seed&8?0xb7c9b6:0xd9bfaf;
+   case 'chemist':case 'chef':case 'pupil':case 'sport':return coat(job,id,seed,cream);
+   default:return id===28001?0x879aba:cotton[(seed>>>17)%cotton.length];
+  }
+ }
+ function summerPants(seed,military,worker){
+  return military?0x626342:worker?canvas[(seed>>>6)%4]:linens[(seed>>>9)%linens.length];
+ }
+ function overalls(x,y,top,c,near){
+  part(3,c,x,y+.086,.006,.455,.337,.326,0,0,0,9);
+  part(1,c,x,y+.268,.15,.289,.268,.032,0,0,0,9);
+  for(const s of [-1,1]){
+   const a=x+s*.15,b=x+s*.103;
+   limb(c,a,top+.036,0,b,y+.376,.16,.053,.035,2,9);
+   limb(c,a,top+.036,0,x+s*.06,y+.204,-.154,.053,.035,2,9);
+   if(near)box(brass,b,y+.38,.183,.042,.034,.012);
+  }
+  if(near){
+   box(dye(c,1.22),x,y+.273,.173,.16,.104,.016);
+   box(red,x-.047,y+.33,.185,.014,.061,.009);
+  }
+ }
+ function jacket(job,id,x,y,top,width,c,near,summer,pants){
+  if(summer&&(job==='worker'||job==='shift'||job==='mechanic')){
+   overalls(x,y,top,pants,near);return;
+  }
+  if(summer&&(job==='driver'||job==='postal')){
+   for(const s of [-1,1]){
+    box(navy,x+s*.177,top+.026,0,.137,.025,.085,0,0,-s*.17);
+    if(near)box(brass,x+s*.134,top+.046,0,.021,.012,.024);
+   }
+  }
   if(job==='escort'){
    const officer=id===27402;
    // Cross-belt, red collar tabs, double row of buttons and shoulder boards.
@@ -133,18 +175,45 @@ function createWardrobe({part,box,limb,dye,cream,black}){
   if(near)for(const y of [.066,.144])band(accent,y,.378,.009,.383,5,-.078);
   if(pom)wool(accent,-.022,.272,-.062,.111,.106,.112,15);
  }
- function head(job,id,seed,old,girl,kid,asleep,locks,c,scarf,near,mid){
+ function summerHat(job,seed,old,girl,kid,near){
+  const style=(seed>>>22)%6,tint=cloth[(seed>>>10)%cloth.length];
+  if(job==='mechanic'||style===0||old&&!girl){
+   // Low cotton caps with a sewn peak.
+   const cap=job==='mechanic'?navy:old?0x988369:tint;
+   band(dye(cap,.77),.097,.329,.059,.342,9);
+   wool(cap,0,.154,.014,.363,.156,.393,8,.135);
+   wool(cap,0,.08,.173,.293,.029,.174,9,.135);
+   if(near)wool(cap,0,.229,-.018,.034,.018,.034);
+  }else if(old||girl&&style===1)kerchief(tint,near);
+  else if(style===2||kid&&style===3){
+   const top=kid?cream:0xc9a66c;
+   band(top,.102,kid?.462:.515,.028,kid?.46:.501,5,.06);
+   wool(top,0,.162,0,.34,.199,.358,5);
+   band(tint,.131,.349,.041,.358,10);
+  }else return false;
+  return true;
+ }
+ function head(job,id,seed,old,girl,kid,asleep,locks,c,scarf,near,mid,summer){
   // The back of the hair stays behind the blank forehead and cheeks.
   wool(locks,0,.037,-.068,.314,.322,.232,2);
   if(!asleep){
    if(job==='escort'){
     if(id===27402)peaked(0x50583d,red,true,near);
-    else ushanka(0x555840,0x514d43,id===27004,true,near);
+    else if(summer){
+     // Folded pilotka with a red badge.
+     for(const s of [-1,1])wool(0x787952,s*.064,.154,0,.188,.19,.388,10,-.08,-s*.32);
+     band(0x676945,.108,.323,.078,.37,10);
+     cockade(.137,.186,near);
+    }else ushanka(0x555840,0x514d43,id===27004,true,near);
     return;
    }
    if(job==='worker'||job==='shift'){helmet(id,near);return}
    if(job==='driver'){peaked(navy,0x96663b,false,near);return}
-   if(job==='mechanic'){knit(0x743c2e,0xd39855,false,near);return}
+   if(job==='mechanic'){
+    if(summer)summerHat(job,seed,old,girl,kid,near);
+    else knit(0x743c2e,0xd39855,false,near);
+    return;
+   }
    if(job==='postal'){peaked(navy,0x6994aa,false,near);return}
    if(job==='chef'){
     band(cream,.109,.334,.123,.354,10);
@@ -159,7 +228,9 @@ function createWardrobe({part,box,limb,dye,cream,black}){
     return;
    }
    if(id===28001||job==='clerk'){kerchief(id===28001?0x703448:0xa2baa4,near);return}
-   if(job==='coat'||job==='child'){
+   if(summer){
+    if((job==='coat'||job==='child')&&summerHat(job,seed,old,girl,kid,near))return;
+   }else if(job==='coat'||job==='child'){
     const style=kid?0:old?(girl?3:2):(seed>>>14)%6;
     const tint=cloth[(seed>>>8)%cloth.length],base=felt[seed%felt.length];
     if(style===0)knit(kid?scarf:tint,kid?cream:dye(tint,1.55),kid||girl,near);
@@ -195,5 +266,5 @@ function createWardrobe({part,box,limb,dye,cream,black}){
   }
   if(job==='sport')band(c,.082,.326,.047,.34,12);
  }
- return {coat,jacket,head};
+ return {coat,jacket,head,summerShirt,summerPants};
 }

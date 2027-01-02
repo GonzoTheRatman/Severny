@@ -108,7 +108,7 @@ function collectSalvage(d){
  });
  saveRoam();target=null;$('hint').textContent='';
  workNotice(bi(...d.item)+'   /   '+gains.join(' · '));
- pulse('triangle',870,510,2400,.13,.16);pulse('noise',0,0,3400,.1,.14,.06);
+ if(!fxPlay('scrap')){pulse('triangle',870,510,2400,.13,.16);pulse('noise',0,0,3400,.1,.14,.06)}
 }
 function blinkSalvage(){
  if(!inside?.salvage)return;

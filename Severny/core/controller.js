@@ -1,20 +1,78 @@
 // Standard Gamepad API layout. The title can run before the engine exists.
-let usingPad=false,sonyPad=false,padIndex=-1,padRepeat=0,padDirection=-1;
+let usingPad=false,padIndex=-1,padRepeat=0,padDirection=-1;
 let padBackUsed=false;
+let padSprintChord=false;
 const padIn={lx:0,ly:0,rx:0,ry:0,gas:0,reverse:0},padPrev=[],padOwned=Object.create(null);
+const padHaptics={actuator:null,sequence:0,nextRoad:0,impactUntil:0,failed:new Set()};
+const virtualGamepad=p=>/xbox.*360|045e.*028e|xinput standard gamepad/i.test(p.id);
+const sonyGamepad=p=>/dualsense|054c.*(?:0ce6|0df2)/i.test(p.id);
 const fakeKey=code=>({code,key:code,repeat:false,ctrlKey:false,metaKey:false,altKey:false,preventDefault(){}});
-const padLabel=(ps,xbox)=>sonyPad?ps:xbox;
-const controlKey=(pc,xbox,ps=xbox)=>usingPad?padLabel(ps,xbox):pc;
-function setInputDevice(pad,sony=sonyPad){
- if(usingPad===pad&&sonyPad===sony)return;
- usingPad=pad;sonyPad=sony;
+// DualSenseY exposes Xbox button positions. The physical button names stay PS5.
+const controlKey=(pc,binding,ps)=>usingPad?(ps??psButtonText(binding)):pc;
+function setInputDevice(pad){
+ if(usingPad===pad)return;
+ usingPad=pad;
+ if(!pad)stopPadRumble();
  document.body.classList.toggle('pad',pad);
  if(!booted)return;
+ if(lift)liftHint();
  if(tool==='map')drawMap();
  else if(tool==='workshop')drawOrder();
  else if(tool==='gym')drawGymTrainer();
  else if(tool==='bag')refreshBagControlHints();
 }
+
+// DualSenseY forwards standard Xbox rumble to the physical controller. If the
+// virtual pad offers no working actuator, try the exposed native DualSense.
+function padRumble(duration,strong,weak,road=false){
+ if(!usingPad||!booted||!active||menuVisible()||document.hidden||padIndex<0)return;
+ const now=performance.now();
+ if(road){
+  if(now<padHaptics.nextRoad||now<padHaptics.impactUntil)return;
+  padHaptics.nextRoad=now+100;
+ }else padHaptics.impactUntil=now+duration;
+ let pads;
+ try{pads=navigator.getGamepads?.()}catch{return}
+ const selected=pads?.[padIndex];
+ if(!selected?.connected)return;
+ const sources=[selected];
+ if(virtualGamepad(selected))for(const p of pads){
+  if(p?.connected&&p.index!==selected.index&&sonyGamepad(p))sources.push(p);
+ }
+ const request=++padHaptics.sequence;
+ function play(i){
+  if(request!==padHaptics.sequence||!usingPad||i>=sources.length)return;
+  const source=sources[i];
+  if(padHaptics.failed.has(source.index))return play(i+1);
+  const actuator=source.vibrationActuator||source.hapticActuators?.[0];
+  if(!actuator){padHaptics.failed.add(source.index);return play(i+1)}
+  const failed=()=>{
+   if(request!==padHaptics.sequence)return;
+   padHaptics.failed.add(source.index);play(i+1);
+  };
+  try{
+   let effect;
+   if(actuator.playEffect&&(!actuator.effects||actuator.effects.includes('dual-rumble'))){
+    effect=actuator.playEffect('dual-rumble',{duration,startDelay:0,strongMagnitude:strong,weakMagnitude:weak});
+   }else if(actuator.pulse)effect=actuator.pulse(Math.max(strong,weak),duration);
+   else return failed();
+   padHaptics.actuator=actuator;
+   Promise.resolve(effect).then(result=>{if(result===false||result==='not-supported')failed()},failed);
+  }catch{failed()}
+ }
+ play(0);
+}
+function stopPadRumble(){
+ const actuator=padHaptics.actuator;
+ padHaptics.sequence++;padHaptics.actuator=null;
+ padHaptics.nextRoad=padHaptics.impactUntil=0;
+ if(actuator)try{
+  const stopped=actuator.reset?actuator.reset():actuator.pulse?.(0,0);
+  stopped?.catch?.(()=>{});
+ }catch{}
+}
+window.addEventListener('gamepadconnected',e=>padHaptics.failed.delete(e.gamepad.index));
+window.addEventListener('gamepaddisconnected',e=>padHaptics.failed.delete(e.gamepad.index));
 document.addEventListener('keydown',()=>setInputDevice(false),true);
 document.addEventListener('mousedown',()=>setInputDevice(false),true);
 document.addEventListener('mousemove',e=>{if(e.movementX||e.movementY)setInputDevice(false)},true);
@@ -26,15 +84,42 @@ function stick(x,y){
  const k=Math.min(1,(m-.18)/.82)/m;
  return [x*k,y*k];
 }
-function pickPad(){
- const pads=navigator.getGamepads?.();
- let idle=null;
- if(pads)for(const p of pads){
-  if(!p?.connected||p.buttons.length<16)continue;
-  if(p.buttons.some(b=>b.pressed)||p.axes.slice(0,4).some(a=>Math.abs(a)>.2))return p;
-  if(!idle||p.index===padIndex)idle=p;
+// Windows HID fallback for unmapped DualSense / Edge input. A browser that
+// already reports standard mapping has already done the conversion.
+function standardPad(p){
+ if(!p?.connected)return null;
+ const {buttons:b,axes:a}=p;
+ if(p.mapping==='standard')return b.length>=16?p:null;
+ if(sonyGamepad(p)&&b.length>=14&&a.length>=10){
+  const trigger=x=>{
+   const value=Math.max(0,Math.min(1,(x+1)*.5));
+   return {value,pressed:value>.5};
+  };
+  // The hat reports eight clockwise directions, with zero or >1 at rest.
+  const hat=a[9]&&Math.abs(a[9])<=1?Math.round((a[9]+1)*3.5):-1;
+  const arrow=n=>({pressed:hat>=0&&Math.min(Math.abs(hat-n),8-Math.abs(hat-n))<=1});
+  return {index:p.index,id:p.id,axes:[a[0],a[1],a[2],a[5]],
+   buttons:[b[1],b[2],b[0],b[3],b[4],b[5],trigger(a[3]),trigger(a[4]),
+    b[8],b[9],b[10],b[11],arrow(0),arrow(4),arrow(6),arrow(2),b[12],b[13]]};
  }
- return idle;
+ return b.length>=16?p:null;
+}
+function pickPad(){
+ let pads;
+ try{pads=navigator.getGamepads?.()}catch{return null}
+ let best=null,priority=-1;
+ if(pads)for(const source of pads){
+  const p=standardPad(source);
+  if(!p)continue;
+  // When the same press arrives twice, stay on the virtual device even if
+  // its report trails the physical one by a frame. Never merge button edges.
+  const virtual=virtualGamepad(p);
+  const live=p.buttons.some(b=>b.pressed)||Math.hypot(p.axes[0],p.axes[1])>.18||Math.hypot(p.axes[2],p.axes[3])>.18||
+   p.buttons[6].value>.05||p.buttons[7].value>.05;
+  const score=(virtual?4:0)+(live?2:0)+(p.index===padIndex?1:0);
+  if(score>priority){priority=score;best=p}
+ }
+ return best;
 }
 function padFocus(el){
  if(!el)return;
@@ -103,7 +188,7 @@ function padMenu(root,dir,edge){
   current.dispatchEvent(new Event('change'));return;
  }
  if(edge(0)){
-  if(current.tagName==='INPUT'&&(current.type==='text'||current.type==='color')){openPadEditor(current);return}
+  if(current.tagName==='INPUT'&&['text','search','color'].includes(current.type)){openPadEditor(current);return}
   current.click();
   return;
  }
@@ -116,6 +201,7 @@ function padHold(code,wanted){
  else if(!wanted&&padOwned[code]){keys[code]=false;delete padOwned[code]}
 }
 function clearPad(){
+ if(padHaptics.actuator)stopPadRumble();
  if(booted)for(const code in padOwned)padHold(code,false);
  padIn.lx=padIn.ly=padIn.rx=padIn.ry=padIn.gas=padIn.reverse=0;
 }
@@ -124,12 +210,20 @@ function pollPad(){
  if(!gp){
   if(padIndex!==-1){
    clearPad();padIndex=-1;padPrev.length=0;padDirection=-1;padBackUsed=false;
+   padHaptics.failed.clear();
    if(usingPad&&booted&&active&&!tool&&!menuVisible()&&!missionMenu.open)pauseGame();
    setInputDevice(false);
   }
   return;
  }
- if(padIndex!==gp.index){clearPad();padPrev.length=0;padIndex=gp.index;padBackUsed=false}
+ if(padIndex!==gp.index){
+  clearPad();padDirection=-1;
+  padHaptics.failed.clear();
+  // A held confirm must not fire again when the virtual pad reconnects.
+  if(padIndex===-1)padPrev.length=0;
+  padIndex=gp.index;padBackUsed=false;
+ }
+ padPrev.length=gp.buttons.length;
  const down=i=>!!gp.buttons[i]?.pressed;
  let presses=0,releases=0;
  for(let i=0;i<gp.buttons.length;i++){
@@ -140,10 +234,11 @@ function pollPad(){
  const edge=i=>!!(presses&(1<<i));
  const released=i=>!!(releases&(1<<i));
  const backAction=released(8)&&!padBackUsed;
+ if(down(8)&&booted&&tool==='map')padBackUsed=true;
  if(released(8))padBackUsed=false;
  const [lx,ly]=stick(gp.axes[0]||0,gp.axes[1]||0),[rx,ry]=stick(gp.axes[2]||0,gp.axes[3]||0);
  if(presses||lx||ly||rx||ry||gp.buttons[6].value>.05||gp.buttons[7].value>.05){
-  setInputDevice(true,/054c|dualsense|playstation|wireless controller/i.test(gp.id));
+  setInputDevice(true);
  }
  const dialog=document.querySelector('dialog[open]');
  const menu=dialog||((atTitle||menuVisible())?$('cover'):null);
@@ -188,7 +283,12 @@ function pollPad(){
  if(!down(0))padHold('KeyE',false);
  if(!down(driving?2:12))padHold('KeyF',false);
  padHold('KeyZ',map&&down(8));
- padHold('ShiftLeft',driving?!tool&&down(1):down(4)||down(10));
+ // B remains held for nitro in the car. LB or L3 toggles sprint on foot.
+ padHold('ShiftLeft',driving&&!tool&&down(1));
+ if(!down(4))padSprintChord=false;
+ if(!driving&&(edge(10)||edge(4)&&!down(8))){
+  press('ShiftLeft');if(edge(4))padSprintChord=true;
+ }
  padHold('Space',driving&&down(4));
  padHold('KeyR',driving&&!tool&&down(5));
  padIn.gas=driving?gp.buttons[7].value||Number(down(7)):0;
@@ -215,7 +315,10 @@ function pollPad(){
  if(edge(1))press('Space');
  if(edge(2))press('KeyG');
  if(edge(5))press('KeyP');
- if(backAction)press(down(4)?'KeyK':personalDoor(target)?'KeyH':'KeyK',{shiftKey:down(4)});
+ if(backAction){
+  if(down(4)&&padSprintChord){toggleSprint();padSprintChord=false}
+  press(down(4)?'KeyK':personalDoor(target)?'KeyH':'KeyK',{shiftKey:down(4)});
+ }
  if(edge(12))press('KeyF');
  if(edge(13))return press('KeyI');
  if(edge(14))return press('KeyJ');

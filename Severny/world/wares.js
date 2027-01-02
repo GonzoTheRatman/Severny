@@ -8,7 +8,7 @@ const flaskForm=wareShape([[0,0],[.425,0],[.49,.035],[.5,.082],[.49,.1],[.49,.63
 const flaskCap=wareShape([[0,0],[.47,0],[.5,.08],[.5,.26],[.46,.32],[.5,.4],[.5,.87],[.43,1],[0,1]],12);
 const cupStripe=new T.CylinderGeometry(.5,.5,1,24,1,true);
 const paperBand=new T.CylinderGeometry(.5,.5,1,16,1,true,-1.23,2.46);
-const houseLabels=material(atlas(4,72,function pantryLabel(g,r,i,s){
+const houseLabels=material(await atlasBoot(4,72,function pantryLabel(g,r,i,s){
  const fg=['#9f3324','#274e62','#44623f','#7d4930'][i%4];
  rect(g,'#f3dfb8',0,0,s,s);
  for(const y of [4,64])rect(g,fg,0,y,s,4);

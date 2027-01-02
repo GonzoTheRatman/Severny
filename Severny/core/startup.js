@@ -11,9 +11,16 @@ let selectedMode='';
 // Boot progress. Each stage yields so the bar can paint between the heavy blocks.
 const loading=(text,share)=>{
  progressLabel=text;progressShare=Math.max(progressShare,Math.min(.99,share));
+ window.__severnyPerf?.stage(text,progressShare);
  if(chosenWorld)showProgress();
  return new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
 };
+// Chunk large deterministic boot loops without changing their random streams.
+let bootSliceEnd=0;
+async function bootSlice(text,share){
+ if(performance.now()<bootSliceEnd)return;
+ await loading(text,share);bootSliceEnd=performance.now()+7;
+}
 await loading('Инициализация',0);
 // Measure the display cadence while the title is already interactive.
 let refreshBudget=1000/60;

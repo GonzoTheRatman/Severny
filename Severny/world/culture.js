@@ -11,7 +11,7 @@ function hallLevel(x,z){
  if(u<17&&x>=20&&x<=27)return .15*Math.min(3,1+Math.floor((x-20)/.55));
  return 0;
 }
-function cultureHall(){
+async function cultureHall(){
  const r=rng('cinema 1964'),cream=0xe7d8b7,plaster=0xc99d71,stone=0x938b81,
  gold=0xc69848,ochre=0x916631,oak=0x693e29,walnut=0x49271c,red=0x8e2020,ink=0x251e1a;
  const lamp=material(white,'SCONCE');
@@ -27,9 +27,10 @@ function cultureHall(){
  zone(38,119,30,5);origin(38,119,-Q);
  solid(0,0,34,22);hallReserve=town.boxes.at(-1);
  solid(0,14.4,34,7.2);const porch=town.boxes.at(-1);hallReserve.porch=porch;
- for(let j=0;j<3;j++)slab(0,.15*j+.05,14.4-.275*j,34,.2,7.2-.55*j,stone);
+ for(let j=0;j<3;j++)slab(0,.15*j+.05,14.4-.275*j,34.06-.02*j,.2,7.2-.55*j,stone);
  slab(0,.16,0,34,.57,22,stone);
  for(const s of [-1,1]){
+  await bootSlice("Дом культуры",.65);
   slab(s*16.83,5,0,.34,10,22,plaster);solid(s*16.83,0,.34,22);
   local(s*17.03,0,s*Q,()=>{
    for(let i=-3;i<=3;i++){
@@ -49,14 +50,16 @@ function cultureHall(){
   });
  }
  for(const s of [-1,1]){
+  await bootSlice("Дом культуры",.65);
   solid(0,s*10.84,33.6,.32);
-  slab(0,5,s*10.84,33.68,10,.32,plaster);
+  slab(0,5,s*10.84,33.34,10,.32,plaster);
   for(let j=-5;j<=5;j++)slab(j*3,5,s*11.05,2.977,9.85,.13,plaster);
-  slab(0,.86,s*11.1,34,1.72,.23,stone);
+  slab(0,.86,s*11.1,34.03,1.72,.23,stone);
  }
  slab(0,10.02,0,34.72,.46,22.64,cream);
  box(0,10.33,0,34.84,.19,22.76,whiteC,snow);
  for(let j=-4;j<=4;j++){
+  await bootSlice("Дом культуры",.65);
   const x=j*3.65;
   slab(x,6.69,11.17,2.6,4.14,.29,cream);
   face(x,6.69,11.378,2.32,3.91,0x716765,glass,0,4,-.34);
@@ -88,6 +91,7 @@ function cultureHall(){
  doors(11.18,0);doors(10.65,PI);
  door(0,.45,10.98,0,'culture','auditorium');
  for(const s of [-1,1]){
+  await bootSlice("Дом культуры",.65);
   for(let j=0;j<4;j++){
    const x=s*(2.37+j*4.32),z=14.32;
    solid(x,z,1.55,1.55);
@@ -144,6 +148,7 @@ function cultureHall(){
  floor(0,.45,0,33.6,21.64,whiteC,parquet,9,6);
  floor(0,.463,2.85,1.98,15.46,red,textile,2,12);
  for(const s of [-1,1]){
+  await bootSlice("Дом культуры",.65);
   for(const x of [.86,.91])floor(s*x,.469,2.85,.025,15.46,gold);
   for(let j=0;j<9;j++){
    const z=j*2.25-8.98;
@@ -164,6 +169,7 @@ function cultureHall(){
  // Velvet-upholstered tip-up chairs in four banks with continuous aisles.
  const cushion=filleted(.14,.16,.28,.024,5);
  for(const s of [-1,1])for(let row=0;row<9;row++){
+  await bootSlice("Дом культуры",.65);
   const z=-2.46+row*1.287;
   for(const start of [1.61,8.95]){
    const n=start<2?7:8,mid=start+(n-1)*.418;
@@ -197,14 +203,16 @@ function cultureHall(){
  board(0,.965,-8.32,20,1.076,4.64,walnut);
  floor(0,1.53,-8.32,20,4.64,whiteC,parquet,5,1.3);
  for(let i=0;i<6;i++){
+  await bootSlice("Дом культуры",.65);
   const y=.63+i*.18,z=-4.075-i*.35;
   board(0,(y+.45)/2,z,3.32,y-.45,.351);
   box(0,y-.017,z+.175,3.32,.036,.023,gold);
  }
  for(const s of [-1,1]){
+  await bootSlice("Дом культуры",.65);
   solid(s*5.83,-6.04,8.34,.12);
   solid(s*9.98,-8.32,.1,4.64);
-  board(s*5.83,1.46,-5.985,8.33,.135,.13);
+  board(s*5.83,1.46,-5.985,8.33,.125,.13);
   for(let i=0;i<25;i++)board(s*(1.9+i*.323),.953,-5.974,.128,.86,.09);
   slab(s*13.24,5.08,-6.36,6.83,9.33,.68,plaster);
   solid(s*13.24,-6.36,6.83,.68);
@@ -239,6 +247,7 @@ function cultureHall(){
  drape(0,-10.26,20,9,1.5,35);
  solid(0,-10.26,20,.32);
  for(const s of [-1,1]){
+  await bootSlice("Дом культуры",.65);
   drape(s*7.968,-6.73,2.85,8.45,1.52,6);
   solid(s*7.968,-6.73,2.85,.32);
   for(let j=0;j<3;j++)box(s*(6.62+j*.058),4.97,-6.548,.035,6.82,.028,gold);
@@ -247,6 +256,7 @@ function cultureHall(){
  // Gilded five-point theatre emblem on the rear curtain.
  const outline=new T.Shape();
  for(let i=0;i<10;i++){
+  await bootSlice("Дом культуры",.65);
   const a=i*PI/5,R=i%2?.631:1.415;
   outline[i?'lineTo':'moveTo'](Math.sin(a)*R,Math.cos(a)*R);
  }
@@ -254,6 +264,7 @@ function cultureHall(){
  const emblem=new T.ExtrudeGeometry(outline,{depth:.07,bevelThickness:.092,bevelSize:.034,bevelSegments:1});
  put(emblem,plain,0xf0c46a,0,5.01,-9.86,1,1,1);
  for(let i=0;i<36;i++){
+  await bootSlice("Дом культуры",.65);
   const a=i*TAU/36,R=i%2?1.86:2.17;
   bar(1.48*Math.sin(a),5.01+1.48*Math.cos(a),-9.83,R*Math.sin(a),5.01+R*Math.cos(a),-9.83,.052,gold);
  }
@@ -283,6 +294,7 @@ function cultureHall(){
  // Rings of frosted globes suspended from brass spokes.
  const ringGeo=new T.TorusGeometry(1.2,.056,6,40);
  for(const x of [-10.36,0,10.36])for(const z of [-1.4,5.13]){
+  await bootSlice("Дом культуры",.65);
   cyl(x,8.35,z,.084,2.88,ochre);
   cyl(x,6.99,z,.52,.374,gold);
   put(ringGeo,plain,gold,x,7,z,1,1,1,0,Q);

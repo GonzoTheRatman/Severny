@@ -1,6 +1,6 @@
 // District post office. Sorting and loading wings flank the public hall.
 function inPost(x,z){return Math.abs(x-121)<22.5&&Math.abs(z+263)<8.5}
-function postOffice(){
+async function postOffice(){
  const r=rng('postal district'),blue=0x28455d,cream=0xe0d5b9,brassTrim=0xb48c50,
   slate=0x596567,ink=0x242526,oak=0x905837,walnut=0x563320,stone=0x99978c;
  const lamp=material(fleck,'DAYLIGHT');
@@ -18,8 +18,9 @@ function postOffice(){
  cast(0,7.88,0,45.89,.52,17.73);
  box(0,8.205,0,45.96,.14,17.8,whiteC,snow);
  for(const side of [-1,1]){
+  await bootSlice("Почта",.65);
   local(side*22.28,0,side*Q,()=>{
-   cast(0,4,0,17,7.84,.44);
+   cast(0,4,0,16.97,7.84,.44);
    for(let j=-2;j<=2;j++){
     face(j*3.35,4,.245,3.32,7.4,0xb6b1a3,panels,0,6+j);
     cast(j*3.35,6.18,.34,2.51,.97,.29,slate);
@@ -29,7 +30,7 @@ function postOffice(){
   });
   local(0,side*8.34,side===1?0:PI,()=>{
    cast(0,3.99,0,44.6,7.84,.32,0xb4aea1);
-   cast(0,.69,.19,45,1.37,.37,slate);
+   cast(0,.69,.19,45.03,1.37,.37,slate);
    for(let j=-5;j<=5;j++){
     if(side===1&&Math.abs(j)<2)continue;
     const x=j*4;
@@ -46,6 +47,7 @@ function postOffice(){
  }
  // Deep portico, blue enamel fascia and wall-mounted letter box.
  for(let i=-1;i<=1;i++){
+  await bootSlice("Почта",.65);
   const x=i*3.36;
   join(x,1.886,8.84,3.235,3.22,.19,walnut);
   for(const s of [-1,1]){
@@ -64,6 +66,7 @@ function postOffice(){
   for(let j=-1;j<=1;j++)face(x+j*1.022,5.11,8.872,.964,1.593,0x758790,glass,0,4,-.62);
  }
  for(const s of [-1,1]){
+  await bootSlice("Почта",.65);
   cast(s*5.79,3.11,8.885,1.51,6.22,1.26);
   cast(s*5.79,2.1,11.44,.83,4.2,.83);
   cast(s*5.79,.53,11.44,1.14,.55,1.09,slate);
@@ -111,6 +114,7 @@ function postOffice(){
  }
  wall(0,-5.27,23,.22);
  for(const s of [-1,1]){
+  await bootSlice("Почта",.65);
   wall(11.34*s,1.54,.22,13.65);
   wall(s*8.16,8.095,6.14,.26);
  }
@@ -125,7 +129,7 @@ function postOffice(){
   sign(0,3.65,.113,1.361,.361,'ВЫХОД','#204437','#fffadd');
  });
  solid(0,8.103,10.11,.204);
- const numbers=material(atlas(16,54,function mailNumbers(g,R,i,w){
+ const numbers=material(await atlasBoot(16,54,function mailNumbers(g,R,i,w){
   rect(g,'#efe0b8',0,0,w,w);g.font='bold 26px Arial';g.fillStyle='#212424';g.textAlign='center';
   g.fillText(String(i+1).padStart(3,'0'),w/2,36,49);
  },false),'POSTNUMBER',16);
@@ -152,6 +156,7 @@ function postOffice(){
  join(0,.842,-.518,17.99,1.097,.845,walnut);
  join(0,1.419,-.518,18.161,.124,1.131);
  for(let i=0;i<6;i++){
+  await bootSlice("Почта",.65);
   const x=(i-2.5)*3;
   for(let j=0;j<15;j++)join(x+(j-7)*.192,.852,-.083,.165,.906,.076);
   join(x,2.895,-.465,3,.181,.177,walnut);
@@ -181,7 +186,7 @@ function postOffice(){
  join(9,2.16,-.464,.122,1.506,.178,walnut);
 
  const newLink=new T.TorusGeometry(.012,.0029,5,9);
- const stamp=material(atlas(2,128,function consignment(g,R,i,w){
+ const stamp=material(await atlasBoot(2,128,function consignment(g,R,i,w){
   rect(g,'#eadcb8',0,0,w,w);rect(g,'#964839',91,6,29,39);
   for(let k=0;k<4;k++)line(g,'#35352a',2,14,55+k*15,109,55+k*15);
   g.fillStyle='#283638';g.font='bold 14px Arial';g.fillText('ПОЧТА',8,26);
@@ -202,6 +207,7 @@ function postOffice(){
   rect(g,'#f4e8d2',0,0,w,h);grain(g,r,52);
  }),'KRAFT');
  for(const s of [-1,1]){
+  await bootSlice("Почта",.65);
   const X=s*5.91;
   solid(X,-4.413,8.35,1.049);
   for(let j=0;j<=4;j++)box(X+(j-2)*2.08,1.766,-4.413,.094,2.91,1.025,slate);
@@ -267,6 +273,7 @@ function postOffice(){
  bar(0,2.961,-4.7,.276,3.482,-4.7,.033,ink);
  });
  for(let j=-2;j<=2;j++)for(const z of [-2.48,2.11,6.17]){
+  await bootSlice("Почта",.65);
   const x=j*4.29;
   for(const a of [-1,1])bar(x+.88*a,4.54,z,x+.88*a,4.055,z,.026,slate);
   box(x,4.061,z,2.416,.143,.465,slate);

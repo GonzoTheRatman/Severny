@@ -15,7 +15,7 @@ function balcony(r,x,y,z,c,level){
  if(boards)for(let k=0;k<6;k++)box(x-1.17+k*.47,y+1.98,z+1.15,.45,1.65,.1,wood,panels);
  else if(glazed){
   face(x,y+(1.1+soffit)/2,z+1.19,2.84,soffit-1.1,whiteC,glass,0,Math.floor(r()*16),r()*1.75);
-  box(x,y+soffit+.065,z+.61,2.95,.13,1.3,whiteC);
+  box(x,y+soffit+.071,z+.61,2.95,.13,1.3,whiteC);
  }else{
   const v=r();
   if(v<.2){

@@ -46,7 +46,7 @@ function dismantle(ids){
  const stock=stockHere();
  total.forEach((v,i)=>stock[i]+=v);
  if(total.some(Boolean)){
-  pulse('noise',0,0,980,.12,.19);pulse('triangle',600,230,2000,.12,.24,.1);
+  if(!fxPlay('bench')){pulse('noise',0,0,980,.12,.19);pulse('triangle',600,230,2000,.12,.24,.1)}
   ledger.note=bi('Получено · ','Recovered · ')+materialText(total);
   saveWalk();renderBag();
  }

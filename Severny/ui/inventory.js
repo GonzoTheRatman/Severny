@@ -1,7 +1,7 @@
 // A single on-demand viewer for the selected item. No animation loop when idle.
 const ledger={bench:false,key:null,sort:'recent',note:'',viewer:null,bulkPending:false};
 const materialText=a=>a.map((n,i)=>bi(...scrapKinds[i])+' '+n).join('   ·   ');
-function openBag(bench){
+function openBag(bench,delivery=null){
  if(!active||balconyVisit||windowFall||tool||driving||lift||riding||fading||intro||inside?.seated||$('bag').open)return;
  ledger.bench=bench;ledger.note='';
  const el=$('bag');
@@ -13,6 +13,8 @@ function openBag(bench){
  </div><footer><span id="bagNote"></span><button id="bagBulk"></button></footer>`;
  el.querySelector('h2').textContent=bench?bi('Разборка','Workbench'):bi('Инвентарь','Inventory');
  $('bagClose').onclick=closeBag;
+ ledger.notices=false;
+ if(!bench&&selectedMode==='free'&&freeplayAdmin.notices)setupNotices(delivery);
  const sort=$('bagSort');
  for(const [k,ru,en] of [['recent','Сначала новые','Most recent'],['name','Название','Name'],['category','Категория','Category'],['rare','Редкость','Rarity'],['star','Избранное','Favourites']])
   sort.add(new Option(bi(ru,en),k));
@@ -36,6 +38,7 @@ function renderBag(){
  ledger.bulkPending=false;
  const all=bagEntries().reverse(),rows=$('bagRows'),groups=new Map(),scroll=rows.scrollTop;
  $('bagStock').textContent=all.length+bi(' предм.    /    ',' items    /    ')+materialText(stockHere());
+ if(ledger.notices){renderNotices();return}
  for(const entry of all){
   const [,v]=entry;
   if(ledger.sort==='star'&&!v.star)continue;
@@ -74,7 +77,7 @@ function renderBag(){
  };
  showItem(list.find(g=>g[0][0]===ledger.key));
 }
-const bagPreviewHint=()=>usingPad?bi('Правый стик — вращение · LT / RT — масштаб','Right stick — rotate · LT / RT — zoom'):bi('Вращение мышью · колесо — масштаб','Drag to rotate · scroll to zoom');
+const bagPreviewHint=()=>usingPad?bi('Правый стик — вращение · L2 / R2 — масштаб','Right stick — rotate · L2 / R2 — zoom'):bi('Вращение мышью · колесо — масштаб','Drag to rotate · scroll to zoom');
 const bagEmptyHint=()=>controlKey('G','X','□')+bi(' — взять предмет, ',' — pick up an object, ')+controlKey('P','RB','R1')+bi(' — упаковать.',' — pack it.');
 function refreshBagControlHints(){
  const note=$('bagNote'),desc=$('bagDesc');

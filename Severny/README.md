@@ -12,6 +12,8 @@ A riverside town to walk, drive and explore. Double-click **Северный.htm
 
 Press **K** to cycle gloves while playing, or **Shift + K** to go back. Story and Free Roam remember their own selections. Check the stitching on the wheel, map and watch.
 
+On foot, press **Shift** to toggle sprint on or off. On a controller, use **L1 / LB** or click the **left stick**. Opening a menu or resetting movement controls returns to walking. Driving nitro still requires holding Shift.
+
 ## Start and resume
 
 The title is ready while the town loads. Choose a mode to see the remaining progress. Returning to the main menu keeps your current world ready for Continue. Starting over or switching worlds initializes a clean game after you choose. If your browser asks, click to capture the mouse again.
@@ -30,7 +32,13 @@ You can walk with the map or watch open in either mode. On the **map**, use **W/
 - **E**: interact with doors, fixtures, furniture and buses.
 - **G**: pick up or put down a loose object.
 - **WASD**: walk, or drive in Free Roam.
-- **PS5 DualSense** works in Story and Freeplay. Connect by USB or Bluetooth, focus the page and press a direction to highlight the first available choice. Use the D-pad and × to select, ○ to back out and Options to pause. See **Game Wiki → Controller** for bindings. Xbox controllers use the corresponding button positions. If browser audio is muted, click the page once.
+- **PS5 DualSense** works in Story and Freeplay. Connect by USB or Bluetooth, focus the page and press a direction. To try direct input, close DualSenseY and make sure the physical pad is visible to the browser. With DualSenseY, use the Xbox 360 output and standard button positions. The game prioritises that input and shows PlayStation prompts either way. Use × to select, ○ to go back and Options to pause. Hold Create and press Options for the admin panel or mission menu. See **Game Wiki → DualSense · PS5** for the full layout.
+
+## Audio v2
+
+In Freeplay, open the admin panel with the backquote key or Create + Options and toggle **Audio v2**. The choice is saved with Freeplay. It starts off, and Story always uses the original mix.
+
+Try walking from the pavement onto snow or grass, turning away from a running shower, or accelerating and braking on different surfaces. The new effects use Web Audio and work offline.
 
 ## The town and the bus
 
@@ -60,7 +68,7 @@ Speak to Ivan at the counter on the north side of **Block 23** in Riverside. Aft
 
 Park fully inside the striped service bay to have Ivan service the car, then talk to him to install upgrades. Use **↑ ↓** to pick top speed, acceleration, off-road, brakes or paint, **← →** for colours, and **E** to install. Press **J** on foot to check materials and prices. Sleeping at home services the car.
 
-The gas station (АЗС) is between the power plant and the post office. In Free Roam, stop in a marked bay and hold **E** (DualSense **×**, Xbox **A**) to fill up for free. Pump 3 with yellow markings stays clear of NPC traffic. Left click still lets you exit while parked at a pump.
+The gas station (АЗС) is between the power plant and the post office. In Free Roam, stop in a marked bay and hold **E** or **×** to fill up for free. Pump 3 with yellow markings stays clear of NPC traffic. Left click still lets you exit while parked at a pump.
 
 In the car, use **F** for headlights, **H** for the horn and **Shift + W** for installed nitro. Release Shift to recharge.
 
@@ -83,6 +91,20 @@ Sleeping resets other apartments and basement storage and clears temporary drops
 Open the **Severny** folder in a coding assistant so it can read **AGENTS.md**. Describe the change and the modes it should affect. The assistant will edit the source files and rebuild the playable copy.
 
 To rebuild yourself, double-click **Build.cmd** on Windows, or run `node build.js` with Node.js 20 or newer. No downloads or dev server are needed.
+
+The Windows build displays progress, elapsed time and a completion banner. Its test environment requests silent browser runs through `SEVERNY_BUILD_SILENT`; normal gameplay audio is unchanged.
+
+Browser automation can open the game with `?severnyTestAudio=1` to route game audio to a capture stream without playing it through speakers. WebDriver sessions and the performance runner use this mode automatically. After audio initializes, `window.__severnyTestAudio.stream` exposes the stream. Call `start()` and then `await stop()` on that object to obtain a recording data URL. If capture is unavailable, test audio stays silent.
+
+### Test and publish
+
+On Windows, double-click **Publish.cmd** to build, run all tests, and publish to GitHub `main` if they pass. Git and Node.js must be on PATH, and GitHub push access must already be configured. The script creates the next `vX.Y` tag and preserves the existing `Severny/` layout.
+
+To preview without committing or pushing, run `powershell -NoProfile -ExecutionPolicy Bypass -File .\Publish-Severny.ps1 -DryRun` from this folder. This still builds, tests and clones the repository. Add `-Version v2.2` to choose a version explicitly.
+
+The script also checks and tests the temporary checkout before publishing. To skip this second pass, invoke the PowerShell script with `-VerifyCheckout:$false`.
+
+The script stops on failed tests or Git errors. It keeps a temporary checkout after a publishing error for inspection. It never force-pushes.
 
 - `node build.js --check` checks syntax and confirms the game matches the sources.
 - Every `node build.js` run also runs the automated tests with Node's built-in test runner. No installation is needed. Test failures print details in the terminal and show a dismissible warning in the playable HTML. The build remains usable.

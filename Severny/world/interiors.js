@@ -624,7 +624,7 @@ function apartmentScene(A){
    box(X+s*.635,1.091,z,.038,2.182,.198,timber,millwork);
   }
   box(X,head,z,1.317,.086,.222,timber,millwork);
-  box(X,.013,z,1.188,.026,.188,timber,millwork);
+  box(X,.012,z,1.188,.024,.188,timber,millwork);
  }
  partition(left,.25,.16,10.5);partition(7.5,.25,.16,10.5);
  // Keep the original collision wall, but leave real glazed openings in its mesh.

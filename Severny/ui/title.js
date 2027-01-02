@@ -16,7 +16,8 @@ const fifthName=()=>bi('V　/　Обратный путь','V　/　The way back
 function titleSave(key){
  try{
   const d=JSON.parse((key===practiceKey?sessionStorage:localStorage).getItem(key));
-  return d?.position?.length===3&&(key===roamKey?d.level&&d.stock:d.story?.started&&d.story.step)?d:null;
+  if(!Array.isArray(d?.position)||d.position.length!==3||!d.position.every(Number.isFinite))return null;
+  return (key===roamKey?d.level&&Array.isArray(d.stock)&&d.stock.length===3&&d.stock.every(Number.isFinite):d.story?.started&&typeof d.story.step==='string'&&d.story.step)?d:null;
  }catch{return null}
 }
 function chapterLabel(step){

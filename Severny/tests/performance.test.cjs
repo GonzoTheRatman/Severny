@@ -1,0 +1,155 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+const {describe,frameGaps,pacing,summarize}=require('../performance/metrics.cjs');
+const root=path.resolve(__dirname,'..');
+function section(file,start,end){
+  const source=fs.readFileSync(path.join(root,file),'utf8'),from=source.indexOf(start),to=source.indexOf(end,from+start.length);
+  assert.ok(from>=0&&to>=from,'Missing source boundary '+file+': '+start);
+  return source.slice(from,to);
+}
+function game(source,setup){
+  const ctx=vm.createContext({});
+  const run=code=>vm.runInContext(code,ctx,{timeout:2000});
+  run(setup);run(source);
+  return {run,json:code=>JSON.parse(JSON.stringify(run(code)))};
+}
+const budget=1000/165;
+function phase({name='street',kind='gameplay',intervals=Array(165).fill(budget),work=4,clicks=[],longTasks=[],timers=[]}={}){
+  let timestamp=0;
+  return {name,kind,start:0,end:intervals.reduce((a,b)=>a+b,0),raf:intervals,
+    frames:kind==='gameplay'?[{timestamp:0,work,tier:2},...intervals.map(i=>({timestamp:timestamp+=i,work,tier:2}))]:[],
+    clicks,longTasks,timerDelays:timers,longTaskSupported:true};
+}
+test('performance metrics report nearest-rank percentiles and ignore nonfinite samples',()=>{
+  assert.deepEqual(describe([1,2,3,4,5,NaN,Infinity,-1]),{count:5,mean:3,p50:3,p95:5,p99:5,max:5});
+  assert.equal(pacing([],budget).fps,null);
+  assert.deepEqual(frameGaps([{timestamp:1},{timestamp:7},{timestamp:20}]),[6,13]);
+});
+test('a stable 165 Hz simulation and CPU budget pass the frame pacing checks',()=>{
+  const result=summarize(phase(),165,budget);
+  assert.ok(Math.abs(result.frames.fps-165)<.001);
+  assert.equal(result.displayCanMeasure,true);
+  assert.equal(result.frames.missed,0);
+  assert.deepEqual(result.failures,[]);
+});
+test('short frame spikes are detected even when most of the game runs at 165 Hz',()=>{
+  const intervals=Array(165).fill(budget);
+  for(let i=10;i<intervals.length;i+=10)intervals[i]=14;
+  intervals[115]=75;
+  const result=summarize(phase({intervals}),165,budget);
+  assert.equal(result.frames.severeStutters,1);
+  assert.ok(result.frames.missedPercent>5);
+  assert.ok(result.failures.some(s=>s.includes('missed display cadence')));
+  assert.ok(result.failures.some(s=>s.includes('frame gaps')));
+});
+test('one isolated 30 ms gameplay stutter fails even if the average FPS stays near 165',()=>{
+  const intervals=Array(500).fill(budget);intervals[250]=30;
+  const result=summarize(phase({intervals}),165,budget);
+  assert.ok(result.frames.fps>160);
+  assert.equal(result.frames.stutters,1);
+  assert.ok(result.failures.some(s=>s.startsWith('Game frame gaps')));
+});
+test('60 Hz measurement cannot certify 165 Hz but still checks CPU submission cost and local stutter',()=>{
+  const slower=1000/60;
+  const result=summarize(phase({intervals:Array(60).fill(slower),work:4}),165,slower);
+  assert.equal(result.displayCanMeasure,false);
+  assert.deepEqual(result.failures,[]);
+  const slowCPU=summarize(phase({intervals:Array(60).fill(slower),work:8}),165,slower);
+  assert.ok(slowCPU.failures.some(s=>s.includes('render CPU')));
+});
+test('loading duration has no hard limit but slow buttons and main-thread stalls fail the budgets',()=>{
+  const loading=phase({name:'cold-loading',kind:'loading',intervals:Array(5000).fill(budget)});
+  assert.deepEqual(summarize(loading,165,budget).failures,[]);
+  loading.clicks=[{button:'wander',inputDelay:85,paintMs:240,expected:true,responseMs:130}];
+  loading.longTasks=[{start:75,duration:190}];loading.timerDelays=[135];
+  const result=summarize(loading,165,budget);
+  assert.equal(result.gameplay,false);
+  assert.equal(result.failures.length,5);
+  assert.ok(result.failures.every(s=>!s.includes('gameplay average FPS')));
+});
+test('startup long tasks are attributed to the loading stage active when each task began',()=>{
+  const loading=phase({kind:'loading',longTasks:[{start:10,duration:160},{start:300,duration:230},{start:550,duration:70}]});
+  loading.stages=[{label:'Geometry',start:0},{label:'Shaders',start:200}];
+  assert.deepEqual(summarize(loading,165,budget).slowStages,[
+    {label:'Shaders',count:2,maxMs:230,totalMs:300},
+    {label:'Geometry',count:1,maxMs:160,totalMs:160}
+  ]);
+});
+test('a resume click with no visible state change is detected even if the click was painted quickly',()=>{
+  const result=summarize(phase({kind:'menu',clicks:[{button:'start',inputDelay:1,paintMs:15,expected:true,responseMs:null}]}),165,budget);
+  assert.ok(result.failures.some(s=>s.includes('expected UI state')));
+  assert.equal(result.clickResponse.count,0);
+});
+test('baseline display delays are informational and missing rendered gameplay is a failure',()=>{
+  const baseline=summarize(phase({kind:'baseline',intervals:[budget,budget,65],longTasks:[{duration:75}]}),165,budget);
+  assert.equal(baseline.raf.severeStutters,1);
+  assert.deepEqual(baseline.failures,[]);
+  const noRender=phase();noRender.frames=[];
+  assert.ok(summarize(noRender,165,budget).failures.includes('No rendered gameplay frames captured'));
+});
+
+function qualityGame(){
+  return game(section('core/renderer.js','function adjustQuality(', '// Window portal'),`
+    const document={hidden:false},scales=[1,.88,.77,.65,.53],refreshBudget=1000/165;
+    let fading=false,driving=false,speed=0,tier=2,avgFrame=refreshBudget,frames=0,changes=0;
+    function selectRenderQuality(){changes++}
+  `);
+}
+test('adaptive quality stays stable at 165 Hz instead of changing buffers every frame',()=>{
+  const g=qualityGame();
+  g.run('for(let i=0;i<1000;i++)adjustQuality(refreshBudget)');
+  // Stable frames permit one recovery step only after the cooldown; no per-frame churn.
+  assert.ok(g.run('changes<=1&&tier>=1'));
+});
+test('adaptive quality lowers detail after sustained slow frames and never exceeds available tiers',()=>{
+  const g=qualityGame();
+  g.run('for(let i=0;i<300;i++)adjustQuality(20)');
+  assert.deepEqual(g.json('[tier,changes]'),[4,2]);
+});
+test('hidden windows and transitions do not skew refresh statistics and driving prevents premature recovery',()=>{
+  const g=qualityGame();
+  g.run('document.hidden=true;for(let i=0;i<100;i++)adjustQuality(100);document.hidden=false;fading=true;for(let i=0;i<100;i++)adjustQuality(100)');
+  assert.deepEqual(g.json('[tier,frames,changes]'),[2,0,0]);
+  g.run('fading=false;driving=true;speed=10;tier=4;for(let i=0;i<3000;i++)adjustQuality(refreshBudget)');
+  assert.deepEqual(g.json('[tier,changes]'),[4,0]);
+  g.run('speed=0;adjustQuality(refreshBudget)');
+  assert.deepEqual(g.json('[tier,changes]'),[3,1]);
+});
+
+test('title click updates busy feedback before the renderer is started, and duplicate clicks are ignored',()=>{
+  const g=game(section('ui/title.js','function beginChoice(', 'function finishChoice('),`
+    let chosenWorld='',atTitle=true,booted=false,selectedMode='',progressShare=0,usingPad=true,progressLabel='';
+    const events=[],frames=[],tasks=[];
+    function drawTitle(){events.push('busy:'+chosenWorld)}
+    function requestAnimationFrame(fn){frames.push(fn)}
+    function setTimeout(fn){tasks.push(fn)}
+    function beginBoot(){events.push('boot')}
+  `);
+  g.run("beginChoice('wander');beginChoice('newFree')");
+  assert.deepEqual(g.json('[chosenWorld,events,frames.length,tasks.length]'),['wander',['busy:wander'],1,0]);
+  g.run('frames.shift()()');
+  assert.deepEqual(g.json('[events,tasks.length]'),[['busy:wander'],1]);
+  g.run('tasks.shift()()');
+  assert.deepEqual(g.json('events'),['busy:wander','boot']);
+});
+
+test('loading stages retain monotonic progress and yield through a display frame and a task',async()=>{
+  const g=game(section('core/startup.js','const loading=', "await loading('Инициализация'"),`
+    let progressLabel='',progressShare=0,chosenWorld='wander';const window={};
+    const frames=[],tasks=[],shown=[];
+    function showProgress(){shown.push([progressLabel,progressShare])}
+    function requestAnimationFrame(fn){frames.push(fn)}
+    function setTimeout(fn){tasks.push(fn)}
+  `);
+  const first=g.run("loading('Geometry',.7)");
+  assert.deepEqual(g.json('[shown,frames.length,tasks.length]'),[[['Geometry',.7]],1,0]);
+  g.run('frames.shift()();tasks.shift()()');
+  await first;
+  const second=g.run("loading('Textures',.4)");
+  assert.equal(g.run('progressShare'),.7);
+  g.run('frames.shift()();tasks.shift()()');
+  await second;
+});

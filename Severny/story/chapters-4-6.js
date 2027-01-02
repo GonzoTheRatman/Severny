@@ -94,7 +94,7 @@ function cellMove(dt){
 function cellAction(){
  if(!cellPrompt||getOut())return;
  if(cellPrompt==='door')gateClank();else fieldSound(cellPrompt==='cot'?'paper':'stop');
- const lines={door:['Засов с той стороны.','Bolted from the outside.'],window:['За вышкой лес. Огней Северного не видно.','Only pines beyond the watchtower. No lights from Северный.'],cot:['Под одеялом иней.','The blanket’s frozen to the mattress.'],tap:['В трубе стукнуло. Воды нет.','The pipe knocks once. No water.']};
+ const lines={door:['Засов с той стороны.','Bolted from the outside.'],window:['За вышкой лес. Огней Северного не видно.','Only pines beyond the watchtower. No lights from Severny.'],cot:['Под одеялом иней.','The blanket’s frozen to the mattress.'],tap:['В трубе стукнуло. Воды нет.','The pipe knocks once. No water.']};
  say(['Камера 12','Cell 12'],lines[cellPrompt],4);
 }
 function detentionFrame(dt,elapsed){
@@ -248,7 +248,7 @@ const atWorks=()=>!inside&&inStation(player.x,player.z);
 const sixthGoals={
  planned:['Подкрасться к начальнику','Sneak up on the chief'],
  access:['Вернуться на АЭС с пропуском','Take the card to the plant'],shutdown:['Остановить реактор','Shut down the reactor'],
- meltdown:['Авария','Emergency'],ashes:['Северный','Северный']
+ meltdown:['Авария','Emergency'],ashes:['Северный','Severny']
 };
 const sixText={
  planned:['Ударить начальника','Throw a punch'],
@@ -303,7 +303,7 @@ function sixUpdate(dt){
   noticed=Math.max(0,noticed-dt);if(!atHall()){overhearing=false;listenAge=0}
   if(story.step==='planned'&&atHall()&&!blow&&!noticed){
    const dx=chief.x-player.x,r=Math.hypot(dx,chief.z-player.z);
-   const noisy=(keys.ShiftLeft||keys.ShiftRight)&&(padIn.lx||padIn.ly||keys.KeyW||keys.KeyS||keys.KeyD||keys.KeyA);
+   const noisy=sprintToggled&&(padIn.lx||padIn.ly||keys.KeyW||keys.KeyS||keys.KeyD||keys.KeyA);
    if(listening())hush(dt,r,dx,noisy);
    if((r<7.3&&noisy)||(r<4&&dx<.28)||(listening()&&r<=3.1)){
     if(tool==='map')dismissEquipment();
@@ -537,7 +537,7 @@ const returning=()=>returnSteps.includes(story.step);
 const backObjectives={
  release:['Открыть ворота тюрьмы','Open the prison gate'],
  steal:['Угнать военный грузовик','Steal the military truck'],
- returnDrive:['Вернуться в Северный на грузовике','Drive the truck back to Северный'],
+ returnDrive:['Вернуться в Северный на грузовике','Drive the truck back to Severny'],
  regroup:['Узнать новости у себя дома','Check the news at home'],
  notes:['Записать показания по памяти','Write down the readings'],
  route:['Наметить маршрут на карте','Mark a route on the map'],
@@ -669,7 +669,7 @@ function yardFrame(dt){
  yard.button.material.color.setHex(yard.progress?0x67ffaa:0xff391e);
  if(active&&driving===army&&story.step==='returnDrive'&&player.x<=120){
   story.step='regroup';removeYard();saveWalk();
-  say(['Северный','Северный'],['Вон наш дом. Скорее наверх, включить телевизор.','There’s our block. I need to get upstairs and put the TV on.'],4);reflectOn('home');
+  say(['Северный','Severny'],['Вон наш дом. Скорее наверх, включить телевизор.','There’s our block. I need to get upstairs and put the TV on.'],4);reflectOn('home');
  }
 }
 function fifthTarget(){
@@ -705,9 +705,9 @@ function fifthFocus(){
  if(p&&Math.hypot(p.x-player.x,p.z-player.z)<(p===panel?2.45:2.14))return {type:'fifth',id:k};
 }
 const decisions=[
- [['Местные новости','Local news'],['«На АЭС всё в норме. Автобусное сообщение с Северным временно прекращено».','“Operations at the plant are normal. All bus services out of Северный have been suspended.”']],
+ [['Местные новости','Local news'],['«На АЭС всё в норме. Автобусное сообщение с Северным временно прекращено».','“Operations at the plant are normal. All bus services out of Severny have been suspended.”']],
  [['Записная книжка','Notebook'],['Дозиметр отобрали. Но цифры я помню. Три замера, везде MAX. Наряды 17 и 82. Четыре года.','They took the meter. I still have the numbers. Three readings at MAX. Orders 17 and 82. Four years.']],
- [['Карта Северного','Map of Северный'],['Автобусы не выпустят. Может, если я остановлю реактор, утечка прекратится. Нужен пропуск начальника.','They won’t let the buses out. Maybe I can stop the leak if I shut down the reactor. I need the chief’s pass.']]
+ [['Карта Северного','Map of Severny'],['Автобусы не выпустят. Может, если я остановлю реактор, утечка прекратится. Нужен пропуск начальника.','They won’t let the buses out. Maybe I can stop the leak if I shut down the reactor. I need the chief’s pass.']]
 ];
 function fifthUse(){
  const k=story.step;

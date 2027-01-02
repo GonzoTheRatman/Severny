@@ -1,6 +1,6 @@
 // The first-person panel shares one printed dial. Its needles, lamps and
 // the two-spoke wheel are independent so the texture stays static in use.
-function fitDashboard(root,part,piece,dark,trim,vinyl,paintwork){
+function* fitDashboard(root,part,piece,dark,trim,vinyl,paintwork){
  const warm=new T.MeshBasicMaterial({color:0xffb565});
  const chrome=new T.MeshStandardMaterial({color:0xb9b8a9,metalness:.18,roughness:.36});
  const black=new T.MeshStandardMaterial({color:0x151818,roughness:.6});
@@ -38,6 +38,7 @@ function fitDashboard(root,part,piece,dark,trim,vinyl,paintwork){
  }
  const gauges=paint(1024,248,graduations,false);gauges.colorSpace=T.SRGBColorSpace;
  redrawGauges=()=>{graduations(gauges.image.getContext('2d'));gauges.needsUpdate=true};
+ yield;
  const face=new T.MeshBasicMaterial({map:gauges});
  const timber=paint(512,64,(g,w,h)=>{
   const R=rng('dash veneer');
@@ -51,6 +52,7 @@ function fitDashboard(root,part,piece,dark,trim,vinyl,paintwork){
   grain(g,R,12);
  },false);
  timber.colorSpace=T.SRGBColorSpace;
+ yield;
  const veneer=new T.MeshStandardMaterial({map:timber,roughness:.52});
  piece(dark,0,-.418,-.714,1.835,.302,.553);
  piece(vinyl,0,-.412,-.447,1.814,.169,.069);
@@ -89,6 +91,7 @@ function fitDashboard(root,part,piece,dark,trim,vinyl,paintwork){
   rect(g,'#e26438',306,0,4,h);
  },false);
  scale.colorSpace=T.SRGBColorSpace;
+ yield;
  piece(trim,.117,-.407,-.383,.362,.114,.081);
  piece(black,.117,-.407,-.34,.353,.105,.015);
  piece(new T.MeshBasicMaterial({map:scale}),.117,-.387,-.331,.232,.034,1,quad);

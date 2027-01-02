@@ -176,7 +176,7 @@ const thoughts={
  ['Вчера я стоял здесь с тёплым хлебом под мышкой. Сколько раз мы с ней ходили этой дорогой?','Yesterday I stood here with a warm loaf under my arm. How many times have we walked this way together?'],
  ['Доеду до дома под снос. Дальше только лес. Если и там…','I’ll go all the way out to the demolition site. There’s only forest beyond it. If it’s still high there…']],
  wreckage:[
- ['От проходной до последнего дома. Нигде стрелка даже не дрогнула. Весь Северный.','From the plant gate to the last block. The needle never once came down. All of Северный.'],
+ ['От проходной до последнего дома. Нигде стрелка даже не дрогнула. Весь Северный.','From the plant gate to the last block. The needle never once came down. All of Severny.'],
  ['Бабушка. Она ведь сейчас на кухне, радио слушает. А по радио молчат.','Grandma. She’ll be in the kitchen with the radio on. Has anyone even warned her?'],
  ['Да что я здесь стою? Надо к ней. Сейчас.','What am I doing standing here? I’ve got to get to her. Now.']],
  proof:[
@@ -325,7 +325,7 @@ function drawRecord(){
   if(seen('exterior'))body+='<p>'+t('К-17 зашкаливает даже после замены. Почему? Проверить наряды в архиве щитовой и на столе дежурного.','K-17 reads MAX even after a sensor change. Why? Check the maintenance orders in the control room and at the reactor hall desk.')+'</p>';
   if(!seen('coat'))body+='<p>'+dutyTitle()+'</p>';
  }
- $('record').innerHTML='<section><small>'+t('Северный','Северный')+'　 /　'+(pages.indexOf(id)+1)+' / '+pages.length+'</small><h2>'+title+'</h2>'+body+
+ $('record').innerHTML='<section><small>'+t('Северный','Severny')+'　 /　'+(pages.indexOf(id)+1)+' / '+pages.length+'</small><h2>'+title+'</h2>'+body+
  '</section>';
 }
 function workHUD(dt,visible){

@@ -25,8 +25,10 @@ const jumps=[
  ['VI','ashes','После взрыва','Aftermath']
 ];
 function jumpMission(k){
+ const i=jumps.findIndex(j=>j[1]===k);
+ if(i<0)return;
  if(!practice)saveWalk();
- const data=walkSnapshot(),i=jumps.findIndex(j=>j[1]===k);
+ const data=walkSnapshot();
  if(selectedMode==='free'){delete data.inventory;delete data.decor;delete data.gloves}
  const st={started:true,adminCall:k==='car',step:k,rubles:i?0:30,bread:k==='deliver'?1:0,evidence:[]};
  const past=key=>i>jumps.findIndex(j=>j[1]===key);
@@ -59,6 +61,17 @@ function drawFreeAdmin(message=''){
  const toggle=(ru,en,on,action)=>add((on?'✓  ':'○  ')+t(ru,en),action,on);
  toggle('Всегда день','Always Day',a.light==='day',()=>{a.light=a.light==='day'?'':'day';daylight(0)});
  toggle('Всегда ночь','Always Night',a.light==='night',()=>{a.light=a.light==='night'?'':'night';daylight(0)});
+ toggle('Аудио v2','Audio v2',a.audioV2,()=>{
+  a.audioV2=!a.audioV2;
+  if(ac){audio();click()}
+ });
+ toggle('Объявления и заезды','Notices and circuits',a.notices,()=>{
+  a.notices=!a.notices;
+  if(!a.notices){
+   endCircuit();
+   if(navigation.goal?.notice)routeNotice(null);
+  }
+ });
  toggle('Лето','Summer',a.summer,()=>{
   a.summer=!a.summer;
   if(a.summer){resetSnowPlay();target=null;$('hint').textContent=''}

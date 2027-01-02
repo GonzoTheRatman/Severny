@@ -85,6 +85,7 @@ function freeplayHUD(dt){
  if(visible&&order.remaining>0)order.remaining-=dt;
  let message='';
  if(tune&&atPump())message=pumpHint();
+ else if(lapMessage)message=lapMessage;
  else if(order.remaining>0)message=order.notice;
  else if(tune&&workshop.fuel<10)message=bi('Мало топлива · АЗС между АЭС и почтой','Low fuel · Gas station between the power plant and post office');
  note.hidden=!visible||!message;
@@ -96,5 +97,5 @@ function freeplayHUD(dt){
  if(motor.dataset.state===signature)return;
  motor.dataset.state=signature;
  motor.innerHTML='<strong class="'+(km>80?'over':'')+'">'+km+' <small>'+bi('км/ч','km/h')+'</small></strong>'+bi('Бак','Fuel')+' '+fuel+'%'+
- (tune.nitro?'<div class="'+(workshop.boost?'boost':'')+'">N₂O &nbsp; '+(usingPad?padLabel('\u25cb','B'):'Shift')+' <meter min="0" max="100" value="'+nitro+'"></meter></div>':'');
+ (tune.nitro?'<div class="'+(workshop.boost?'boost':'')+'">N₂O &nbsp; '+(controlKey('Shift','B'))+' <meter min="0" max="100" value="'+nitro+'"></meter></div>':'');
 }

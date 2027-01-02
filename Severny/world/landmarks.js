@@ -6,11 +6,12 @@ function ridgeHeight(x,z){
  const cut=sat((Math.abs(z+290)-5)/32);
  return t*t*(3-2*t)*cut*(15+6*Math.sin(x*.043+z*.033)+4*Math.cos(x*.023-z*.061));
 }
-function outskirts(){
+async function outskirts(){
  zone(0,0,1600);group.horizon=true;
  floor(0,-.35,0,960,768,whiteC,snow,144,115);
  for(const side of [-1,1]){
   for(const [x,z,w,d] of [[side*816,0,672,768],[0,side*704,2304,640]]){
+   await bootSlice('Окраины',.666);
    const geo=new T.PlaneGeometry(w,d,w/8,d/8).rotateX(-Q),pos=geo.attributes.position;
    for(let i=0;i<pos.count;i++)pos.setY(i,ridgeHeight(pos.getX(i)+x,pos.getZ(i)+z));
    geo.computeVertexNormals();
@@ -22,12 +23,14 @@ function outskirts(){
  for(const row of [0,1]){
   for(const side of [-1,1]){
    for(let x=-476;x<377;x+=5.8+r()*5.4){
+    await bootSlice('Окраины',.666);
     const z=side*(344+row*29+r()*(row?47:14)+3*Math.sin(x*.062));
     zone(x,z,26);
     tree(r,0,0,9+r()*12);
    }
   }
   for(let z=-386;z<386;z+=5.8+r()*5.4){
+   await bootSlice('Окраины',.666);
    if(Math.abs(z+290)<6)continue;
    const x=-447-row*30-r()*(row?46:15)+4*Math.sin(z*.09);
    zone(x,z,26);tree(r,0,0,10+r()*13);
@@ -91,7 +94,7 @@ function squareLevel(x,z){
  const edge=Math.min(19-Math.abs(x+38),7-Math.abs(z-153));
  return edge<0?0:.15*Math.min(6,1+Math.floor(edge/.52));
 }
-function remembrance(){
+async function remembrance(){
  const R=rng('winter granite'),stone=0xbcb5a4,cap=0x797970,dark=0x454441,gold=0xd2a85b;
  const masonry=material(fineSurface(512,(g,w,h)=>{
   rect(g,'#f3efe6',0,0,w,h);
@@ -188,6 +191,7 @@ function remembrance(){
  // Raised enamel star with a bevelled brass rim.
  const points=[];
  for(let i=0;i<10;i++){
+  await bootSlice("Мемориал",.65);
   const a=i*PI/5,r=i%2?.434:1;
   points.push([Math.sin(a)*r,Math.cos(a)*r,i%2?.045:0]);
  }
@@ -204,6 +208,7 @@ function remembrance(){
  for(let i=0;i<6;i++)block(0,i*.15+.059,2,38-i*1.04,.182,14-i*1.04,i%2?0x858681:0x93948e);
  // Recessed joints, heavy lintels and staggered piers.
  for(const s of [-1,1]){
+  await bootSlice("Мемориал",.65);
   for(let j=0;j<3;j++){
    const x=s*(5.14+j*4.74),z=j*j*.46;
    local(x,z,-s*j*.117,()=>{
@@ -225,7 +230,7 @@ function remembrance(){
    const x=s*(2.77+j*4.74),z=j===0?0:j===1?.23:1.15;
    local(x,z,-s*[0,.097,.283][j],()=>{
     block(0,8.96,0,5.14,1.1,1.86);
-    block(0,9.59,0,5.19,.215,2.21,cap);
+    block(0,9.59+j*.015,0,5.19,.215,2.21,cap);
     block(0,8.51,.94,5.1,.134,.09,dark);
    });
   }
@@ -235,10 +240,12 @@ function remembrance(){
  block(0,1.82,0,5.78,.6,4.64,cap);
  block(0,7.39,0,4.83,10.58,3.98,dark);
  for(let j=0;j<12;j++){
+  await bootSlice("Мемориал",.65);
   const w=5.21-j*.032;
   block(0,2.56+j*.885,0,w,.87,4.02,pick(R,[stone,0xada99c,0xb9b4a8]));
  }
  for(let s of [-1,1]){
+  await bootSlice("Мемориал",.65);
   block(s*2.49,6.7,0,.47,10.36,4.17,cap);
   block(s*2.81,6.28,0,.29,9.2,3.93,stone);
  }
@@ -268,6 +275,7 @@ function remembrance(){
  face(0,5.55,2.143,3.83,4.47,whiteC,material(dedication,'DEDICATION'));
  // Laurel sprays and a few offerings left at the foot of the stele.
  for(const s of [-1,1]){
+  await bootSlice("Мемориал",.65);
   for(let i=0;i<18;i++){
    const a=.23+i*.126,x=s*1.94*Math.sin(a),y=10.29-1.94*Math.cos(a);
    const turn=new T.Quaternion().setFromAxisAngle(new V(0,0,1),s*(a-Q+.32*(i%2?1:-1)));
@@ -287,6 +295,7 @@ function remembrance(){
  }
  // Fragments on the forecourts of the House of Culture and the station.
  for(const [X,Z,a,k] of [[15,115,-Q,1],[139,-246,0,2]]){
+  await bootSlice("Мемориал",.65);
   zone(X,Z,10);origin(X,Z,a);
   solid(0,0,2.85,2.56);
   block(0,.19,0,2.85,.45,2.56,cap);
@@ -307,7 +316,7 @@ function remembrance(){
 }
 // The old burial ground, south of the railway. Keep the two central walks open.
 let burialPlot,diningPlot;
-function oldCemetery(){
+async function oldCemetery(){
  const r=rng('old churchyard'),rail=0x506660,stone=0x958f83;
  zone(-325,-253,74);
  solid(0,0,130,56);burialPlot=town.boxes.at(-1);
@@ -324,9 +333,10 @@ function oldCemetery(){
   }
  }
  for(const s of [-1,1]){
+  await bootSlice("Кладбище",.65);
   local(s*34,28,0,()=>fence(62));local(s*65,0,Q,()=>fence(56));
   box(s*3,1.28,28,.76,2.64,.76,stone,panels);
-  box(s*3,2.63,28,.92,.16,.92,metal);box(s*3,2.75,28,.92,.09,.92,whiteC,snow);
+  box(s*3,2.63,28,.92,.16,.92,metal);box(s*3,2.75,28,.94,.09,.94,whiteC,snow);
   solid(s*3,28,.8,.8);
   bar(s*3,2.26,28,0,3.8,28,.1,rail);
   local(s*2.96,28,s*1.26,()=>local(-s*1.28,0,0,()=>fence(2.56)));
@@ -342,6 +352,7 @@ function oldCemetery(){
  }
  local(0,-23,0,()=>{solid(0,0,2,2);box(0,.27,0,2,.56,2,stone);box(0,.71,0,1.27,.36,1.27,metal);cross(5.4,0x51392a)});
  for(const s of [-1,1]){
+  await bootSlice("Кладбище",.65);
   for(let j=-3;j<=3;j++)tree(r,s*4.9,j*7.35,10+r()*6,false);
   for(let j=0;j<20;j++)tree(r,s*(9+r()*53),j%2?25:-25,8+r()*7);
   for(const z of [-14,3,17])local(s*3.9,z,-s*Q,()=>{
@@ -353,12 +364,13 @@ function oldCemetery(){
    box(0,.93,-.3,2.1,.23,.087,0x644337,millwork);
   });
  }
- const plates=material(atlas(4,128,function epitaph(g,R,i,w){
+ const plates=material(await atlasBoot(4,128,function epitaph(g,R,i,w){
   rect(g,'#302f2b',0,0,w,w);g.textAlign='center';g.fillStyle='#cec8b6';
   g.font='bold 21px Georgia';g.fillText(['ОРЛОВ','СОКОЛОВА','ЗАЙЦЕВ','ЛЕБЕДЕВА','ПЕТРОВ','МОРОЗОВА','ВОЛКОВ','КУЗНЕЦОВА'][i%8],64,55,119);
   g.font='19px Georgia';g.fillText((1881+i*3)+' – '+(1947+i*2),64,88);grain(g,R,38);
  }),'EPITAPH',4);
  for(const s of [-1,1])for(let k=0;k<4;k++){
+  await bootSlice("Кладбище",.65);
   const X=s*(14+k*14);
   zone(-325+X,-253,31);
   for(let j=-4;j<=4;j++)for(let i=-1;i<=1;i++){

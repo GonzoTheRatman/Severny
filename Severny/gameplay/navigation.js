@@ -61,6 +61,12 @@ function drawNavigation(g){
  if(selectedMode==='free'){
   const {goal}=navigation;
   g.save();g.translate(540,444);
+  const course=freeplayAdmin.notices&&circuits[notices?.active];
+  if(course){
+   g.beginPath();g.strokeStyle='#743b9899';g.lineWidth=3;
+   for(const p of course.path)g.lineTo(p.x,p.z);
+   g.stroke();dot(g,'#743b98',lapStart.x,lapStart.z,5);
+  }
   if(goal){
    dot(g,'#fff9e8',goal.x,goal.z,8);dot(g,'#743b98',goal.x,goal.z,6);dot(g,'#fff9e8',goal.x,goal.z,2);
   }
@@ -157,6 +163,9 @@ function updateRoute(){
   }
  }
  nav.path=streetRoute({x,z},dest);
+ drawRoadArrows(nav,x,z);
+}
+function drawRoadArrows(nav,x,z){
  if(!nav.arrows){
   const geo=new T.BufferGeometry();
   geo.setAttribute('position',new T.Float32BufferAttribute([
@@ -182,6 +191,7 @@ function updateRoute(){
 }
 function guideRoad(){
  const nav=navigation;
+ if(lapRun)return;
  if(!nav.goal||inside||!active||!travelAllowed())return;
  const arrival=nav.goal.door||nav.goal;
  if(Math.hypot(player.x-arrival.x,player.z-arrival.z)<6){

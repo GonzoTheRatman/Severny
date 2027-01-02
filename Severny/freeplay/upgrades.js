@@ -25,7 +25,7 @@ const finishes=[
  ['Рябина','Rowan red',0xb5392d],['Голубая льдина','Glacier blue',0x89bacc],['Баклажан','Aubergine',0x57344d]
 ];
 const horns=[['Штатный','Stock',330],['Бас','Bass',170,215],['Такси','Taxi',410,510],['Баржа','Barge',119,151],['Экспресс','Express',295,386,480]];
-const freeplayAdmin={light:'',summer:false,freeUpgrades:false,maxSprint:false};
+const freeplayAdmin={light:'',summer:false,audioV2:false,notices:false,freeUpgrades:false,maxSprint:false};
 function newCarState(){return {
  level:Object.fromEntries(upgradeList.map(([key])=>[key,0])),
  owned:{paint:new Set([0]),horn:new Set([0])},fuel:100,nitro:100,boost:false
@@ -91,7 +91,7 @@ function pumpHint(){
  if(workshop.fuel>=100)return bi('Бак полон · 100%','Tank full · 100%');
  if(!pumpStopped())return bi('Остановитесь у колонки','Stop in the bay to refuel');
  if(keys.KeyE)return bi('Заправка','Refuelling')+' · '+Math.floor(workshop.fuel)+'%';
- const key=usingPad?padLabel('\u00d7','A'):'E';
+ const key=controlKey('E','A');
  return bi('Удерживайте '+key+' · Бесплатная заправка','Hold '+key+' · Refuel for free');
 }
 function upgradeCost(key,option){
@@ -116,7 +116,7 @@ function installUpgrade(key,option){
   if(key==='horn')soundHorn();
  }else workshop.level[key]++;
  saveRoam();
- for(const delay of [0,.12,.24]){
+ if(!fxPlay('ratchet'))for(const delay of [0,.12,.24]){
   pulse('noise',0,0,3500,.19,.09,delay);pulse('triangle',1470,620,1900,.09,.13,delay);
  }
  return true;

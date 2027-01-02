@@ -31,7 +31,10 @@ function windowSash(A,x,frame,curtains){
   sash.point.set(pivot.x+(.594+.37*u)*Math.cos(swing*u),1.57,pivot.z-(.594+.37*u)*Math.sin(swing*u));
   sash.radius=.55-.31*u;
  };
- sash.play=()=>{pulse('triangle',482,217,980,.065,.13);pulse('noise',0,0,1100,.053,.31)};
+ sash.play=()=>{
+  if(fxPlay(sash.on?'cupboard':'shut',.8,sash.point,1.23))return;
+  pulse('triangle',482,217,980,.065,.13);pulse('noise',0,0,1100,.053,.31);
+ };
  const jump=houseControl(x-.28,1.57,-4.84,.535,['Выпрыгнуть из окна','Jump out of window']);
  jump.available=()=>free()&&sash.on&&sash.t>.94;
  jump.use=()=>leaveByWindow(x-.28);

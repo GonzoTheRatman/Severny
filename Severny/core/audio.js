@@ -2,6 +2,45 @@
 let ac,noiseBuffer,bus,echo,windSound,hum,hiss,tvSound,nextDog=11,nextTrain=23;
 let stageShowing=()=>false; // set by the residents module once the town's duties exist
 const soundR=rng('sound');
+// Automated browsers can capture this stream without sending sound to speakers.
+// Normal player sessions retain the usual hardware output.
+function testAudioRequested(){
+ return typeof window!=='undefined'&&(
+  (typeof navigator!=='undefined'&&navigator.webdriver===true)||
+  new URLSearchParams(window.location.search).get('severnyTestAudio')==='1'
+ );
+}
+function soundDestination(context){
+ if(!testAudioRequested())return context.destination;
+ // Fail silent if the browser cannot provide a capture destination.
+ if(!context.createMediaStreamDestination)return null;
+ let output;
+ try{output=context.createMediaStreamDestination()}catch{return null}
+ let recorder=null,chunks=[];
+ window.__severnyTestAudio={
+  stream:output.stream,
+  start(){
+   if(recorder?.state==='recording')return false;
+   chunks=[];recorder=new MediaRecorder(output.stream);
+   recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+   recorder.start();return true;
+  },
+  stop(){
+   if(!recorder||recorder.state==='inactive')return Promise.resolve(null);
+   return new Promise((resolve,reject)=>{
+    recorder.onerror=()=>reject(Error('Audio capture failed'));
+    recorder.onstop=()=>{
+     const reader=new FileReader();
+     reader.onload=()=>resolve(reader.result);
+     reader.onerror=()=>reject(reader.error);
+     reader.readAsDataURL(new Blob(chunks,{type:recorder.mimeType}));
+    };
+    recorder.stop();
+   });
+  }
+ };
+ return output;
+}
 function voice(freq,volume,kind,cut){
  const gain=ac.createGain(),filter=ac.createBiquadFilter();filter.frequency.value=cut;
  const n=kind==='noise'?ac.createBufferSource():ac.createOscillator();
@@ -11,8 +50,9 @@ function voice(freq,volume,kind,cut){
 function continuous(freq,kind,cut){let v=voice(freq,.0001,kind,cut);v.n.start();return v}
 function soundInit(){
  if(ac){ac.resume();return}
- ac=new AudioContext();bus=ac.createGain();bus.gain.value=.62;bus.connect(ac.destination);
- const delay=ac.createDelay();delay.delayTime.value=.083;echo=ac.createGain();bus.connect(delay).connect(echo).connect(ac.destination);
+ ac=new AudioContext();const output=soundDestination(ac);
+ bus=ac.createGain();bus.gain.value=.62;if(output)bus.connect(output);
+ const delay=ac.createDelay();delay.delayTime.value=.083;echo=ac.createGain();bus.connect(delay).connect(echo);if(output)echo.connect(output);
  noiseBuffer=ac.createBuffer(1,ac.sampleRate*4,ac.sampleRate);let data=noiseBuffer.getChannelData(0);
  for(let i=0;i<data.length;i++)data[i]=soundR()*2-1;
  windSound=continuous(0,'noise',390);hum=continuous(100,'triangle',240);
@@ -25,14 +65,20 @@ function indoorNow(){
  const x=player.x,z=player.z;
  return !!inside||inStation(x,z)||inSchool(x,z)||inCanteen(x,z)||inPost(x,z)||inPharmacy(x,z)||inShop(x,z)||inHall(x,z);
 }
-function updateSoundSpace(){if(ac)echo.gain.value=indoorNow()?(flat?.13:.31):.038}
+function updateSoundSpace(){
+ if(!ac)return;
+ const room=indoorNow();
+ if(fxEnabled())echo.gain.setTargetAtTime(room?(flat?.091:.205):driving?.061:.027,ac.currentTime,.065);
+ else{echo.gain.cancelScheduledValues(ac.currentTime);echo.gain.value=room?(flat?.13:.31):.038}
+}
 function pulse(kind,f,to,cut,volume,duration,wait=0){
  if(!ac)return;
  const t=ac.currentTime+wait,v=voice(f,.0001,kind,cut);
  v.gain.exponentialRampToValueAtTime(volume,t+Math.min(.035,duration*.18));
  v.gain.exponentialRampToValueAtTime(.0001,t+duration);
  if(f)v.n.frequency.exponentialRampToValueAtTime(to,t+duration);
- v.n.start(t);v.n.stop(t+duration+.01);
+ if(fxEnabled()&&kind==='noise')v.n.start(t,fxRandom()*3);else v.n.start(t);
+ v.n.stop(t+duration+.01);
 }
 // Short in-world sounds share the existing effects bus, filter and room echo.
 function fieldSound(id){
@@ -71,8 +117,12 @@ function fieldSound(id){
  if(id==='max'){latch();tap(1640,.047,.18,.09);tap(1640,.032,.11,.31)}
  if(id==='stop'){pulse('triangle',260,105,660,.055,.15)}
 }
-function click(){pulse('noise',0,0,5400,.16,.061);pulse('triangle',1100,430,2100,.075,.05,.024)}
+function click(){
+ if(fxPlay('switch',.68))return;
+ pulse('noise',0,0,5400,.16,.061);pulse('triangle',1100,430,2100,.075,.05,.024);
+}
 function step(s){
+ if(fxEnabled()){fxStep(s);return}
  const cut=s==='snow'?4700:s==='concrete'?1660:s==='asphalt'?2710:s==='wood'?760:1100;
  pulse('noise',0,0,cut,s==='snow'?.24:.12,s==='snow'?.31:.156);
  pulse('sine',s==='wood'?164:105,51,360,.16,.23);
@@ -85,12 +135,15 @@ function audio(){
  for(let i=0;i<town.hums.length;i++)if(!town.hums[i].site?.down)near=Math.min(near,town.hums[i].distanceTo(player));
  const t=ac.currentTime;
  const indoorHere=indoorNow();updateSoundSpace();
+ const v2=fxEnabled();
+ if(v2||fxMix.output)fxTick(indoorHere);
  const plantRoom=!inside&&inStation(player.x,player.z);
  const motor=plantRoom?.36+.64*sat(1-Math.hypot(player.x+98,player.z+266)/44):0;
- windSound.gain.setTargetAtTime((plantRoom?.016:indoorHere?.034:driving?.087:.26)*(.51+wx.wind+.23*Math.sin(time*.58)),t,.15);
+ const windLevel=v2?(summerActive()?.34:.63):1;
+ windSound.gain.setTargetAtTime(windLevel*(plantRoom?.016:indoorHere?.034:driving?.087:.26)*(.51+wx.wind+.23*Math.sin(time*.58)),t,.15);
  windSound.filter.setTargetAtTime(190+wx.wind*710+Math.sin(time*.3)*70,t,.15);
  hum.gain.setTargetAtTime(plantRoom?.126*motor*(1+.07*Math.sin(time*2.7)):indoorHere?0:.083*sat(1-near/18),t,.13);
- hiss.gain.setTargetAtTime(plantRoom?.056*motor:flat?.025:0,t,.13);
+ hiss.gain.setTargetAtTime(plantRoom?.056*motor:flat?(v2?.008:.025):0,t,.13);
  tvSound.gain.setTargetAtTime(inside&&!flat&&!buildingServices().power?.026*sat((Math.abs(player.x)-.84)*.5)*(.6+.4*Math.sin(time*8)):0,t,.12);
  tvSound.n.frequency.setTargetAtTime(138+Math.sin(time*14)*18,t,.04);
  if(time>nextDog){

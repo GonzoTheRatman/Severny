@@ -1,12 +1,13 @@
 // The title screen can show controls before the game engine loads.
 const guideDialog=$('controlsDialog');
 let controlDevice='pc',controlDeviceChosen=false,selectedControl=null;
-// PC, Xbox 360, English, Russian, English/Russian explanations.
+// PC, standard button aliases, English, Russian, English/Russian explanations.
+// Wrap spoilers in ||double bars|| to black them out until the player reveals them.
 const controlGroups=[
  ['On foot','Пешком',[
   ['W A S D','Left stick','Move','Движение','Walk forward, back or sideways. Combine directions to move diagonally. You can keep walking while checking the map or watch.','Идите вперёд, назад или вбок. Совмещайте направления для движения по диагонали. С картой или часами в руках можно идти дальше.'],
   ['Mouse','Right stick','Look around','Осмотр','Centre the dot on a person, handle or object. Move closer until the action you want appears.','Наведите точку на человека, ручку или предмет. Подойдите ближе, пока не появится нужное действие.'],
-  ['Shift','LB / L3','Sprint','Бег','Hold while moving to run. Sprinting into someone can knock them over.','Удерживайте во время движения для бега. Если врезаться в прохожего на бегу, он может упасть.'],
+  ['Shift','LB / L3','Toggle sprint','Переключить бег','Press once to run and again to walk. Sprinting into someone can knock them over.','Нажмите один раз для бега и ещё раз для ходьбы. Если врезаться в прохожего на бегу, он может упасть.'],
   ['E','A','Interact / talk','Действие / разговор','Check the prompt before pressing. A cupboard handle opens the door, while an item inside may have its own action.','Сначала прочитайте подсказку. За ручку можно открыть шкаф, а с вещью внутри можно взаимодействовать отдельно.'],
   ['LMB / RMB','RT / LT','Punch / attack / kick','Удар рукой / оружием / ногой','The first button punches or swings a held knife, axe or hockey stick. The second kicks. Use Interact to throw the weapon.','Первая кнопка наносит удар рукой, ножом, топором или клюшкой. Вторая отвечает за удар ногой. Чтобы бросить оружие, используйте кнопку действия.'],
   ['G','X','Pick up / put down','Взять / положить','Aim at a loose object to pick it up. Press again to set it down gently. A hard throw can break glass or spill liquid.','Наведите точку на предмет и возьмите его. Нажмите ещё раз, чтобы аккуратно поставить. От сильного броска стекло может разбиться, а жидкость пролиться.'],
@@ -14,11 +15,11 @@ const controlGroups=[
   ['I','D-pad ↓','Inventory','Инвентарь','Select a packed item to see its model and material yield. Star anything you want to protect from dismantling.','Выберите вещь в сумке, чтобы осмотреть её и узнать выход материалов. Отметьте звёздочкой то, что хотите защитить от разборки.'],
   ['F','D-pad ↑','Flashlight','Фонарик','Switch the torch on or off while on foot. The car has a separate headlight switch.','Включите или выключите ручной фонарь, когда идёте пешком. Фары машины включаются отдельно.'],
   ['H','Back (aim at own door)','Customise own door','Оформить свою дверь','Face your own flat door and wait for the customisation prompt. Edit the nameplate, paint and finish, then save.','Встаньте перед дверью своей квартиры и дождитесь подсказки. Измените табличку, цвет и отделку, затем сохраните.'],
-  ['K / Shift + K','Back / LB + Back','Change gloves','Сменить перчатки','Cycle through glove designs. Hold Shift on keyboard or LB on the controller to go backwards. Release Back away from your front door.','Перебирайте варианты перчаток. Для обратного порядка удерживайте Shift или LB. Отпускайте Back вдали от своей двери.'],
+  ['K / Shift + K','Back / LB + Back','Change gloves','Сменить перчатки','Cycle through glove designs. Hold Shift on keyboard or L1 on the controller to go backwards. Release Create away from your front door.','Перебирайте варианты перчаток. Для обратного порядка удерживайте Shift или L1. Отпускайте Create вдали от своей двери.'],
   ['J','D-pad ←','Journal / price list','Журнал / цены','In Story, read the journal once it becomes available. In Freeplay, check prices on foot after meeting Ivan. Park in his garage to buy upgrades.','В сюжете откройте журнал, когда он станет доступен. В свободной игре после знакомства с Иваном смотрите цены вне машины. Для покупки заезжайте в гараж.'],
-  ['V','D-pad →','Equip launcher (Freeplay)','Базука (свободная игра)','Once you find the launcher, equip it outdoors on foot. Use the attack button to fire. Press the equip button again to put it away.','Найдя гранатомёт, выйдите на улицу пешком. Достаньте его и нажмите кнопку атаки для выстрела. Повторное нажатие кнопки выбора убирает оружие.'],
+  ['V','D-pad →','||Equip launcher|| (Freeplay)','||Базука|| (свободная игра)','||Once you find the launcher, equip it outdoors on foot. Use the attack button to fire. Press the equip button again to put it away.||','||Найдя гранатомёт, выйдите на улицу пешком. Достаньте его и нажмите кнопку атаки для выстрела. Повторное нажатие кнопки выбора убирает оружие.||'],
   ['Space','B','Continue dialogue','Следующая реплика','During a conversation at work, press once to advance to the next line.','Во время разговора на работе нажмите один раз, чтобы перейти к следующей реплике.'],
-  ['Hold E','Hold A','Rebuild ruin','Восстановить здание','In Freeplay, put away the launcher and walk up to the ruins. Hold the action button near the building until it is whole again.','В свободной игре уберите гранатомёт и подойдите к руинам. Удерживайте кнопку действия рядом со зданием до конца восстановления.']]],
+  ['Hold E','Hold A','||Rebuild ruin|| (Freeplay)','||Восстановить здание|| (свободная игра)','||In Freeplay, put away the launcher and walk up to the ruins. Hold the action button near the building until it is whole again.||','||В свободной игре уберите гранатомёт и подойдите к руинам. Удерживайте кнопку действия рядом со зданием до конца восстановления.||']]],
  ['Objects, houses & snow','Вещи, дома и снег',[
   ['E','A','Throw object / rehang wall art','Бросить / повесить предмет','Aim at a clear wall while holding a painting or clock. Wait for the hang prompt before pressing, or you may throw it instead.','Держа картину или часы, наведите точку на свободное место стены. Дождитесь подсказки о размещении, иначе вы можете бросить предмет.'],
   ['E','A','Make / pick up / throw snowball','Слепить / поднять / бросить снежок','Look down at snow with empty hands to form a snowball, or aim at one on the ground to pick it up. Press again to throw.','С пустыми руками посмотрите на снег, чтобы слепить снежок, или на готовый ком, чтобы поднять его. Повторное нажатие бросает снежок.'],
@@ -60,29 +61,38 @@ const controlGroups=[
   ['Esc','B','Back / close dialog','Назад / закрыть окно','Close the current dialog to return to the previous screen. In the bag, this leaves packed items where they are.','Закройте окно, чтобы вернуться на предыдущий экран. При закрытии сумки вещи остаются в ней.'],
   ['Drag / wheel','Right stick / RT and LT','Inspect inventory model','Осмотреть модель','Select an item, then drag its model to turn it and use the wheel to zoom. On a controller, rotate with the right stick and zoom with the triggers.','Выберите предмет, поворачивайте модель мышью и меняйте масштаб колесом. На геймпаде вращайте правым стиком, приближайте и отдаляйте курками.'],
   ['Click','A','Equip, drop, favourite, dismantle','Взять, положить, избранное, разобрать','Free your hands before equipping or dropping an item. At a workbench, dismantling permanently trades it for the materials shown. Starred items are protected.','Освободите руки, чтобы взять или выложить вещь. Разборка на верстаке навсегда заменяет её указанными материалами. Вещи со звездой защищены.'],
-  ['Text field / color picker','A · on-screen editor','Edit nameplate / colour','Редактор таблички / цвета','Choose a name, colour and finish, then save the door. In the controller editor use the D-pad to select, A to apply, X to delete, Y to confirm and B to cancel.','Выберите надпись, цвет и отделку, затем сохраните дверь. В редакторе геймпада выбирайте крестовиной. A применяет, X удаляет, Y подтверждает, B отменяет.'],
+  ['Text field / color picker','A · on-screen editor','Edit nameplate / colour','Редактор таблички / цвета','Choose a name, colour and finish, then save the door. In the controller editor use the D-pad to select, × to apply, □ to delete, △ to confirm and ○ to cancel.','Выберите надпись, цвет и отделку, затем сохраните дверь. В редакторе геймпада выбирайте крестовиной. × применяет, □ удаляет, △ подтверждает, ○ отменяет.'],
   ['Arrows / W S','D-pad / left stick','Garage / gym menu selection','Выбор в гараже / спортзале','Move up or down to highlight an option. In the garage, use left and right to browse paint colours before confirming.','Выбирайте строку вверх и вниз. В гараже листайте цвета краски влево и вправо до подтверждения.'],
   ['E / Enter / Space','A','Confirm upgrade / gym choice','Подтвердить улучшение / выбор','Check the highlighted choice before accepting. A garage purchase spends materials. Training at the gym improves your sprint.','Проверьте выбранное действие. Покупка в гараже расходует материалы. Тренировка в спортзале улучшает бег.'],
   ['Esc','B / Start','Close garage, gym or journal','Закрыть гараж, спортзал или журнал','Close the panel to return to the game. Purchases you already confirmed stay installed.','Закройте меню для возврата в игру. Уже установленные улучшения сохраняются.'],
   ['Arrows / wheel','D-pad / right stick','Read journal','Читать журнал','Use the arrows to turn pages and the wheel to scroll a long entry. On a controller, turn pages with the D-pad and scroll with the right stick.','Листайте страницы стрелками, прокручивайте длинный текст колесом. На геймпаде используйте крестовину для страниц и правый стик для прокрутки.'],
   ['`','Back + Start','Admin / mission menu','Админ-панель / выбор миссий','Open mission select to practise a chapter separately from your campaign. Return to the campaign through the same menu.','Откройте выбор миссий для тренировки отдельно от основного сюжета. Вернуться к кампании можно через то же меню.'],
   ['Esc','Back + B','Open live menu','Открыть меню без паузы','Release the mouse and open the menu while the town keeps running. Use Pause if you want to stop the simulation.','Освободите курсор и откройте меню. Жизнь города продолжится. Чтобы остановить игру, включите паузу.'],
-  ['F10','Start','Pause','Пауза','Pause the simulation before stepping away. If a tool is open on the controller, Start closes it first.','Поставьте игру на паузу, прежде чем отойти. Если открыт инструмент, первое нажатие Start на геймпаде закроет его.'],
+  ['F10','Start','Pause','Пауза','Pause the simulation before stepping away. If a tool is open on the controller, Options closes it first.','Поставьте игру на паузу, прежде чем отойти. Если открыт инструмент, первое нажатие Options на геймпаде закроет его.'],
   ['Esc / Resume','Start / B / A on Resume','Resume','Продолжить','Select Resume to return to the current session. A browser may need a click on the game to restore mouse look.','Выберите «Продолжить» для возврата в игру. Для управления обзором браузеру может потребоваться щелчок по игровому окну.'],
   ['L','Language buttons in menu','Change language','Сменить язык','Switch between English and Russian. On the title screen, use the language buttons to change this guide too.','Переключите русский и английский языки. Кнопки языка в главном меню меняют и язык справочника.']]],
- ['Story & aftermath','Сюжет и последствия',[
+ ['Story','Сюжет',[
   ['E','A','Mission interactions','Сюжетные действия','Follow the current objective. Approach the person or object and check the prompt before interacting. Put away the map or watch first.','Следуйте текущей задаче. Уберите карту или часы, подойдите к человеку или предмету и проверьте подсказку.'],
   ['Space / E / Enter','A / B','Skip introduction / continue','Пропустить вступление / продолжить','Skip the opening scene or continue when the story asks for input. During conversations at work use the dialogue control.','Пропустите вступление или продолжите, когда появится подсказка. В разговорах на работе используйте кнопку следующей реплики.'],
-  ['W A S D / Shift','Left stick / LB','Move during aftermath','Движение после аварии','Glide towards the nearest ruins using the direction and distance on screen. Hold sprint to travel faster.','Летите к ближайшим руинам по указателю направления и расстояния. Для ускорения удерживайте кнопку бега.'],
-  ['Hold E','Hold A','Rebuild ruins','Восстановить руины','Stay near a ruined building and hold for four seconds. Wait for the counter to advance before moving to the next site.','Оставайтесь у руин и удерживайте кнопку четыре секунды. Дождитесь изменения счётчика, прежде чем лететь дальше.'],
-  ['F','D-pad ↑','Enter Freeplay after rebuilding','Свободная игра после восстановления','Once every site is restored, use the prompt to explore in Freeplay. Your Story save stays separate.','Когда все здания восстановлены, следуйте подсказке для перехода в свободную игру. Сюжетное сохранение останется отдельным.']]]
+  ['W A S D / Shift','Left stick / LB','Move ||during aftermath||','Движение ||после аварии||','||Glide towards the nearest ruins using the direction and distance on screen. Toggle sprint to travel faster.||','||Летите к ближайшим руинам по указателю направления и расстояния. Переключите бег для ускорения.||'],
+  ['Hold E','Hold A','||Rebuild ruins||','||Восстановить руины||','||Stay near a ruined building and hold for four seconds. Wait for the counter to advance before moving to the next site.||','||Оставайтесь у руин и удерживайте кнопку четыре секунды. Дождитесь изменения счётчика, прежде чем лететь дальше.||'],
+  ['F','D-pad ↑','Enter Freeplay ||after rebuilding||','Свободная игра ||после восстановления||','||Once every site is restored, use the prompt to explore in Freeplay.|| Your Story save stays separate.','||Когда все здания восстановлены, следуйте подсказке для перехода в свободную игру.|| Сюжетное сохранение останется отдельным.']]]
 ];
-const expandedControlGroups=new Set();
+const expandedControlGroups=new Set(),revealedControls=new Set();
 const psButtonNames={A:'×',B:'○',X:'□',Y:'△',LB:'L1',RB:'R1',LT:'L2',RT:'R2',Back:'Create',Start:'Options'};
 const psButtonText=text=>text.replace(/\b(A|B|X|Y|LB|RB|LT|RT|Back|Start)\b/g,key=>psButtonNames[key]);
 function controlSearchMatches(groupNames,row,words){
- const text=[...groupNames,...row,psButtonText(row[1])].join(' ').toLocaleLowerCase();
+ const text=[...groupNames,...row,psButtonText(row[1])].join(' ').replaceAll('||','').toLocaleLowerCase();
  return words.every(word=>text.includes(word));
+}
+function spoilerText(element,text,revealed){
+ element.replaceChildren(...text.split('||').map((part,index)=>{
+  if(index%2===0||revealed)return document.createTextNode(part);
+  const bar=document.createElement('span');
+  bar.className='wikiSpoiler';bar.textContent=part;
+  bar.setAttribute('role','img');bar.setAttribute('aria-label',bi('Скрытый спойлер','Hidden spoiler'));
+  return bar;
+ }));
 }
 function renderControlGroups(){
  const query=$('controlSearch').value.trim().toLocaleLowerCase();
@@ -104,9 +114,22 @@ function renderControlGroups(){
   };
   for(const {row,index} of matches){
    const b=document.createElement('button'),term=document.createElement('strong'),description=document.createElement('span');
-   term.textContent=controlDevice==='xbox'?psButtonText(row[1]):row[0];description.textContent=bi(row[3],row[2]);b.append(term,description);
-   const entry=document.createElement('div'),detail=document.createElement('p');
-   detail.className='controlExplanation';detail.textContent=bi(row[5],row[4]);
+   term.textContent=controlDevice==='ps5'?psButtonText(row[1]):row[0];b.append(term,description);
+   const entry=document.createElement('div'),detail=document.createElement('div'),explanation=document.createElement('span');
+   detail.className='controlExplanation';detail.append(explanation);
+   const showText=()=>{
+    const revealed=revealedControls.has(row);
+    spoilerText(description,bi(row[3],row[2]),revealed);
+    spoilerText(explanation,bi(row[5],row[4]),revealed);
+   };
+   showText();
+   if(!revealedControls.has(row)&&row.some(text=>text.includes('||'))){
+    const reveal=document.createElement('button');
+    reveal.className='revealSpoiler';reveal.textContent=bi('Показать спойлер','Reveal spoiler');
+    reveal.onclick=()=>{revealedControls.add(row);showText();reveal.remove();b.focus()};
+    explanation.onclick=()=>{if(reveal.isConnected)reveal.onclick()};
+    detail.append(reveal);
+   }
    detail.id='control-help-'+sectionIndex+'-'+index;
    b.setAttribute('aria-controls',detail.id);
    b.setAttribute('aria-expanded',String(selectedControl===row));
@@ -132,16 +155,21 @@ function renderControlGroups(){
   ?count?bi('Найдено: ','Matches: ')+count:bi('Ничего не найдено. Попробуйте другое слово.','No matches. Try another word.')
   :'';
 }
-function refreshControlsLabel(){
+let renderedControlLabels='';
+function refreshControlsLabel(force=false){
  $('controlsBtn').textContent=bi('Игровая энциклопедия','Game Wiki');
  $('controlsTitle').textContent=$('controlsBtn').textContent;
- $('controlIntro').textContent=bi('Раскройте категорию или найдите действие.','Expand a category or search for an action.');
+ if(!force&&!guideDialog.open)return;
+ const signature=language+'/'+controlDevice;
+ if(renderedControlLabels===signature)return;
+ renderedControlLabels=signature;
+ $('controlIntro').textContent=controlDevice==='ps5'?bi('Крестовина — выбор    × — открыть    ○ — назад    Options — пауза','D-pad to navigate    × to select    ○ to go back    Options to pause'):bi('Раскройте категорию или найдите действие.','Expand a category or search for an action.');
  $('closeControls').textContent=bi('Назад','Back');
  $('controlSearchLabel').textContent=bi('Поиск по справочнику','Search the wiki');
  $('controlSearch').placeholder=bi('Например, карта','For example, map');
  $('clearControlSearch').textContent=bi('Очистить','Clear');
  const devices=$('controlDevices');devices.replaceChildren();
- for(const [id,ru,en] of [['pc','Клавиатура и мышь','Keyboard & mouse'],['xbox','Геймпад PS5','PS5 controller']]){
+ for(const [id,ru,en] of [['pc','Клавиатура и мышь','Keyboard & mouse'],['ps5','DualSense · PS5','DualSense · PS5']]){
   const b=document.createElement('button');b.textContent=bi(ru,en);b.classList.toggle('current',controlDevice===id);
   b.onclick=()=>{controlDevice=id;controlDeviceChosen=true;refreshControlsLabel();devices.querySelector('.current')?.focus()};devices.append(b);
  }
@@ -153,7 +181,7 @@ $('clearControlSearch').onclick=()=>{
 };
 $('controlsBtn').onclick=()=>{
  if(!$('cover').classList.contains('off')&&!guideDialog.open){
-  if(!controlDeviceChosen)controlDevice=usingPad?'xbox':'pc';refreshControlsLabel();guideDialog.showModal();
+  if(!controlDeviceChosen)controlDevice=usingPad?'ps5':'pc';refreshControlsLabel(true);guideDialog.showModal();
  }
 };
 $('closeControls').onclick=()=>guideDialog.close();

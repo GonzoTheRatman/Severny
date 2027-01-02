@@ -6,15 +6,20 @@ function townSite(id,x,z,w,d,h,draw){
  const s={id,x,z,w,d,h,down:false,groups:[]};
  const lists=['groups','doors','lights','steam','hums','boxes'],start=lists.map(k=>town[k].length);
  const previous=stockSite;stockSite=s;
- draw();stockSite=previous;
- lists.forEach((k,i)=>{
-  for(const entry of town[k].slice(start[i])){
-   if(entry.site)continue; // Cooling tower has its own site.
-   Object.defineProperty(entry,'site',{value:s});
-   if(k==='groups')s.groups.push(entry);
-  }
- });
- sitesById.set(id,s);
+ const finish=()=>{
+  stockSite=previous;
+  lists.forEach((k,i)=>{
+   for(const entry of town[k].slice(start[i])){
+    if(entry.site)continue; // Cooling tower has its own site.
+    Object.defineProperty(entry,'site',{value:s});
+    if(k==='groups')s.groups.push(entry);
+   }
+  });
+  sitesById.set(id,s);
+ };
+ const result=draw();
+ if(result?.then)return result.then(finish,error=>{stockSite=previous;throw error});
+ finish();
 }
 function siteRange(s,x=player.x,z=player.z){
  return Math.hypot(Math.max(0,Math.abs(s.x-x)-s.w),Math.max(0,Math.abs(s.z-z)-s.d));

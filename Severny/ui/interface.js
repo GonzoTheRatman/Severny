@@ -60,4 +60,8 @@ $('restartDialog').onclose=()=>{
  location.reload();
 };
 intro=!resumed;if(intro){weather(0);shot(0)}
-if(!cockpit)makeCockpit();
+if(!cockpit){
+ const rear=await prepareRearScene();
+ await loading('Салон автомобиля',.895);
+ await prepareCockpit(rear);
+}

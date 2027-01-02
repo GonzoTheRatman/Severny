@@ -7,7 +7,7 @@ function shopPane(x,y,z,w,h,i){
  face(x,y,z+.008,w,h,0x829398,glass,0,i,-.54);
  face(x,y,z-.008,w,h,0x9ca9a8,glass,PI,i,.84);
 }
-function grocery(){
+async function grocery(){
  const r=rng('district grocer'),cream=0xe6dabc,teal=0x456762,mint=0x88a49a,oak=0x855536,
   wine=0x963325,steel=0x969b92,black=0x282c29,ivory=0xf5edce;
  zone(-29,75,18,3);origin(-29,75,Q);
@@ -54,6 +54,7 @@ function grocery(){
  }
  wall(0,-6.86,21,.28);
  for(const s of [-1,1]){
+  await bootSlice("Магазин",.65);
   wall(s*10.36,0,.28,13.55);
   local(s*10.54,0,s*Q,()=>{
    for(let i=-3;i<=3;i++)face(i*2,2.27,0,1.993,4.54,0xb6a68c,panels,0,6+i);
@@ -72,12 +73,13 @@ function grocery(){
  for(let i=-3;i<=3;i++)face(i*3,2.28,-7.04,2.99,4.56,0xc0ad95,panels,PI,i+5);
  box(0,.01,0,21.1,.24,14.18,0x716966);
  floor(0,.136,0,20.65,13.77,whiteC,tiles,12,8);
- trim(0,4.49,0,21.2,.26,14.25,cream);
+ trim(0,4.49,0,21.2,.26,14.27,cream);
  box(0,4.76,0,21.68,.31,14.72,0x73716a);
  box(0,4.95,0,21.54,.11,14.63,whiteC,snow);
  for(let j=-2;j<=2;j++)trim(j*4,4.27,0,.29,.26,13.52,cream);
  // Tiled piers and deep transoms, with a clear walk-through double doorway.
  for(const s of [-1,1]){
+  await bootSlice("Магазин",.65);
   solid(s*5.86,6.82,9.34,.4);
   put(cube,mosaic,whiteC,s*5.86,.47,6.82,9.34,.94,.46,0,0,0,1,4.5,.45);
   trim(s*5.86,.97,6.84,9.41,.107,.63,cream);
@@ -109,11 +111,12 @@ function grocery(){
  door(0,.136,6.84,0,'grocer','products');
  trim(0,2.61,6.84,2.4,.18,.27,oak);
  shopPane(0,3,6.85,2.33,.66,2);
- trim(0,3.95,6.84,21,1.22,.57,cream);
+ trim(0,3.95,6.84,21.02,1.22,.57,cream);
  trim(0,3.94,7.19,12.34,1.42,.32,wine);
  face(0,3.94,7.363,12.19,1.31,whiteC,shopName);
  trim(0,4.69,7.25,12.64,.11,.63,steel);
  for(let j=-2;j<=2;j++){
+  await bootSlice("Магазин",.65);
   bar(j*2.76,4.74,7.29,j*2.76,4.96,7.99,.05,metal);
   cyl(j*2.76,4.91,7.99,.29,.11,teal);
   cyl(j*2.76,4.85,7.99,.23,.04,ivory,tube);
@@ -122,11 +125,12 @@ function grocery(){
  box(0,3.335,7.89,5.93,.075,2.44,whiteC,snow);
  trim(0,3.18,9.08,5.95,.21,.091,wine);
  for(const s of [-1,1])bar(s*2.57,2.31,7.12,s*2.57,3.16,8.85,.068,metal);
- box(0,.029,8.24,5.66,.201,2.59,0x968e7d);
+ box(0,.024,8.24,5.66,.201,2.59,0x968e7d);
  for(let j=-6;j<=6;j++)trim(j*.125,.141,7.55,.091,.022,.78,black);
  light(0,2.92,8,5.1);
  // Screen-printed cards on the street face of the display windows.
  for(const s of [-1,1]){
+  await bootSlice("Магазин",.65);
   const X=s*8.15;
   const poster=material(paint(384,576,(g,w,h)=>{
    const bg=s<0?'#266563':'#ab3626';
@@ -153,7 +157,7 @@ function grocery(){
  detail=1;
  // Aged paper labels, printed in one atlas for tins, cartons and price tickets.
  const words=['ГОРОШЕК','ШПРОТЫ','ТОМАТ','СГУЩЁНКА','МОЛОКО','КЕФИР','МАСЛО','ЛИМОНАД','ЧАЙ','САХАР','МУКА','ГЕРКУЛЕС','СОЛЬ','КАША','КОФЕ','ПЕЧЕНЬЕ'];
- const goods=material(atlas(4,160,function packets(g,R,i,s){
+ const goods=material(await atlasBoot(4,160,function packets(g,R,i,s){
   const c=['#376448','#194360','#b34024','#366d9b','#448ab0','#347453','#bb792a','#c44627','#8c251a','#496a91','#af4f27','#b63522','#487379','#86533d','#763326','#b95d29'][i];
   rect(g,c,0,0,s,s);rect(g,'#f6dfac',6,9,148,142);
   rect(g,c,9,13,142,5);rect(g,c,9,141,142,5);
@@ -187,7 +191,7 @@ function grocery(){
   rect(g,c,0,88,s,39);g.fillStyle='#fff4cb';g.font='bold 24px Arial';g.textAlign='center';g.fillText(words[i],80,116,151);
   grain(g,R,29);
  }),'PACKETS',4);
- const prices=material(atlas(4,96,function tickets(g,R,i,s){
+ const prices=material(await atlasBoot(4,96,function tickets(g,R,i,s){
   rect(g,'#e7d7ac',0,0,s,s);rect(g,'#a94331',3,4,90,4);
   g.textAlign='center';g.fillStyle='#2e2924';g.font='italic bold 40px Georgia';
   g.fillText(['0-48','0-62','0-25','0-55','0-28','0-30','0-90','0-22','0-72','0-78','0-46','0-36','0-10','0-42','1-20','0-40'][i],48,67,89);
@@ -284,6 +288,7 @@ function grocery(){
  }
  rack(-5.78,-6.29,0,4,0);rack(0,-6.29,0,2,4);rack(5.78,-6.29,0,4,8);
  for(const [x,name] of [[-5.77,'КОНСЕРВЫ'],[0,'МОЛОКО'],[5.77,'БАКАЛЕЯ']]){
+  await bootSlice("Магазин",.65);
   trim(x,3.349,-6.6,3.32,.594,.137,teal);
   sign(x,3.349,-6.52,3.13,.496,name,'#345653','#ffedc4');
  }
@@ -326,6 +331,7 @@ function grocery(){
   }
  });
  for(const x of [-7,-2.36,2.36,7])for(const z of [-4.6,-.15,4.27]){
+  await bootSlice("Магазин",.65);
   for(const s of [-1,1])bar(x+s*.805,4.36,z,x+s*.805,3.752,z,.023,steel);
   trim(x,3.728,z,2.31,.11,.44,steel);
   for(const s of [-1,1])bar(x-1.05,3.633,z+s*.122,x+1.05,3.633,z+s*.122,.069,ivory,tube);
@@ -341,7 +347,7 @@ function grocery(){
 // District pharmacy, on the former bus station parcel.
 let pharmacyReserve;
 function inPharmacy(x,z){return Math.abs(x-35)<11.5&&Math.abs(z+91)<5.5}
-function pharmacy(){
+async function pharmacy(){
  const r=rng('apothecary 1978'),green=0x165545,mint=0x85ad96,white=0xfffdf0,
   bone=0xe7dfc8,honey=0x995830,brassColor=0xb48447,black=0x302a22;
  const tube=material(fleck,'DAYLIGHT'),cross=material(fleck,'CROSS');
@@ -374,11 +380,12 @@ function pharmacy(){
   join(0,1.59,-.193,width,.067,.11,green);
   join(0,.26,-.19,width,.159,.124,honey);
   for(let i=0;i<n;i++)face((i+.5-n/2)*width/n,2.05,.157,width/n-.013,4,0xcac1a3,panels,0,i%9);
-  box(0,.473,.155,width,.94,.13,green);
+  box(0,.473,.155,width+.02,.94,.13,green);
   for(const s of [-1,1])bar(s*(width/2-.49),.2,.302,s*(width/2-.49),4.13,.302,.126,metal);
  }
  local(0,-5.36,PI,()=>siding(23,8));
  for(const s of [-1,1]){
+  await bootSlice("Аптека",.65);
   local(s*11.36,0,s*Q,()=>siding(10.73,4));
   paintwork(s*6.28,.515,5.36,10.41,1.03,.32,green);
   paintwork(s*6.28,1.032,5.36,10.46,.107,.59,bone);
@@ -422,6 +429,7 @@ function pharmacy(){
   box(x,y,z,w*.342,w,.168,green,cross);
  }
  for(const s of [-1,1]){
+  await bootSlice("Аптека",.65);
   cyl(s*7.7,3.63,5.71,1.716,.301,green,enamel,Q);
   cyl(s*7.7,3.63,5.879,1.55,.064,bone,enamel,Q);
   emblem(s*7.7,3.63,5.943,1.227);
@@ -431,11 +439,11 @@ function pharmacy(){
  box(0,3.043,6.461,5.531,.091,2.043,whiteC,snow);
  box(0,2.839,6.663,2.406,.053,.131,white,tube);
  light(0,2.64,6.36,5);
- box(0,.058,6.551,5.231,.236,2.262,0x8c867c);
+ box(0,.052,6.551,5.231,.236,2.262,0x8c867c);
  for(let i=-6;i<=6;i++)box(.127*i,.183,5.991,.096,.021,.865,black);
  // Labels share an atlas. Shelves alternate pressed glass, amber bottles and cartons.
  const medicines=['МЯТА','ЙОД','БИНТ','РОМАШКА','КАПЛИ','ШИПОВНИК','МАРЛЯ','ВИТАМИНЫ','ШАЛФЕЙ','ВАТА','СПИРТ','СОДА','МАЗЬ','СИРОП','КРАХМАЛ','СБОР'];
- const labels=material(atlas(4,128,function chemist(g,R,i,w){
+ const labels=material(await atlasBoot(4,128,function chemist(g,R,i,w){
   const c=['#195e52','#8c3424','#2e5273','#b58940'][i%4];
   rect(g,'#f9edcd',0,0,w,w);rect(g,c,2,6,124,14);rect(g,c,2,99,124,22);
   rect(g,c,56,28,16,37);rect(g,c,46,38,36,16);
@@ -488,6 +496,7 @@ function pharmacy(){
  }
  detail=1;
  for(const s of [-1,1]){
+  await bootSlice("Аптека",.65);
   cabinet(s*5.45,-4.841,0,5);
   cabinet(s*10.763,-.462,-s*Q,3);
   join(s*5.53,3.632,-5.093,4.358,.434,.156,green);
@@ -498,6 +507,7 @@ function pharmacy(){
  cyl(0,2.563,-4.874,1.182,.16,brassColor,plain,Q);
  cyl(0,2.563,-4.783,1.058,.061,bone,plain,Q);
  for(let i=0;i<12;i++){
+  await bootSlice("Аптека",.65);
   const a=i*PI/6;
   bar(.407*Math.sin(a),2.563+.407*Math.cos(a),-4.744,.49*Math.sin(a),2.563+.49*Math.cos(a),-4.744,.026,black);
  }
@@ -508,6 +518,7 @@ function pharmacy(){
  solid(0,-1.98,15.516,1.024);counterTop(1.483);
  join(0,.793,-1.98,15.36,1.211,.937,green);
  for(let j=-4;j<=4;j++){
+  await bootSlice("Аптека",.65);
   const x=j*1.69;
   join(x,.801,-1.491,1.581,.956,.086,mint);
   join(x,.801,-1.438,1.452,.832,.035,bone);
@@ -516,6 +527,7 @@ function pharmacy(){
  box(0,1.406,-1.424,15.52,.022,.021,brassColor);
  ao(0,-1.94,19,2.92,.187);
  for(const s of [-1,1]){
+  await bootSlice("Аптека",.65);
   plant(s*7.22,-1.89,1.484);
   for(let i=0;i<4;i++)stock(s*(3.46+i*.205),1.484,-1.758,i+1);
   // A slatted waiting bench along each window.
@@ -554,6 +566,7 @@ function pharmacy(){
  publicItem('pen',()=>local(-.48,-1.804,.38,()=>deskPen(0,1.506,0,green)));
  detail=0;
  for(const x of [-8,-4,0,4,8])for(const z of [-3,1.42]){
+  await bootSlice("Аптека",.65);
   for(const s of [-1,1])bar(x+s*.887,3.915,z,x+s*.887,3.519,z,.018,metal);
   paintwork(x,3.493,z,2.393,.116,.442,bone);
   for(const s of [-1,1])bar(x-1.11,3.398,z+s*.108,x+1.11,3.398,z+s*.108,.063,white,tube);

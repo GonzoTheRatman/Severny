@@ -289,9 +289,10 @@ function wire(x,y,z,X,Y,Z,sag=1.6){
 // Plan playgrounds after roads, buildings and service lines. The entire play
 // area, including its access margin, must fit in an unoccupied patch of land.
 const yards=[],approaches=[];
-function placeYards(){
+async function placeYards(){
  const reserved=approaches.slice();
  for(const b of blocks){
+  await bootSlice("Дворы",0.65);
   if(b.id===37||b.id%2===0)continue;
   const co=Math.cos(b.a),si=Math.sin(b.a);
   let best=null,score=Infinity;
@@ -345,7 +346,7 @@ function shed(x,z,a,w,d,h,c){
 function garages(r,x,z,n,a=0){
  local(x,z,a,()=>{
   for(let i=0;i<n;i++){
-   let X=i*3.65;shed(X,0,0,3.6,6,2.6,0xa59c8e);
+   let X=i*3.65;shed(X,0,0,3.6,6,2.6+i%2*.02,0xa59c8e);
    for(let s of [-1,1])box(X+s*.74,1.15,3.03,1.46,2.3,.09,pick(r,[rust,0x743c2e,0x506660,0x504139]),panels);
    box(X,1,3.11,.26,.12,.08,metal);
   }
@@ -473,8 +474,9 @@ const publicWalks=[
  rectangle(9.65,-81.5,33.5,-78.5),
  rectangle(-326.6,-225,-323.4,-219.65) // cemetery gate
 ];
-function publicPaving(){
+async function publicPaving(){
  for(const p of publicWalks){
+  await bootSlice("Тротуары",0.65);
   zone(p.x,p.z,Math.hypot(p.w,p.d)/2+4,0);origin();
   cutStrip(p,streets.concat(curbs,walks,railBed),pavement);
   approaches.push(p);
@@ -511,9 +513,10 @@ function forecourt(){
  },false));
  face(-102.8,2.49,-220.944,1.035,1.035,whiteC,parkingSign);
 }
-function layRoads(){
+async function layRoads(){
  const done=[];
  for(const s of streets){
+  await bootSlice("Дороги",0.51);
   zone(s.x,s.z,Math.max(s.w,s.d)*.5+16);origin();
   cutStrip(s,done,p=>{
    put(pavingMesh(Math.max(p.w,p.d)),road,whiteC,p.x,.023,p.z,
@@ -523,6 +526,7 @@ function layRoads(){
  }
  // Give the kerb exclusive ownership of the street-facing vertical face.
  for(const s of streets){
+  await bootSlice("Дороги",0.51);
   zone(s.x,s.z,Math.max(s.w,s.d)*.5+16);origin();
   for(const side of [-1,1]){
    const X=side===1?s.r:s.l,Z=side===1?s.f:s.b;
@@ -535,12 +539,14 @@ function layRoads(){
  }
  const paved=streets.concat(curbs,railBed,stationDrive,petrolDrives);
  for(const s of streets){
+  await bootSlice("Дороги",0.51);
   zone(s.x,s.z,Math.max(s.w,s.d)*.5+16);origin();
   const c=walkWidth,edge=rectangle(s.l-c,s.b-c,s.r+c,s.f+c);
   cutStrip(edge,paved,pavement);paved.push(edge);
  }
  // Faded paint on the wider routes, interrupted at junctions.
  for(const s of streets){
+  await bootSlice("Дороги",0.51);
   if(s.width<10)continue;
   zone(s.x,s.z,Math.max(s.w,s.d)*.5+15);origin();
   const cross=streets.filter(a=>a.horizontal!==s.horizontal&&contains(a,s.horizontal?a.axis:s.axis,s.horizontal?s.axis:a.axis));
@@ -565,8 +571,9 @@ function freeSpace(x,z,gap){
  for(const a of approaches)if(contains(a,x,z,gap))return false;
  return true;
 }
-function streetFurniture(){
+async function streetFurniture(){
  for(const s of streets){
+  await bootSlice("Уличное оборудование",0.65);
   const r=rng('kerbs',s.axis,s.start,s.horizontal);
   let prev=null,side=s.axis===-104?1:r()<.5?1:-1;
   for(let t=s.start+(s.axis===-104?21:15);t<s.end-5;t+=s.width>=10?38:44){
@@ -589,7 +596,7 @@ function streetFurniture(){
 // feather the cut into banks and break up the surface with seeded wind ridges.
 const terrainSize=1024,heights=new Uint8Array(terrainSize**2),winterGround=new T.PlaneGeometry(1,1,32,32);
 function landIndex(x,z){return (z+512)*1024+x+512}
-function sculptSnow(){
+async function sculptSnow(){
  const bank=new Uint8Array(1024**2),mask=new Uint8Array(bank.length);
  mask.fill(255);
  function stamp(a,p,v,add=false){
@@ -613,7 +620,9 @@ function sculptSnow(){
   const i=a&511,j=(a+1)&511,k=(b&511)*512,l=((b+1)&511)*512;
   return mix(mix(v[k+i],v[k+j],t),mix(v[l+i],v[l+j],t),u);
  }
- for(let z=-510;z<511;z++)for(let x=-510;x<377;x++){
+ for(let z=-510;z<511;z++){
+  if(z%8===0)await bootSlice("Снежный рельеф",.67);
+  for(let x=-510;x<377;x++){
   const i=landIndex(x,z);
   if(!mask[i]||Math.abs(z-trackZ(x))<3.6)continue;
   const drift=noise2(x*.061+z*.015,z*.046),ridges=noise2(x*.26-z*.1,z*.119+x*.039);
@@ -625,6 +634,7 @@ function sculptSnow(){
   }
   const rim=sat(Math.min(480-Math.abs(x),384-Math.abs(z))*.125);
   heights[i]=Math.round(255*sat(m*cut)*rim);
+  }
  }
  // The eastern margin repeats the western one: same ground, snow and trees.
  for(let z=-510;z<511;z++)for(let x=377;x<511;x++)heights[landIndex(x,z)]=heights[landIndex(-x,z)];
@@ -659,7 +669,7 @@ function groundLevel(x,z){
 }
 async function townscape(){
  build=town;
- routePlan();layRoads();
+ routePlan();await layRoads();
  for(const b of blocks){
   if(b.id%3!==1)continue;
   const c=Math.cos(b.a),s=Math.sin(b.a),x=b.x+8*c-13*s,z=b.z-8*s-13*c;
@@ -674,21 +684,27 @@ async function townscape(){
  courtyard();
  const r=rng('industry');
  await loading('Строим город',.6);
- townSite('station',-73,-266,60,16,34,powerStation);
+ await loading("Северная АЭС",.6);
+ await townSite('station',-73,-266,60,16,34,powerStation);
  zone(-97,-269,99);
  pipes(46,21,25);forecourt();
+ await loading("АЗС",.61);
  petrolPaving();townSite('petrol',35,pumpZ,22,8,6,fillingStation);
  for(let i=0;i<26;i++)r(); // Preserve the paint sequence of the remaining garage rows.
- oldCemetery();
+ await loading("Кладбище",.613);
+ await oldCemetery();
  townSite('canteen',-213,-250,12,8,5,canteen);
  await loading('Строим город',.625);
- townSite('school',35.5,280.5,23.5,22.5,12,school);
- townSite('post',121,-263,22.5,8.5,7,postOffice);
+ await loading("Школа",.625);
+ await townSite('school',35.5,280.5,23.5,22.5,12,school);
+ await loading("Почта",.63);
+ await townSite('post',121,-263,22.5,8.5,7,postOffice);
  townSite('water',183,-255,5,5,22.5,()=>{
  zone(121,-263,110);
  cyl(62,9,8,6,18,0x986859,panels);cyl(62,19,8,10,7,0x686b66,panels);
  solid(62,8,6,6);
  });
+ await loading("Железная дорога",.635);
  railway();
  zone(0,-290);
  for(let s of [-1,1]){
@@ -696,10 +712,13 @@ async function townscape(){
   for(let j=0;j<9;j++)box(s*8,1.04+j*.66,s*4,.16,.66,.12,j%2?whiteC:rust);
   for(let a of [-1,1])ball(s*8+.25*a,2.77,s*4,.45,.45,.45,0xa12a20,bulb);
  }
- townSite('hall',38,119,11,17,12,cultureHall);
- townSite('shop',-29,75,7,10.5,6,grocery);
- remembrance();
- townSite('pharmacy',35,-91,11.5,5.5,5,pharmacy);
+ await loading("Дом культуры",.638);
+ await townSite('hall',38,119,11,17,12,cultureHall);
+ await loading("Магазин",.64);
+ await townSite('shop',-29,75,7,10.5,6,grocery);
+ await loading("Мемориал",.645);
+ await remembrance();
+ await townSite('pharmacy',35,-91,11.5,5.5,5,pharmacy);
  for(const b of blocks){
   if(b.id%3!==1)continue;
   const lot=transformerSites[Math.floor((b.id-1)/3)];
@@ -714,7 +733,7 @@ async function townscape(){
  zone(261,136,68);pipes(-50,-32,56);
  // Groves grow in unused lots. Keep the road network and door approaches open.
  await loading('Строим город',.65);
- publicPaving();streetFurniture();placeYards();
+ await publicPaving();await streetFurniture();await placeYards();
  const obstacles=town.boxes.concat(yards,approaches,rectangle(-216,-242,-210,-220),rectangle(-57,146,-19,160));
  for(let i=-5;i<5;i++)for(let j=-4;j<4;j++){
   if(j===-4||j===0)await loading('Строим город',.65+(i+5)*.002);
@@ -727,6 +746,7 @@ async function townscape(){
    tree(R,x-ox,z-oz);
   }
  }
- outskirts();
- sculptSnow();for(const parcel of [burialPlot,diningPlot,schoolPlot,sportsPlot])town.boxes.splice(town.boxes.indexOf(parcel),1);town.boxes.splice(town.boxes.indexOf(stationPlot),1);town.boxes.splice(town.boxes.findIndex(o=>o.postPlot),1);town.boxes.splice(town.boxes.indexOf(pharmacyReserve),1);town.boxes.splice(town.boxes.indexOf(hallReserve.porch),1);town.boxes.splice(town.boxes.indexOf(hallReserve),1);town.boxes.splice(town.boxes.indexOf(shopReserve),1);town.boxes.splice(town.boxes.indexOf(worksReserve),1);parkCars();buildLine();seal(town);
+ await loading("Окраины",.666);
+ await outskirts();
+ await sculptSnow();for(const parcel of [burialPlot,diningPlot,schoolPlot,sportsPlot])town.boxes.splice(town.boxes.indexOf(parcel),1);town.boxes.splice(town.boxes.indexOf(stationPlot),1);town.boxes.splice(town.boxes.findIndex(o=>o.postPlot),1);town.boxes.splice(town.boxes.indexOf(pharmacyReserve),1);town.boxes.splice(town.boxes.indexOf(hallReserve.porch),1);town.boxes.splice(town.boxes.indexOf(hallReserve),1);town.boxes.splice(town.boxes.indexOf(shopReserve),1);town.boxes.splice(town.boxes.indexOf(worksReserve),1);await loading("Парковки",.675);parkCars();buildLine();await sealBoot(town);
 }

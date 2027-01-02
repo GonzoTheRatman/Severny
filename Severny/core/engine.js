@@ -18,6 +18,15 @@ function grain(g,r,amount){
  for(let i=0;i<d.length;i+=4){let a=(r()-.5)*amount;d[i]+=a;d[i+1]+=a;d[i+2]+=a}
  g.putImageData(im,x,y);
 }
+async function grainBoot(g,r,amount){
+ const w=g.canvas.width,h=g.canvas.height;
+ for(let y=0;y<h;y+=32){
+  await bootSlice('Зерно текстур',.25);
+  const im=g.getImageData(0,y,w,Math.min(32,h-y)),d=im.data;
+  for(let i=0;i<d.length;i+=4){const a=(r()-.5)*amount;d[i]+=a;d[i+1]+=a;d[i+2]+=a}
+  g.putImageData(im,0,y);
+ }
+}
 function stains(g,r,w,h,n){
  for(let i=0;i<n;i++){
   const x=r()*w,y=r()*h,s=r()*w*.125;
@@ -39,7 +48,17 @@ function atlas(n,s,fn){
   }
  },false);
 }
-const panelTex=atlas(4,256,function panel(g,r,i,s){
+async function atlasBoot(n,s,fn){
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=s*n*2;
+ const g=canvas.getContext('2d',{willReadFrequently:true});g.scale(2,2);g.cellSize=s*2;
+ for(let i=0;i<n*n;i++){
+  await bootSlice('Текстуры атласов',.23);
+  g.save();g.translate(i%n*s,Math.floor(i/n)*s);
+  g.beginPath();g.rect(0,0,s,s);g.clip();fn(g,rng(fn.name,i),i,s);g.restore();
+ }
+ const t=new T.CanvasTexture(canvas);t.anisotropy=4;return t;
+}
+const panelTex=await atlasBoot(4,256,function panel(g,r,i,s){
  rect(g,'#e1dfd8',0,0,s,s);stains(g,r,s,s,44+i*3);
  for(let j=0;j<150;j++)rect(g,j%4?'#46362c0a':'#7737170f',r()*s,r()<.45?0:186,1+r()*10,r()*72);
  for(let j=0;j<6+i;j++){
@@ -65,7 +84,7 @@ const panelTex=atlas(4,256,function panel(g,r,i,s){
  g.strokeStyle='#ffffff88';g.lineWidth=2;g.strokeRect(4,4,s-8,s-8);grain(g,r,42);
 });
 await loading('Текстуры',.19);
-const glassTex=atlas(4,192,function glass(g,r,i,s){
+const glassTex=await atlasBoot(4,192,function glass(g,r,i,s){
  rect(g,'#282625',0,0,s,s);
  let col=pick(r,['#c2b9a2','#f0efea','#c1c0b9','#776050']);
  rect(g,col,7,9,180,180);
@@ -81,9 +100,10 @@ const glassTex=atlas(4,192,function glass(g,r,i,s){
  }
  rect(g,'#eeeff0',1,185,190,7);grain(g,r,12);
 });
-function groundTexture(road){
+async function groundTexture(road){
  const r=rng('terrain',road);
- return fineSurface(768,(g,w,h)=>{
+ const canvas=document.createElement("canvas");canvas.width=canvas.height=1536;
+ const g=canvas.getContext("2d",{willReadFrequently:true}),w=768,h=768;g.scale(2,2);
   rect(g,road?'#a1a1a2':'#edeef1',0,0,w,h);stains(g,r,w,h,135);
   if(road){
    for(let i=0;i<21;i++){
@@ -102,18 +122,19 @@ function groundTexture(road){
     for(let j=0;j<h;j+=11)line(g,'#16182122',3,a-11,j,a,j+4,a+11,j);
    }
   }
-  for(let i=0;i<28000;i++)rect(g,i%2?'#fff9':'#26202c33',r()*w,r()*h,r()*3,r()*2);
+  for(let i=0;i<28000;i++){if(i%512===0)await bootSlice('Текстуры земли',.25);rect(g,i%2?'#fff9':'#26202c33',r()*w,r()*h,r()*3,r()*2)}
   for(let j=0;j<47000;j++){
+   if(j%512===0)await bootSlice("Текстуры земли",.25);
    const x=r()*w,y=r()*h;
    rect(g,r()<.5?'#16192128':'#ffffff48',x,y,.6+r(),.62);
   }
-  grain(g,r,road?47:23);
- });
+  await grainBoot(g,r,road?47:23);
+ const texture=new T.CanvasTexture(canvas);texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.anisotropy=4;return texture;
 }
 await loading('Текстуры',.215);
-const snowTex=groundTexture(false);
+const snowTex=await groundTexture(false);
 await loading('Текстуры',.25);
-const roadTex=groundTexture(true);
+const roadTex=await groundTexture(true);
 const birchTex=paint(256,1024,(g,w,h)=>{
  let r=rng('bark');rect(g,'#d7d4ca',0,0,w,h);
  for(let i=0;i<730;i++)rect(g,r()<.35?'#25252a':'#564f4955',r()*w,r()*h,2+r()*32,1+r()*6);
@@ -145,15 +166,20 @@ const U={upheaval:uni(-100),clock:uni(0),ambient:uni(new V()),sun:uni(new V()),s
  blackout:uni(0),torch:uni(0),indoor:uni(0),lamps:uni(lights),warmth:uni(new V(1,.72,.44))};
 // The companion canvas packs tangent normal XY, roughness and mineral height.
 // All derivatives use the source albedo, with wrapped Sobel taps for tile edges.
-const companions=new WeakMap();
-function relief(t,mode){
+const companions=new WeakMap(),pendingRelief=new Map();
+let deferRelief=true;
+function* reliefSteps(t,mode){
  if(companions.has(t))return companions.get(t);
  const {width:w,height:h}=t.image;
  const pixels=new Uint8ClampedArray(w*h*4);
  {
-  const src=t.image.getContext('2d').getImageData(0,0,w,h).data;
   const lum=new Uint8Array(w*h),out=pixels;
-  for(let i=0;i<lum.length;i++)lum[i]=(src[i*4]+2*src[i*4+1]+src[i*4+2])>>2;
+  const g=t.image.getContext('2d');
+  for(let y=0;y<h;y+=32){
+   const src=g.getImageData(0,y,w,Math.min(32,h-y)).data,offset=y*w;
+   for(let i=0;i<src.length/4;i++)lum[offset+i]=(src[i*4]+2*src[i*4+1]+src[i*4+2])>>2;
+   yield;
+  }
   const strength=mode==='WINDOW'?.14:mode==='PANEL'?.7:mode==='ROAD'?1.1:.82;
   for(let y=0;y<h;y++){
    let a=((y+h-1)%h)*w,b=y*w,c=((y+1)%h)*w;
@@ -167,6 +193,7 @@ function relief(t,mode){
     out[k+2]=255*(mode==='PANEL'?.6+.35*sat((m-.45)*2):.28+.65*m);
     out[k+3]=lum[b+x];
    }
+   if(y%16===15)yield;
   }
    }
  // Upload packed bytes directly, avoiding canvas compositing and an extra readback.
@@ -175,6 +202,25 @@ function relief(t,mode){
  map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;
  map.generateMipmaps=true;map.anisotropy=t.anisotropy;map.needsUpdate=true;
  companions.set(t,map);return map;
+}
+function relief(t,mode){
+ const steps=reliefSteps(t,mode);let next=steps.next();
+ while(!next.done)next=steps.next();return next.value;
+}
+function reliefUniform(t,mode){
+ if(companions.has(t))return uni(companions.get(t));
+ if(!deferRelief)return uni(relief(t,mode));
+ let job=pendingRelief.get(t);
+ if(!job){job={mode,uniforms:[]};pendingRelief.set(t,job)}
+ const uniform=uni(null);job.uniforms.push(uniform);return uniform;
+}
+async function flushRelief(){
+ for(const [texture,job] of pendingRelief){
+  const steps=reliefSteps(texture,job.mode);let next=steps.next();
+  while(!next.done){await bootSlice('Рельеф материалов',.94);next=steps.next()}
+  for(const uniform of job.uniforms)uniform.value=next.value;
+  pendingRelief.delete(texture);
+ }
 }
 const fleck=fineSurface(256,(g,w,h)=>{
  rect(g,'#f3f2ee',0,0,w,h);const r=rng('enamel');stains(g,r,w,h,34);grain(g,r,27);
@@ -938,7 +984,7 @@ function material(t=white,mode='NORMAL',grid=1){
  const key=t.uuid+mode;
  if(!materials.has(key)){
   const glow=mode==='GLOW',transparent=glow||mode==='SHADOW'||mode==='PANE';
-  const m=new T.ShaderMaterial({uniforms:{...U,tex:uni(t),finishMap:uni(unlitModes.has(mode)?null:relief(t,mode))},defines:{[shaderModes.has(mode)?mode:'NORMAL']:1,GRID:grid},
+  const m=new T.ShaderMaterial({uniforms:{...U,tex:uni(t),finishMap:unlitModes.has(mode)?uni(null):reliefUniform(t,mode)},defines:{[shaderModes.has(mode)?mode:'NORMAL']:1,GRID:grid},
    vertexShader:vertex,fragmentShader:fragment,transparent,depthWrite:!transparent,
    blending:glow?T.AdditiveBlending:T.NormalBlending,side:T.FrontSide});
   materials.set(key,m);m.key=key;
@@ -1030,7 +1076,7 @@ function light(x,y,z,s,glow=0,flicker=false){
 function door(x,y,z,a,type,id){
  build.doors.push({x:ox+x*cs+z*sn,y,z:oz+z*cs-x*sn,a:a+angle,type,id});
 }
-function makeBatch(w,b){
+function makeBatch(w,b,empty=false){
   // Permanent batches share static vertices. Only their instance data differs.
   const g=w===town||w.rear?new T.BufferGeometry():b.geo.clone();
   if(w===town||w.rear){
@@ -1038,7 +1084,8 @@ function makeBatch(w,b){
    for(const name in b.geo.attributes)g.setAttribute(name,b.geo.attributes[name]);
    g.setDrawRange(b.geo.drawRange.start,b.geo.drawRange.count);
   }
-  const m=b.mesh=new T.InstancedMesh(g,b.mat,b.size);
+  const m=b.mesh=new T.InstancedMesh(g,b.mat,empty?0:b.size);
+  if(empty)m.instanceMatrix=new T.InstancedBufferAttribute(new Float32Array(b.size*16),16);
   m.instanceColor=new T.InstancedBufferAttribute(new Float32Array(b.size*3),3);
   b.info=new T.InstancedBufferAttribute(new Float32Array(b.size*4),4);g.setAttribute('info',b.info);
   // Frustum test per spatial group, before packing the visible instance ranges.
@@ -1052,6 +1099,17 @@ function seal(w){
   makeBatch(w,b);
   for(const p of b.parts){
    p.matrices=new Float32Array(p.matrices);p.colors=new Float32Array(p.colors);p.info=new Float32Array(p.info);
+  }
+ }
+ w.list=Array.from(w.batches.values());
+}
+async function sealBoot(w){
+ for(const b of w.batches.values()){
+  await bootSlice('Геометрия города',.676);
+  makeBatch(w,b,true);
+  for(const p of b.parts){
+   p.matrices=new Float32Array(p.matrices);p.colors=new Float32Array(p.colors);p.info=new Float32Array(p.info);
+   if(performance.now()>=bootSliceEnd)await bootSlice('Геометрия города',.676);
   }
  }
  w.list=Array.from(w.batches.values());

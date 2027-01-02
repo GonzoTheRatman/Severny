@@ -12,10 +12,11 @@ const sources = [
   'world/landings', 'world/interiors', 'world/cellars', 'world/gallery', 'world/prints', 'world/furniture', 'world/zhiguli', 'world/wares', 'world/apartments', 'world/environment',
   'core/saves', 'gameplay/gloves', 'gameplay/equipment', 'gameplay/held-map', 'gameplay/navigation', 'gameplay/buses', 'gameplay/elevators',
   'gameplay/vehicles', 'gameplay/chase-camera', 'gameplay/dashboard', 'gameplay/household', 'gameplay/water', 'gameplay/windows', 'gameplay/props', 'gameplay/public-items', 'gameplay/home', 'gameplay/items', 'gameplay/inventory', 'gameplay/workbench', 'ui/inventory', 'gameplay/player', 'gameplay/snow', 'gameplay/ragdolls', 'gameplay/reactions', 'gameplay/melee', 'gameplay/strikes', 'core/input', 'core/audio',
-  'freeplay/garage', 'gameplay/rebuilding', 'freeplay/launcher', 'freeplay/vegetation', 'core/renderer',
+  'freeplay/garage', 'gameplay/rebuilding', 'freeplay/launcher', 'freeplay/vegetation', 'freeplay/audio-v2', 'core/renderer',
   'story/chapters-1-3', 'story/story', 'story/cinematics',
   'story/chapters-4-6', 'story/afterlife', 'story/errands', 'story/interactions', 'story/mission-select',
   'freeplay/save', 'freeplay/freeplay', 'freeplay/salvage', 'freeplay/upgrades', 'freeplay/work-order',
+  'freeplay/notices', 'freeplay/circuits', 'ui/notices',
   'ui/interface', 'world/gait', 'world/wardrobe',
   'world/bus-model', 'world/residents', 'core/game'
 ].map(name => name + '.js');
@@ -23,8 +24,8 @@ const sources = [
 const output = 'Северный.html';
 const read = file => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 const mode = process.argv[2];
-if (mode && !['--check', '--line'].includes(mode)) {
-  throw Error('Usage: node build.js [--check | --line NUMBER]');
+if (mode && !['--check', '--line', '--perf'].includes(mode)) {
+  throw Error('Usage: node build.js [--check | --line NUMBER | --perf [benchmark options]]');
 }
 
 // Replace each template slot exactly once. Callbacks preserve literal $ in shaders.
@@ -98,5 +99,16 @@ if (mode === '--check') {
     if (tests.stderr) console.warn(tests.stderr);
   } else {
     console.log('Automated tests passed.');
+  }
+  if (mode === '--perf') {
+    if (tests.error || tests.status !== 0) {
+      process.exitCode = 1;
+    } else {
+      const performance = spawnSync(process.execPath, ['performance/run.cjs', ...process.argv.slice(3)], {
+        cwd: __dirname, stdio: 'inherit'
+      });
+      if (performance.error) throw performance.error;
+      process.exitCode = performance.status ?? 1;
+    }
   }
 }

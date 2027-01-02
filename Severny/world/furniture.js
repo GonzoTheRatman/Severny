@@ -380,11 +380,11 @@ function cabinet(r,x,z,w,h,books=false,back=-.233){
  const low=h<1;
  local(x,z,0,()=>{
   if(books){
-   box(0,h*.5,back,w,h,.046,home.deep,millwork);
+   box(0,h*.5,back+.003,w-.012,h-.01,.046,home.deep,millwork);
    for(let s of [-1,1])box(s*(w/2-.023),h*.5,0,.046,h,.49,timber,millwork);
    for(let j=0;j<5;j++){
     const y=.077+j*(h-.086)/5;
-    box(0,y,0,w,.033,.49,timber,millwork);
+    box(0,y,0,w-.012,.033,.484,timber,millwork);
     const edge=-w*.5+.063;
     if(j===2&&!home.quiet){
      spines(edge,y+.018,.11,w*.39,.30);

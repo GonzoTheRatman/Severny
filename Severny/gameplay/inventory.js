@@ -101,7 +101,7 @@ function packKey(){
  w.held=null;b.packed=true;propPose(b);
  if(w===town&&b.stockModel)removeStockModel(b);
  target=null;click();saveWalk();
- decorNotice(bi('В сумке · I — инвентарь','Packed · I opens inventory'));
+ decorNotice(bi('В сумке · ','Packed · ')+controlKey('I','D-pad ↓')+bi(' — инвентарь',' opens inventory'));
 }
 function equipItem(id,drop=false){
  const w=inside||town,item=decor.imports[id];

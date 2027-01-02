@@ -1,4 +1,6 @@
 @echo off
 cd /d "%~dp0"
-node build.js
-if errorlevel 1 pause
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0Build-Severny.ps1"
+set "BUILD_EXIT=%ERRORLEVEL%"
+pause
+exit /b %BUILD_EXIT%

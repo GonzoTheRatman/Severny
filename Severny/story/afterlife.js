@@ -3,7 +3,7 @@ let awakened=false;
 function driftGhost(dt){
  const dx=padIn.lx+Number(!!keys.KeyD)-Number(!!keys.KeyA);
  const dz=padIn.ly+Number(!!keys.KeyS)-Number(!!keys.KeyW);
- const speed=dt*(keys.ShiftLeft||keys.ShiftRight?24:9)/Math.max(1,Math.hypot(dx,dz));
+ const speed=dt*(sprintToggled?24:9)/Math.max(1,Math.hypot(dx,dz));
  const c=Math.cos(yaw),q=Math.sin(yaw),x=player.x+(dx*c+dz*q)*speed,z=player.z+(dz*c-dx*q)*speed;
  function clear(x,z){
   if(Math.abs(x)>441||Math.abs(z)>341)return false;
@@ -38,10 +38,10 @@ function ghostFrame(dt){
     n<total/3?bi('Сначала стены. Потом голоса.','First the walls. Then the voices.'):
     n<total*.75?bi('За окнами уже слышны шаги.','I hear footsteps behind the windows.'):
     bi('Ещё немного, и все вернутся домой.','Soon everyone can come home.');
-   note.textContent=line+'\n'+n+' / '+total+'    ·    '+(near?arrow+'  '+rebuildHint():arrow+'  '+Math.ceil(range)+bi(' м до руин',' m to rubble')+'    ·    '+bi('Shift — лететь быстрее','Shift to glide faster'));
+   note.textContent=line+'\n'+n+' / '+total+'    ·    '+(near?arrow+'  '+rebuildHint():arrow+'  '+Math.ceil(range)+bi(' м до руин',' m to rubble')+'    ·    '+controlKey('Shift','LB')+bi(' — лететь быстрее',' to glide faster'));
   }else{
    note.textContent=bi('В окнах горит свет. Северный снова жив.','Lights in every window. Severny lives again.')+'\n'+
-    'F  ·  '+bi('Исследовать город в свободном режиме','Explore in Freeplay');
+    controlKey('F','D-pad ↑')+'  ·  '+bi('Исследовать город в свободном режиме','Explore in Freeplay');
    if(keys.KeyF){
     saveWalk();
     try{sessionStorage.setItem(afterlifeKey,'1')}catch{}

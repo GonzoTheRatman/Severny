@@ -27,8 +27,31 @@ function mapHeading(){
 }
 // Non-residential buildings on the paper plan, as [centre x, centre z, width, depth].
 const landmarks=[[-73,-266,120,32],[-154,-266,25,25],[121,-263,45,17],[183,-255,9,9],[38,119,22,34],[-29,75,14,21],[35,-91,23,11],[-38,153,38,14],[-325,-253,130,56],[-213,-250,24,16],[35.5,294,47,18],[30,271.5,36,27]];
-function drawMap(){
- const g=$('sheet').getContext('2d'),r=rng('survey'),ink='#1c211f',rust='#bd3022',paper='#e2ddc9',blue='#21558a';
+const mapBases=new Map();
+let mapGrainTile=null;
+function mapGrain(){
+ if(mapGrainTile)return mapGrainTile;
+ const tile=mapGrainTile=document.createElement('canvas');tile.width=tile.height=192;
+ const g=tile.getContext('2d'),im=g.createImageData(192,192),r=rng('map grain');
+ for(let i=0;i<im.data.length;i+=4){
+  const light=r()>.5?255:0;im.data[i]=im.data[i+1]=im.data[i+2]=light;im.data[i+3]=r()*15;
+ }
+ g.putImageData(im,0,0);return tile;
+}
+const mapBaseKey=(mode,renewed)=>language+'/'+mode+'/'+Number(renewed);
+async function prepareMapBases(){
+ const targets=survey.targets;
+ for(const lang of ['en','ru'])for(const mode of ['story','free'])for(const renewed of [false,true]){
+  await loading('Печать карты',.925);
+  // Only the canvas drawing uses this language. Restore it before yielding.
+  const actual=language;language=lang;
+  try{mapBases.set(mapBaseKey(mode,renewed),makeMapBase(mode,renewed))}
+  finally{language=actual;survey.targets=targets}
+ }
+}
+function makeMapBase(mode,renewed){
+ const canvas=document.createElement('canvas');canvas.width=2160;canvas.height=1800;
+ const g=canvas.getContext('2d'),r=rng('survey'),ink='#1c211f',rust='#bd3022',paper='#e2ddc9',blue='#21558a';
 
  survey.targets=[];
  const label=(title,x,y,size,color=ink,align='center',face='Arial',weight='bold')=>{
@@ -40,9 +63,6 @@ function drawMap(){
  border(17,17,1046,866,ink,1.3);border(21,21,1038,858,ink,.5);
  label('СЕВЕРНЫЙ',42,51,30,ink,'left','Arial Black,Arial','900');
  label('ПЛАН ГОРОДА',273,53,14,rust,'left');
- const location=currentBlock?tr(currentBlock.name)+tr('    /    Дом ')+currentBlock.id+tr('    /    Этаж ')+floorHere()+(flat?tr('    /    Кв. ')+flat.num:''):'Северный    /    План города';
- if(currentBlock)label(location,1039,52,16,ink,'right','Consolas');
- else label((usingPad?padLabel('Create','Back'):'Z')+bi(' · Приблизить',' · Hold to inspect'),1039,52,16,ink,'right');
  g.save();g.translate(540,444);
  g.beginPath();g.rect(-503,-365,1006,730);g.clip();
  rect(g,'#dfdabd',-503,-365,1006,730);
@@ -93,13 +113,13 @@ function drawMap(){
  mapTarget(0,-290,1000,9,tr('ЖЕЛЕЗНАЯ ДОРОГА'));
  for(const b of blocks){
   const side=Math.abs(Math.sin(b.a))>.5,w=side?15:b.width,d=side?b.width:15;
-  if(selectedMode==='free'&&b.id===GARAGE_BLOCK){
+  if(mode==='free'&&b.id===GARAGE_BLOCK){
    rect(g,'#989178',b.x-w/2,b.z-d/2,w,d);
    border(b.x-w/2,b.z-d/2,w,d,ink);
    mapTarget(b.x,b.z,w,d,bi('Гараж','Garage'),null,'ivan');
    continue;
   }
-  rect(g,b.id===37&&!sitesById.get(37).renewed?'#92918a':'#c3af8b',b.x-w/2,b.z-d/2,w,d);
+  rect(g,b.id===37&&!renewed?'#92918a':'#c3af8b',b.x-w/2,b.z-d/2,w,d);
   border(b.x-w/2,b.z-d/2,w,d,ink,1.65);
   label(b.id,b.x,b.z+(b.id<=2?-11:.5),side?12:13,'#231d18');
   mapTarget(b.x,b.z,w,d,tr(b.name)+' · № '+b.id,b);
@@ -112,7 +132,7 @@ function drawMap(){
   ['Аптека',35,-105],['Мемориал',-38,169],['Старое кладбище',-325,-253],
   ['Столовая',-213,-269],['Школа',36,314]
  ];
- if(selectedMode==='free'){
+ if(mode==='free'){
   const b=blocks[GARAGE_BLOCK-1];captions.push([bi('Гараж','Garage'),b.x,b.z-15]);
  }
  g.save();g.textAlign='center';g.textBaseline='middle';g.font='bold 12.5px Arial';
@@ -121,6 +141,44 @@ function drawMap(){
   g.strokeText(tr(name),x,z);g.fillText(tr(name),x,z);
  }
  g.restore();
+ g.save();g.translate(-475,-230);
+ label('N',0,-37,17);line(g,ink,1.5,0,-20,0,24,-8,2,0,-24,8,2,0,24);
+ line(g,ink,1.25,-16,1,16,1);g.restore();
+ g.restore();
+ border(37,79,1006,730,ink,1.3);
+ for(let i=0;i<4;i++){rect(g,i%2?paper:ink,466+i*25,847,25,6);border(466+i*25,847,25,6,ink)}
+ label('0',466,836,13);label('100 м',566,836,13);
+ // Ironed-in folds and mottled edges.
+ for(const x of [271,538,812,450]){
+  g.save();if(x===450){g.translate(1080,0);g.rotate(Q)}
+  const grad=g.createLinearGradient(x-23,0,x+21,0);
+  grad.addColorStop(0,'#805d3700');grad.addColorStop(.46,'#77572e37');grad.addColorStop(.51,'#fffadc59');grad.addColorStop(1,'#fffae000');
+  rect(g,grad,x-23,0,44,1090);g.restore();
+ }
+ for(let i=0;i<13;i++)border(i,i,1080-i*2,900-i*2,'#67431f12',2);
+ // A small tiled grain retains the printed texture without a full-canvas pixel readback.
+ g.fillStyle=g.createPattern(mapGrain(),'repeat');g.fillRect(0,0,1080,900);
+ const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;
+ renderer.initTexture(texture);
+ return {texture,targets:survey.targets.slice()};
+}
+
+function drawMap(){
+ const mode=selectedMode==='free'?'free':'story',renewed=!!sitesById.get(37).renewed,key=mapBaseKey(mode,renewed);
+ let base=mapBases.get(key);
+ if(!base){base=makeMapBase(mode,renewed);mapBases.set(key,base)}
+ atlasView.page.material.map=base.texture;
+ survey.targets=base.targets.slice();
+ const g=$('sheet').getContext('2d'),blue='#21558a',rust='#bd3022',ink='#1c211f';
+ g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,g.canvas.width,g.canvas.height);
+ g.setTransform(g.canvas.width/1080,0,0,g.canvas.height/900,0,0);
+ const label=(title,x,y,size,color=ink,align='center',face='Arial',weight='bold')=>{
+  g.fillStyle=color;g.textAlign=align;g.font=weight+' '+size+'px '+face;g.textBaseline='middle';g.fillText(tr(title),x,y);
+ };
+ const location=currentBlock?tr(currentBlock.name)+tr('    /    Дом ')+currentBlock.id+tr('    /    Этаж ')+floorHere()+(flat?tr('    /    Кв. ')+flat.num:''):tr('Северный    /    План города');
+ if(currentBlock)label(location,1039,52,16,ink,'right','Consolas');
+ else label((controlKey('Z','Back'))+bi(' · Приблизить',' · Hold to inspect'),1039,52,16,ink,'right');
+ g.save();g.translate(540,444);g.beginPath();g.rect(-503,-365,1006,730);g.clip();
  // The player's own flat and car, as small house and car icons. Each icon is hidden while
  // the player is inside that place, since the player is then standing in it.
  const drawIcon=(x,y,outline)=>{
@@ -155,24 +213,8 @@ function drawMap(){
   line(g,rust,2,s.x-5,s.z-5,s.x+5,s.z+5);
   line(g,rust,2,s.x-5,s.z+5,s.x+5,s.z-5);
  }
- g.save();g.translate(-475,-230);
- label('N',0,-37,17);line(g,ink,1.5,0,-20,0,24,-8,2,0,-24,8,2,0,24);
- line(g,ink,1.25,-16,1,16,1);g.restore();
  g.restore();
- border(37,79,1006,730,ink,1.3);
- for(let i=0;i<4;i++){rect(g,i%2?paper:ink,466+i*25,847,25,6);border(466+i*25,847,25,6,ink)}
- label('0',466,836,13);label('100 м',566,836,13);
- // Ironed-in folds and mottled edges.
- for(const x of [271,538,812,450]){
-  g.save();if(x===450){g.translate(1080,0);g.rotate(Q)}
-  const grad=g.createLinearGradient(x-23,0,x+21,0);
-  grad.addColorStop(0,'#805d3700');grad.addColorStop(.46,'#77572e37');grad.addColorStop(.51,'#fffadc59');grad.addColorStop(1,'#fffae000');
-  rect(g,grad,x-23,0,44,1090);g.restore();
- }
- for(let i=0;i<13;i++)border(i,i,1080-i*2,900-i*2,'#67431f12',2);
- grain(g,r,17);
- drawNavigation(g);
- atlasView.ink.needsUpdate=true;
+ drawNavigation(g);atlasView.ink.needsUpdate=true;
 }
 // First-person wrist model. It has its own near-field camera so walls cannot
 // clip the glove. The LCD is a dynamic canvas on the recessed watch face.
@@ -318,7 +360,7 @@ function toggleTool(next){
  keys.KeyZ=keys.mapMouse=false;
  tool=tool===next?'':next;
  $('paper').hidden=tool!=='map';
- if(tool==='map'){raise=0;drawMap();pulse('noise',0,0,3900,.11,.29)}
- else if(tool==='watch'){mapRaise=mapFocus=0;pulse('noise',0,0,720,.055,.192)}
+ if(tool==='map'){raise=0;drawMap();if(!fxPlay('paper'))pulse('noise',0,0,3900,.11,.29)}
+ else if(tool==='watch'){mapRaise=mapFocus=0;if(!fxPlay('cloth',.65))pulse('noise',0,0,720,.055,.192)}
  saveWalk();
 }

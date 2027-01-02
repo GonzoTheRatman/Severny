@@ -61,16 +61,19 @@ let shadowTime=-1,shadowTier=-1;
 // Pack only transforms for directional depth. The colour pass can then cull
 // anything outside the view without losing shadows from behind the camera.
 const sunBatches=[],lightVolume=new T.Frustum(),lightVP=new T.Matrix4();
-function prepareSun(){
+async function prepareSun(){
  const shapes=new Map();
  for(const b of town.list){
+  await bootSlice('Подготовка теней',.915);
   if(!(b.mesh.layers.mask&2))continue;
   let band=shapes.get(b.geo);
   if(!band){band={parts:[],capacity:0};shapes.set(b.geo,band)}
   band.parts.push(...b.parts);band.capacity+=b.size;
  }
  for(const [shape,band] of shapes){
-  const m=band.mesh=new T.InstancedMesh(shape,caster,band.capacity);
+  await bootSlice('Подготовка теней',.915);
+  const m=band.mesh=new T.InstancedMesh(shape,caster,0);
+  m.instanceMatrix=new T.InstancedBufferAttribute(new Float32Array(band.capacity*16),16);
   m.instanceMatrix.setUsage(T.DynamicDrawUsage);
   m.count=0;m.visible=false;m.frustumCulled=false;m.layers.set(2);
   m.matrixAutoUpdate=false;scene.add(m);sunBatches.push(band);
@@ -256,7 +259,7 @@ const finishPass=pass(`
   float dither=(rnd(gl_FragCoord.yx)-.5)/255.;
   gl_FragColor=vec4(result+grain*.021+dither,1.);
  }`,FX);
-let tier=refreshBudget<8?2:refreshBudget<12?1:0,frameDelta=0,historyIdx=0,first=true,avgFrame=refreshBudget,frames=0;
+let tier=refreshBudget<8?3:refreshBudget<12?1:0,frameDelta=0,historyIdx=0,first=true,avgFrame=refreshBudget,frames=0;
 const size=new T.Vector2(),scales=[1,.88,.77,.65,.53];
 function sizeBuffers(index){
  renderer.getDrawingBufferSize(size);
@@ -294,6 +297,12 @@ function adjustQuality(ms){
 // Clear depth only, then draw the rooms over the courtyard in the same HDR target.
 const outsideCam=new T.PerspectiveCamera(),facadeOrigin=new V(),roomWarmth=new V();
 const projectedBay=new T.Box3(),bayBounds=new T.Box3();
+const windowView=new T.Frustum(),windowVP=new T.Matrix4();
+function apartmentWindowVisible(){
+ if(!inside?.bays?.length)return false;
+ windowView.setFromProjectionMatrix(windowVP.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+ return inside.bays.some(b=>windowView.intersectsBox(b));
+}
 function windowArea(room){
  // Use the room camera before culling resets vp for the outside camera.
  // Projection across the near plane is unbounded, so keep the full view there.
@@ -312,13 +321,17 @@ function windowArea(room){
  hdr.scissorTest=true;
  return true;
 }
-function streetThroughGlass(room){
- if(!room.bays||U.capture.value||!windowArea(room))return false;
- const b=currentBlock,p=facadePoint(flat,camera.position.x,camera.position.z,camera.position.y);
+function prepareOutsideCamera(){
+ const p=facadePoint(flat,camera.position.x,camera.position.z,camera.position.y);
  outsideCam.position.set(p.x,p.y,p.z);
  outsideCam.rotation.set(pitch,yaw+p.a+PI,0,'YXZ');
  outsideCam.projectionMatrix.copy(camera.projectionMatrix);
  outsideCam.projectionMatrixInverse.copy(camera.projectionMatrixInverse);outsideCam.updateMatrixWorld();
+ return outsideCam;
+}
+function streetThroughGlass(room){
+ if(!room.bays||U.capture.value||!windowArea(room))return false;
+ const b=currentBlock;prepareOutsideCamera();
  facadeOrigin.copy(outsideCam.position);facadeOrigin.y-=1.625;
  roomWarmth.copy(U.warmth.value);U.warmth.value.set(1,.58,.235);
  U.indoor.value=0;U.torch.value=0;sky.position.copy(outsideCam.position);
@@ -331,14 +344,17 @@ function streetThroughGlass(room){
  setProbe(room.probe,room);illumination(room);
  return true;
 }
-function renderView(w){
+function renderView(w,trace=null){
+ const started=trace?performance.now():0;
  if(!inside)treeLOD(U.upheaval.value> -5?camera.position:player);
  atmosphereProbe(w);if(U.upheaval.value<=-5){shadows(w);rearView()}
  if(w===town)treesFor(camera);
  const backdrop=flat&&streetThroughGlass(w);
+ if(trace)trace.auxiliaryViews=performance.now()-started;
  renderer.setRenderTarget(hdr);
  if(backdrop){renderer.autoClear=false;renderer.clearDepth()}
  renderer.render(w.scene,camera);renderer.autoClear=true;
+ if(trace)trace.sceneDraw=performance.now()-started-trace.auxiliaryViews;
  blit(ambientPass,occluded);blit(extract,bloomA);
  FX.inputImage.value=bloomA.texture;FX.axis.value.set(FX.bloomPixel.value.x*1.41,0);blit(spread,bloomB);
  FX.inputImage.value=bloomB.texture;FX.axis.value.set(0,FX.bloomPixel.value.y*1.41);blit(spread,bloomA);
@@ -348,12 +364,35 @@ function renderView(w){
  blit(adapt,history[historyIdx]);FX.exposure.value=history[historyIdx].texture;
  FX.toneMappingExposure.value=renderer.toneMappingExposure;
  blit(gradePass,graded);blit(finishPass,null);
+ if(trace)trace.postProcessing=performance.now()-started-trace.auxiliaryViews-trace.sceneDraw;
 }
 
 // Submit a tiny draw of each outdoor batch before play. compileAsync alone
 // doesn't allocate instance buffers, upload textures or build mip chains.
+const uploadedMaterialTextures=new WeakSet();
+async function gpuBootYield(label,share){
+ const gl=renderer.getContext();
+ const sync=gl.fenceSync?.(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+ if(sync){try{
+  gl.flush();
+  while(gl.clientWaitSync(sync,0,0)===gl.TIMEOUT_EXPIRED)await loading(label,share);
+ }finally{gl.deleteSync(sync)}}
+ await loading(label,share);
+}
+async function prepareMaterialTextures(){
+ let uploads=0;
+ for(const mat of materials.values())for(const tex of [mat.uniforms.tex.value,mat.uniforms.finishMap.value]){
+  if(!tex||uploadedMaterialTextures.has(tex))continue;
+  await bootSlice('Загрузка текстур',.91);
+  renderer.initTexture(tex);uploadedMaterialTextures.add(tex);
+  if(++uploads%6===0)await gpuBootYield('Загрузка текстур',.91);
+ }
+}
 async function prepareStreets(){
- if(!cockpit)makeCockpit();
+ await prepareMaterialTextures();
+ const rear= !cockpit?await prepareRearScene():null;
+ await loading('Салон автомобиля',.895);
+ if(!cockpit)await prepareCockpit(rear);
  const {root,rearScene,rearTarget}=cockpit;
  const warm=buffer(4,4,T.HalfFloatType,true);
  pose();daylight(0);atmosphereProbe(town);
@@ -362,23 +401,34 @@ async function prepareStreets(){
  renderer.setRenderTarget(warm);
  try{
   for(const w of [rearScene,town]){
+   const batches=[];
    for(const b of w.list){
-    if(!b.mesh)makeBatch(w,b);
+    await bootSlice('Буферы улиц',.9);
+    if(!b.mesh)makeBatch(w,b,true);
     const m=b.mesh;
     const p=b.parts.find(p=>!p.group.station&&!p.group.auditorium&&!p.group.postHall)||b.parts[0];
-    m.visible=!!p;m.count=p?1:0;
+    m.visible=false;m.count=p?1:0;
     if(!p)continue;
     m.instanceMatrix.array.set(p.matrices.subarray(0,16));
     m.instanceColor.array.set(p.colors.subarray(0,3));
     b.info.array.set(p.info.subarray(0,4));
+    batches.push(m);
    }
    if(w===town){
     root.visible=true;
     root.position.copy(camera.position);root.rotation.y=yaw;
     await loading('Улица и транспорт',.91);
    }
+   await loading('Компиляция улиц',.91);
    if(renderer.compileAsync)await renderer.compileAsync(w.scene,camera);
-   renderer.render(w.scene,camera);
+   for(let i=0;i<batches.length;i+=4){
+    await loading('Улица и транспорт',.91);
+    const slice=batches.slice(i,i+4);
+    for(const m of slice)m.visible=true;
+    renderer.render(w.scene,camera);
+    for(const m of slice)m.visible=false;
+    await gpuBootYield('Улица и транспорт',.91);
+   }
    for(const b of w.list){b.mesh.visible=false;b.mesh.count=0;b.dirty=true}
   }
  }finally{
@@ -391,14 +441,10 @@ async function prepareRuntimeGraphics(){
  const warm=buffer(8,8,T.HalfFloatType,true),previousTier=tier;
  try{
   await loading('Эффекты и снаряжение',.94);
-  const uploaded=new Set();let until=performance.now()+7;
-  for(const mat of materials.values())for(const tex of [mat.uniforms.tex.value,mat.uniforms.finishMap.value]){
-   if(!tex||uploaded.has(tex))continue;
-   uploaded.add(tex);renderer.initTexture(tex);
-   if(performance.now()>until){await loading('Эффекты и снаряжение',.945);until=performance.now()+7}
-  }
+  await prepareMaterialTextures();
   snowMeshes();
   if(!town.props)prepareOutdoorItems();
+  await flushRelief();
   strike.view??=makeStrikeView();
   const {scene:arms,eye,hand,boot,weapons}=strike.view;
   const views=[{scene:arms,camera:eye},{scene:wrist.world,camera:wrist.cam},{scene:atlasView.world,camera:atlasView.cam}];
@@ -408,6 +454,7 @@ async function prepareRuntimeGraphics(){
    if(w===arms){hand.visible=boot.visible=true;for(const weapon of Object.values(weapons))weapon.visible=true}
    if(renderer.compileAsync)await renderer.compileAsync(w,cam);
    renderer.render(w,cam);
+   await gpuBootYield('Эффекты и снаряжение',.95);
   }
   for(const mesh of [snowPlay.tracks,snowPlay.lumps]){
    mesh.count=1;mesh.visible=true;
@@ -426,9 +473,36 @@ async function prepareRuntimeGraphics(){
    await loading('Буферы изображения',.97+i*.004);
    for(const target of Object.values(qualityBuffers[i])){renderer.setRenderTarget(target);renderer.clear()}
   }
-  // The actual render path compiles the fullscreen passes and exposure buffers.
+  // Compile and submit each fullscreen program separately. Combining all
+  // first-time GPU driver allocations in one render delays loading UI paints.
+  for(const shader of [paintSky,ambientPass,extract,spread,measure,adapt,gradePass,finishPass]){
+   await loading('Шейдеры изображения',.99);
+   screenMesh.material=shader;
+   if(renderer.compileAsync)await renderer.compileAsync(screen,screenCam);
+   renderer.setRenderTarget(warm);renderer.render(screen,screenCam);
+   await gpuBootYield('Шейдеры изображения',.99);
+  }
   await loading('Подготовка изображения',.99);
-  pose();daylight(0);cull(town);renderView(town);first=true;
+  pose();daylight(0);cull(town);
+  await loading('Подготовка изображения',.99);
+  treeLOD(player);atmosphereProbe(town);shadows(town);treesFor(camera);
+  await gpuBootYield('Подготовка теней',.99);
+  renderer.setRenderTarget(hdr);renderer.render(town.scene,camera);
+  await gpuBootYield('Подготовка кадра',.99);
+  blit(ambientPass,occluded);await gpuBootYield('Подготовка кадра',.99);
+  blit(extract,bloomA);
+  await gpuBootYield('Подготовка кадра',.99);
+  FX.inputImage.value=bloomA.texture;FX.axis.value.set(FX.bloomPixel.value.x*1.41,0);blit(spread,bloomB);
+  await gpuBootYield('Подготовка кадра',.99);
+  FX.inputImage.value=bloomB.texture;FX.axis.value.set(0,FX.bloomPixel.value.y*1.41);blit(spread,bloomA);
+  await gpuBootYield('Подготовка кадра',.99);
+  blit(measure,meter);FX.previous.value=history[historyIdx].texture;historyIdx=1-historyIdx;
+  await gpuBootYield('Подготовка кадра',.99);
+  FX.rate.value=1;blit(adapt,history[historyIdx]);FX.exposure.value=history[historyIdx].texture;
+  await gpuBootYield('Подготовка кадра',.99);
+  FX.toneMappingExposure.value=renderer.toneMappingExposure;
+  blit(gradePass,graded);await gpuBootYield('Подготовка кадра',.99);
+  blit(finishPass,null);await gpuBootYield('Подготовка кадра',.99);first=true;
  }finally{
   tier=previousTier;selectRenderQuality();renderer.setRenderTarget(null);warm.dispose();
  }
@@ -446,8 +520,9 @@ U.warmth.value.set(1,.58,.235);
 async function prepareHomes(){
  let count=0;
  for(const [kind,n] of Object.entries(finishSets))for(let i=0;i<n;i++){
-  if(count++%4===0)await loading('Отделка квартир',.92+count*.0016);
+  await loading('Отделка квартир',.92+(++count)*.0016);
   const m=finish(kind,i);
+  await flushRelief();
   renderer.initTexture(m.uniforms.tex.value);
   renderer.initTexture(m.uniforms.finishMap.value);
  }
@@ -467,6 +542,8 @@ async function prepareHomes(){
    flat=null;
    const w=inside=build=world(new T.Scene());
    samples[i]();seal(w);
+   await flushRelief();
+   await prepareMaterialTextures();
    for(const g of w.groups)g.layers.fill(true);
    for(const b of w.list){
     const p=b.parts[0],m=b.mesh;
@@ -476,7 +553,7 @@ async function prepareHomes(){
    renderer.setRenderTarget(warm);
    if(renderer.compileAsync)await renderer.compileAsync(w.scene,camera);
    renderer.render(w.scene,camera);
-   for(const {mesh} of w.list){mesh.geometry.dispose();mesh.dispose()}
+   for(const {mesh} of w.list){await bootSlice('Мебель и предметы',.98);mesh.geometry.dispose();mesh.dispose()}
    for(const m of w.owned){m.uniforms.tex.value.dispose();m.uniforms.finishMap.value?.dispose();materials.delete(m.key);m.dispose()}
    w.contact?.dispose();w.scene.clear();
   }

@@ -1,13 +1,14 @@
 // 13a · Residents. One dynamic instance stream per silhouette, shared by both cameras.
 // Coordinates are metres, local +Z is forward. Reactions briefly override the timetable.
-const life=(()=>{
+await loading("Расписание жителей",.92);
+const life=await (async()=>{
  const cos=Math.cos,sin=Math.sin,abs=Math.abs,black=0x262529,cream=0xe6d9bd;
  const wool=[0x444854,0x765040,0x35616a,0x824138,0x777960,0x385177,0x95402e,0x615566,0x3f584c,0x997044,0x46525b,0x403634];
  const scarves=[0xb94929,0xb19850,0x905764,0x567976,0x596687,0xd7b994,0x8d2523];
  const porcelain=0xd6c9b3;
  const hair=[0x4a2d24,0x342928,0x947047,0x633f2c,0x382a23,0xac7740];
  // Four by four fabric and surface atlas, shared by every instance.
- const cloth=material(atlas(4,128,function tailoring(g,R,i,w){
+ const cloth=material(await atlasBoot(4,128,function tailoring(g,R,i,w){
   const dark='#342825',light='#fff9e2';
   const fleck=(x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,TAU);g.fill()};
   const glow=(x,y,rx,ry,c)=>{
@@ -213,7 +214,8 @@ const life=(()=>{
   if(d>92*92||abs(y-eye.y)>14||!fall&&offscreen(x,y,z,prop==='dog'?5:2.6))return;
   near=d<19*19;mid=d<42*42;
   const {kid,old,look,size:bodyScale,length:pace}=walkingCycle(id,job,k);
-  const outside=job==='coat'||job==='child'||job==='shift';
+  const summer=summerActive()&&pose!=='sleep';
+  const outside=!summer&&(job==='coat'||job==='child'||job==='shift');
   const girl=(id>=30000?id+1:id)%2===1,white=job==='chemist'||job==='chef';
   const military=job==='escort',worker=job==='worker'||job==='shift'||job==='mechanic';
   const sitting=pose==='eat'||pose==='book'||pose==='sit'||pose==='study'||pose==='tv',asleep=pose==='sleep';let walking=pose==='walk';
@@ -238,10 +240,14 @@ const life=(()=>{
    }else joints=registerResident(id,x,y,z,a,size,sitting,job,k,prop);
   }
   const padded=outside&&(worker||kid||!old&&cut<3);
-  const longCoat=(military||outside&&!padded)&&!sitting;
+  const longCoat=(military&&!summer||outside&&!padded)&&!sitting;
   const locks=old?0xa29886:hair[(id*7+Math.floor(id/8)+(id>=30000?2:0))%6],scarf=scarves[id%7];
-  const coat=attire.coat(job,id,look,dye(wool[(look>>>21)%wool.length],1.145));
-  const trousers=military?0x252a23:asleep?0x758688:[0x303443,0x443938,0x36383c,0x2d3e50][id%4],shoe=0x302724;
+  const casual=summer&&(job==='coat'||job==='guest'||job==='child'||job==='junior');
+  const dress=casual&&girl&&!kid&&(old||cut<4);
+  const shorts=summer&&(job==='sport'||kid&&job!=='pupil');
+  const coat=summer?attire.summerShirt(job,id,look):attire.coat(job,id,look,dye(wool[(look>>>21)%wool.length],1.145));
+  const trousers=dress?coat:summer?attire.summerPants(look,military,worker):military?0x252a23:asleep?0x758688:[0x303443,0x443938,0x36383c,0x2d3e50][id%4];
+  const shoe=summer&&shorts?cream:0x302724,hand=!summer&&(outside||military||worker)?shoe:porcelain;
   const stride=walking?motion?.stride??1:0,seat=motion?.seat??1;
   const cycle=dist/(pace*size),t=cycle*TAU;
   const swing=cos(t-.177)*(1-.28*chill)*stride,pulse=sin(time*(1.9+look%9*.1)+id*17);
@@ -252,7 +258,7 @@ const life=(()=>{
   if(!sitting&&!asleep&&!motion?.fall&&!fall?.weight)part(6,black,0,.017,0,.96,1.14,1,-Q);
   const W=((outside||military)?.488:.444)+((look>>>3)%6)*.014-(girl?.025:0);
   const trim=dye(coat,.65),leather=[0x56372b,0x684936,0x44332f][cut%3];
-  const hem=longCoat?(old||girl?.346:.247):padded?.117:white&&!sitting?.194:.036;
+  const hem=dress&&!sitting?.342:longCoat?(old||girl?.346:.247):padded?.117:white&&!sitting?.194:.036;
   const shoulders=hip+.509+.005*pulse;
   if(joints){
    joints[0].set(sway,hip,0).applyMatrix4(root);
@@ -288,12 +294,12 @@ const life=(()=>{
     oval(0x751d1b,end.x,end.y,end.z,.172,.143,.175);
     oval(0x751d1b,hipX,hip,0,.18,.146,.18);
    }else limb(trousers,kneeX,kneeY,kneeZ,hipX,hip,0,.183,.196);
-   limb(trousers,X,H,Z,kneeX,kneeY,kneeZ,.151,.165);
+   limb(shorts||dress?porcelain:trousers,X,H,Z,kneeX,kneeY,kneeZ,.151,.165);
    const pitch=foot?.pitch??0;
    const boot=military||worker||outside&&(girl||cut===2||old),hide=military||worker?black:boot?leather:inside?dye(coat,.6):shoe;
-   if(mid&&!inside){
+   if(mid&&(!inside||summer&&shorts)&&(!summer||boot||shorts)){
     const len=boot?.733:.336,by=mix(H,kneeY,len),bz=mix(Z,kneeZ,len);
-    limb(hide,X,H,Z,X,by,bz,.178,.184,12,7);
+    limb(shorts?cream:hide,X,H,Z,shorts?mix(X,kneeX,len):X,by,bz,.178,.184,12,7);
     if(boot)limb(dye(hide,1.47),X,by-.033,bz,X,by,bz,.182,.197,7,15);
    }
    const cp=cos(pitch),sp=sin(pitch);
@@ -303,10 +309,10 @@ const life=(()=>{
     if(!sitting&&!fall?.weight)part(6,black,X,.009,Z+.047,.385,.487,1,-Q,0,0,1-(foot?.lift??0)*8);
    }
   }
-  const fabric=padded?3:longCoat?5:white||job==='pupil'||worker||job==='clerk'||job==='postal'?10:girl&&old?11:[0,8,4,6,5,10][cut];
+  const fabric=summer?(dress?11:casual?[8,0,10,8,5,0][cut]:10):padded?3:longCoat?5:white||job==='pupil'||worker||job==='clerk'||job==='postal'?10:girl&&old?11:[0,8,4,6,5,10][cut];
   const turn=walking?swing*.079:.018*pulse;
   const front=outside?.197:.159;
-  part(longCoat||white&&!sitting?10:padded?11:3,coat,sway,hip+.265-hem*.5,.004,W,.629+hem,outside?.388:.311,0,turn,0,fabric);
+  part(longCoat||(white||dress)&&!sitting?10:padded?11:3,coat,sway,hip+.265-hem*.5,.004,W,.629+hem,outside?.388:.311,0,turn,0,fabric);
   const collar=outside?scarf:job==='pupil'?0xb13221:coat;
   part(7,porcelain,sway,shoulders+.083,.014,.214,.145,.203);
   if(outside){
@@ -317,7 +323,7 @@ const life=(()=>{
     part(1,scarf,sway+.066,shoulders-.124,.203,.103,.313,.033,.014,turn,.103,kid?12:6);
     if(near)for(let j=0;j<6;j++)limb(scarf,sway+.041+j*.016,shoulders-.26,.204,sway+.046+j*.016+chill*.029,shoulders-.314-.007*sin(j*4),.203+.014*sin(time*5+j*.1),.009);
    }
-  }else if(job==='pupil'||white||job==='clerk'||job==='postal'){
+  }else if(job==='pupil'||white||job==='clerk'||job==='postal'||summer&&!military&&!worker&&!shorts){
    for(const s of [-1,1])part(1,dye(coat,1.1),s*.073+sway,shoulders-.024,.124,.088,.148,.046,.53,0,-s*.574);
    if(job==='pupil'||job==='clerk'||job==='postal'){
     oval(job==='pupil'?collar:0x313e52,sway,shoulders-.05,.168,.093,.081,.072);
@@ -325,7 +331,10 @@ const life=(()=>{
    }
   }else part(7,dye(coat,.8),sway,shoulders+.037,.006,.311,.09,.288,0,0,0,6);
   if(mid){
-   if(outside||fabric===10){
+   if(summer&&dress){
+    part(7,trim,sway,hip+.125,.004,W*.97,.046,.33,0,turn,0,9);
+    if(near)box(cream,sway,hip+.125,.174,.064,.043,.016);
+   }else if(outside||fabric===10&&!(summer&&(worker||military))){
     box(trim,sway,hip+.206,front,.018,.481,.012,0,turn);
     for(let j=0;j<4;j++)dot(0xc5ac78,sway+.027,hip+.04+j*.105,front+.009,.024,.024,.013);
     for(const s of [-1,1]){
@@ -360,7 +369,7 @@ const life=(()=>{
     part(1,dye(bag,1.28),sway,hip+.298,-.343,.355,.129,.054,0,turn,0,9);
    }
   }
-  if(mid)attire.jacket(job,id,sway,hip,shoulders,W,coat,near);
+  if(mid)attire.jacket(job,id,sway,hip,shoulders,W,coat,near,summer,trousers);
   for(const s of [-1,1]){
    // Counter-swing: a forward foot pulls the shoulder on its side back.
    const X=s*W*.474+sway,F=-s*swing;
@@ -472,14 +481,14 @@ const life=(()=>{
     limb(coat,ex,ey,ez,X,shoulders-.042,-s*turn*.23,outside?.185:.159,outside?.201:.172,2,fabric);
     part(mid?0:8,coat,X,shoulders-.063,-s*turn*.23,.188,.207,.201,0,0,0,fabric);
    }
-   limb(coat,mix(hx,ex,.197),mix(hy,ey,.197),mix(hz,ez,.197),ex,ey,ez,outside?.161:.137,outside?.17:.151,2,fabric);
+   limb(summer?porcelain:coat,mix(hx,ex,.197),mix(hy,ey,.197),mix(hz,ez,.197),ex,ey,ez,outside?.161:.137,outside?.17:.151,2,summer?1:fabric);
    if(near&&!asleep){
-    const c=outside||military||worker?shoe:porcelain;
-    limb(trim,mix(hx,ex,.185),mix(hy,ey,.185),mix(hz,ez,.185),mix(hx,ex,.263),mix(hy,ey,.263),mix(hz,ez,.263),outside?.157:.136,outside?.162:.141,7,6);
-    oval(c,hx-s*.049,hy+.019,hz+.039,.051,.081,.055,.31);
+    if(summer)limb(worker?trousers:trim,ex,ey,ez,mix(ex,hx,.09),mix(ey,hy,.09),mix(ez,hz,.09),.166,.177,7,10);
+    else limb(trim,mix(hx,ex,.185),mix(hy,ey,.185),mix(hz,ez,.185),mix(hx,ex,.263),mix(hy,ey,.263),mix(hz,ez,.263),outside?.157:.136,outside?.162:.141,7,6);
+    oval(hand,hx-s*.049,hy+.019,hz+.039,.051,.081,.055,.31);
    }
-   if(mid&&!asleep)limb(outside||military||worker?shoe:porcelain,hx,hy,hz,mix(hx,ex,.24),mix(hy,ey,.24),mix(hz,ez,.24),.094);
-   oval(outside||military||worker?shoe:porcelain,hx,hy,hz,.115,.159,.124);
+   if(mid&&!asleep)limb(hand,hx,hy,hz,mix(hx,ex,.24),mix(hy,ey,.24),mix(hz,ez,.24),.094);
+   oval(hand,hx,hy,hz,.115,.159,.124);
   }
   if(asleep){
    const quilt=[0x959590,0xa88e78,0x718694,0x918479][id%4];
@@ -500,7 +509,7 @@ const life=(()=>{
   if(joints)joints[4].set(0,0,0).applyMatrix4(root);
   if(kid)root.scale(scale.setScalar(1.075));
   part(4,porcelain,0,0,0,.298,.378,.313);
-  attire.head(job,id,look,old,girl,kid,asleep,locks,coat,scarf,near,mid);
+  attire.head(job,id,look,old,girl,kid,asleep,locks,coat,scarf,near,mid,summer);
   if(prop==='cigarette'&&!kid){
    const u=((time+id*.718)%9-2.67)/2.36;
    if(u>0&&u<1)for(let j=0;j<3;j++)
@@ -582,6 +591,7 @@ const life=(()=>{
  const paths=doors.map(porch);
  // Neighbours visit another entrance on the same side of the street.
  for(let i=0;i<doors.length;i++){
+  await bootSlice("Расписание жителей",.92);
   const d=doors[i],p=paths[i],R=rng('neighbours',d.id);
   const j=doors.findIndex((o,k)=>k!==i&&o.id.split(':')[0]===d.id.split(':')[0]);
   if(j<0)continue;
@@ -682,6 +692,7 @@ const life=(()=>{
   works:attach([[-73,-249.2],[-73,-218.68]])
  };
  for(const l of lines){
+  await bootSlice("Расписание жителей",.92);
   l.list.sort((a,b)=>l.h?a.x-b.x:a.z-b.z);
   for(let j=1;j<l.list.length;j++){
    const a=l.list[j-1],b=l.list[j],d=Math.hypot(a.x-b.x,a.z-b.z);
@@ -733,6 +744,7 @@ const life=(()=>{
  }
  const lists={};
  for(const [key,p] of Object.entries(stops)){
+  await bootSlice("Расписание жителей",.92);
   const map=directions(p.node);
   if(key==='clinic')clinicDirections=map;
   lists[key]=paths.map((h,i)=>{
@@ -856,6 +868,7 @@ const life=(()=>{
  for(let i=0;i<6;i++)add('school',14.45+i*.08,17.8,'sport',17+i*1.49,.24,267+(i%2)*2.65,i%2?PI:0,'');
  // Fill the longer pavements with staggered errands between nearby addresses.
  for(let i=0;i<paths.length;i++){
+  await bootSlice("Расписание жителей",.92);
   const dest=directions(paths[i].node),R=rng('daily circuit',i);
   const candidates=paths.map((p,j)=>[j,dest.get(p.node)?.d]).filter(([j,d])=>d>42&&d<186);
   if(!candidates.length)continue;
@@ -1315,6 +1328,7 @@ const life=(()=>{
   [-181,195,-211,201],[-181,360,201,332],[-104,0,-211,0],[-410,360,-317,-211]
  ];
  for(let i=0;i<40;i++){
+  await bootSlice("Расписание жителей",.92);
   const [l,r,b,f]=corridors[i%8],dir=i%16<8?1:-1,run=[];
   const bottom=i%8===5||i%8===3||i%8===2;
   const z=bottom?b:f,left=l+1.32*dir,right=r-1.32*dir;
@@ -1476,6 +1490,7 @@ const life=(()=>{
  const free=(id,start,end)=>!events.get(id)?.some(([a,b])=>start<b+6&&end>a-6);
  const Rmeet=rng('tea on the steps');
  for(let i=0;i<doors.length;i++){
+  await bootSlice("Расписание жителей",.92);
   const d=doors[i],bench=townBenches.find(b=>abs(b.x-d.x-3.2*cos(d.a)-.81*sin(d.a))<.05&&abs(b.z-d.z+3.2*sin(d.a)-.81*cos(d.a))<.05);
   if(!bench)continue;
   const {x,z,a}=bench;
@@ -1498,6 +1513,7 @@ const life=(()=>{
  // Some pupils make the morning walk with a parent who heads back again.
  const escorted=new Set();
  for(const kid of routes.slice()){
+  await bootSlice("Расписание жителей",.92);
   if(kid.job!=='child'||kid.start>409||kid.route.len>247)continue;
   const parent=kid.id-10000,back=lists.school.find(b=>b.out===kid.route)?.back;
   if(!back||drivers.has(parent)||!free(parent,kid.start,kid.finish+back.len/1.49+3)||escorted.has(parent))continue;
@@ -1509,6 +1525,7 @@ const life=(()=>{
  // Short stops on a pedestrian stretch. Fit the pause inside the original
  // appointment so the return, sunset and indoor schedules stay in sync.
  for(const a of routes){
+  await bootSlice("Расписание жителей",.92);
   if(a.prop!=='dog'||a.route.len<22)continue;
   const l=a.route.steps.find(s=>s.l>9&&!roadAt(s.x+s.dx*s.l*.48,s.z+s.dz*s.l*.48));
   if(!l)continue;
@@ -1549,6 +1566,7 @@ const life=(()=>{
   owners.set(a.id,[Math.min(span[0],a.start),Math.max(span[1],a.finish)]);
  }
  for(let i=0;i<homeList.length;i++){
+  await bootSlice("Расписание жителей",.92);
   const R=rng('housemates',i);
   for(const A of homeList[i]){
    const id=resident(A),partner=30000+id;
@@ -1592,19 +1610,26 @@ const life=(()=>{
   }
   return false;
  };
- const exteriorEye=new V(),actorView=new T.Frustum(),actorMatrix=new T.Matrix4(),bounds=new T.Sphere();
+ const exteriorEye=new V(),actorView=new T.Frustum(),mirrorActorView=new T.Frustum(),actorMatrix=new T.Matrix4(),bounds=new T.Sphere();
+ let mirrorActors=false;
  function offscreen(x,y,z,r){
-  if(inside||driving&&!chase.enabled&&!keys.KeyR)return false;
+  if(inside&&eye!==exteriorEye)return false;
+  if(driving&&(x-player.x)**2+(z-player.z)**2<64)return false;
   bounds.center.set(x,y+.9,z);bounds.radius=r;
-  return !actorView.intersectsSphere(bounds);
+  if(actorView.intersectsSphere(bounds))return false;
+  bounds.radius=r+3;
+  return !mirrorActors||!mirrorActorView.intersectsSphere(bounds);
  }
  function drawInterruptedResidents(){
   drawReactions(person,clinicRoute);
   for(const f of contacts.falls.values())if(f.final&&f.visual)person(...f.visual,true);
  }
  function update(){
-  if(!inside||flat){
-   if(!inside)actorView.setFromProjectionMatrix(actorMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+  if(!inside||flat&&apartmentWindowVisible()){
+   const view=inside?prepareOutsideCamera():camera;
+   actorView.setFromProjectionMatrix(actorMatrix.multiplyMatrices(view.projectionMatrix,view.matrixWorldInverse));
+   mirrorActors=!!(!inside&&driving&&!chase.enabled&&!keys.KeyR&&cockpit?.rearCam);
+   if(mirrorActors)mirrorActorView.setFromProjectionMatrix(actorMatrix.multiplyMatrices(cockpit.rearCam.projectionMatrix,cockpit.rearCam.matrixWorldInverse));
    eye=inside?exteriorEye.set(currentBlock.x,0,currentBlock.z):player;
    draw(street,()=>{
     if(!inside&&driving&&chase.enabled&&driving!==army)sedan(driving,true);

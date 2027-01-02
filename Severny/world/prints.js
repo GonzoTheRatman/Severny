@@ -1,5 +1,5 @@
 // Slots 8–15 also appear on fridges, loose photographs and printed matter.
-const prints=material(atlas(9,128,function artwork(g,r,i,s){
+const prints=material(await atlasBoot(9,128,function artwork(g,r,i,s){
  const cream='#ede1c4',dark='#342e2b';
  function type(str,x,y,size,c=dark){
   g.fillStyle=c;g.font='bold '+size+'px Arial';g.fillText(str,x,y,180);
