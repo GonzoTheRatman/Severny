@@ -46,6 +46,7 @@ function showProgress(){
  $('loadPercent').textContent=percent;$('loadBar').style.width=percent;
 }
 function drawTitle(){
+ refreshControlsLabel();
  const cover=$('cover'),busy=!!chosenWorld||autoFilm||autoExplore&&!booted;
  cover.classList.remove('paused','off');cover.classList.add('title','ready');
  cover.classList.toggle('busy',busy);
@@ -78,7 +79,7 @@ function beginChoice(id){
  if(booted&&selectedMode){finishChoice();return}
  // Request capture during the click, while the browser still grants it.
  // The player and audio stay inactive until the selected world is ready.
- try{$('view').requestPointerLock()?.catch(()=>{})}catch{}
+ if(!usingPad)try{$('view').requestPointerLock()?.catch(()=>{})}catch{}
  if(booted)requestAnimationFrame(()=>setTimeout(finishChoice,0));
  else requestAnimationFrame(()=>setTimeout(beginBoot,0));
 }
@@ -95,4 +96,10 @@ document.addEventListener('keydown',e=>{
 titleReady=true;drawTitle();
 // Let the menu paint, then keep the main thread free until a world is chosen.
 await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
-if(!autoBoot)await bootChoice;
+if(!autoBoot){
+ function titlePad(){
+  if(chosenWorld||booted)return;
+  pollPad();requestAnimationFrame(titlePad);
+ }
+ titlePad();await bootChoice;
+}

@@ -361,7 +361,7 @@ function walk(dt){
  landingDip=Math.max(0,landingDip-dt);
  if(windowFall){fallTick(dt);return}
  if(balconyVisit){balconyWalk(dt);return}
- let x=(keys.KeyD?1:0)-(keys.KeyA?1:0),z=(keys.KeyS?1:0)-(keys.KeyW?1:0);
+ let x=padIn.lx+(keys.KeyD?1:0)-(keys.KeyA?1:0),z=padIn.ly+(keys.KeyS?1:0)-(keys.KeyW?1:0);
  if(x||z){
   standUp();
   let dist=dt*(keys.ShiftLeft||keys.ShiftRight?sprintSpeed():1.55)*Math.min(1,Math.hypot(x,z)),speed=dist/Math.hypot(x,z);

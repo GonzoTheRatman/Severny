@@ -2,14 +2,15 @@ console.info('Severny',blocks.length,'blocks,',registry.size,'homes,',Math.round
 let last=performance.now(),soundTimer=0,pendingSave=false;
 let resumeCaptureTimer=0,resumeCaptureRetried=false;
 function frame(now){
+ pollPad();
  if(atTitle){last=now;requestAnimationFrame(frame);return}
- if(!missionMenu.open)pollPad();
  if(!first&&!active&&!fading&&now-last<32){requestAnimationFrame(frame);return}
  if(active&&now-last<140)adjustQuality(now-last);
  if(active&&selectedMode&&!document.hidden)updateBuses(Math.max(0,(now-last)/1000));
  const dt=Math.max(0,Math.min(.052,(now-last)/1000));last=now;frameDelta=dt;
  if(active||(!inside&&!detained()))time+=dt;
  if(selectedMode==='story'&&finale()){disasterFrame(dt);requestAnimationFrame(frame);return}
+ padLook(dt);
  if(selectedMode==='story'&&detained()){
   detentionFrame(dt,Math.max(0,Math.min(.25,(now-filmLast)/1000)));filmLast=now;
   requestAnimationFrame(frame);return;
@@ -19,7 +20,6 @@ function frame(now){
   updateConversation(dt);
  }
  tickPlayerFall(active?dt:0);
- padLook(dt);
  if(active&&intro){
   filmTime+=Math.max(0,Math.min(.25,(now-filmLast)/1000));
   if(filmTime>=18)finishIntro();
@@ -70,6 +70,13 @@ progressShare=1;booted=true;setLanguage(language);
 function startWalk(retry=false){if(missionMenu.open||!selectedMode)return;
  if(!booted)return;
  soundInit();
+ if(usingPad&&!document.pointerLockElement){
+  clearTimeout(resumeCaptureTimer);resumeCaptureTimer=0;pauseRequested=false;
+  active=true;$('cover').classList.add('off');refreshTitle();resetKeys();
+  if(lift)showLift();
+  if(ac)ac.resume();
+  return;
+ }
  if(document.pointerLockElement===canvas){syncPointer();return}
  clearTimeout(resumeCaptureTimer);
  if(!retry)resumeCaptureRetried=false;

@@ -6,7 +6,7 @@ process.chdir(__dirname);
 
 // Order matters for top-level initializers, particularly materials and the town.
 const sources = [
-  'ui/languages', 'ui/title', 'core/startup', 'core/engine',
+  'ui/languages', 'ui/controls', 'core/controller', 'ui/title', 'core/startup', 'core/engine',
   'world/town', 'world/filling-station', 'world/buildings', 'world/landmarks', 'world/shops',
   'world/culture', 'world/school', 'world/post-office', 'world/power-station',
   'world/landings', 'world/interiors', 'world/cellars', 'world/gallery', 'world/prints', 'world/furniture', 'world/zhiguli', 'world/wares', 'world/apartments', 'world/environment',

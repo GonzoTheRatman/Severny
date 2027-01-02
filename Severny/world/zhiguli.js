@@ -55,7 +55,9 @@ const zhiguli=(()=>{
   panel(rubber,0,.655,1.957,1.184,.246,.024);
   panel(slate,0,.622,-1.927,.606,.219,.045);
   tier=1;
-  for(let i=0;i<6;i++)panel(chrome,0,.558+i*.039,1.975,1.152,.012,.014);
+  zone=12;
+  for(let i=0;i<6;i++)panel(damaged&&i%2?slate:chrome,0,.558+i*.039,1.975,1.152,.012,.014,0,0,damaged?.028*(i-2):0);
+  zone=0;
   for(const x of [-.383,-.19,.19,.383])panel(slate,x,.656,1.971,.012,.218,.009);
   panel(bright,0,.66,1.988,.091,.149,.023);
   panel(red,0,.66,2.002,.071,.128,.012);
@@ -64,8 +66,10 @@ const zhiguli=(()=>{
   panel(chrome,0,.754,-1.936,.174,.034,.045);
   for(const end of [-1,1]){
    const y=end>0?.339:.622,z=end>0?1.965:-1.958;
-   panel(0xd7d4be,0,y,z,.51,.123,.023);
-   add(6,bright,0,y,z+end*.013,.49,.111,1,0,end<0?PI:0);
+   zone=end>0?12:48;
+   const sag=damaged?.048:0;
+   panel(0xd7d4be,0,y-sag,z,.51,.123,.023,0,0,end*sag*4);
+   add(6,bright,0,y-sag,z+end*.013,.49,.111,1,0,end<0?PI:0,sag*4);
   }
   for(const s of [-1,1]){
    tier=0;zone=0;
@@ -80,15 +84,19 @@ const zhiguli=(()=>{
    panel(bright,s*.707,1.425,-.217,.028,.021,1.438);
    panel(slate,s*.851,.697,.826,.029,.083,.176);
    panel(amber,s*.87,.697,.826,.018,.058,.129);
-   panel(chrome,s*.855,.958,.765,.166,.027,.039);
-   panel(slate,s*.951,1.013,.765,.191,.116,.06,0,s*.15);
-   panel(chrome,s*.954,1.013,.737,.169,.094,.023,0,s*.15);
+   zone=s<0?1:2;
+   const fold=damaged?.87:0;
+   panel(chrome,s*.855,.958,.765,.166,.027,.039,0,0,-s*fold);
+   panel(slate,s*.925,1.013-fold*.16,.765,.191,.116,.06,0,s*.15,-s*fold);
+   panel(chrome,s*.928,1.013-fold*.16,.737,.169,.094,.023,0,s*.15,-s*fold);
+   zone=s<0?4:8;
    // Bonnet swages and wiper arms.
-   panel(body,s*.61,.884,1.408,.049,.015,.782);
+   panel(body,s*.61,damaged?1.008:.884,1.408,.049,.015,.782,damaged?-.31:0);
+   zone=0;
    panel(slate,s*.371,.914,.98,.621,.017,.025,0,0,s*.035);
    panel(chrome,s*.836,.344,0,.03,.023,1.746);
    zone=s<0?1:2;
-   const crease=damaged?.104:0;
+   const crease=damaged?.14:0;
    tier=0;
    for(const e of [-1,1]){
     panel(body,s*(.791-crease*.5),.568,e*.424,.099,.445,.853,0,s*e*crease*1.17);
@@ -101,9 +109,9 @@ const zhiguli=(()=>{
    panel(slate,s*(.843-crease*.74),.601,-.21,.012,.436,.012);
    // Uneven scuffs follow the folded sheet metal rather than floating off it.
    for(const [z,y,len,tilt] of [[.23,.52,.39,-.08],[.14,.543,.15,-.15],[.29,.49,.21,-.055],[-.12,.496,.18,-.21]]){
-    const skin=damaged?.743+Math.abs(z)*.122:.77;
-    panel(damaged?slate:body,s*skin,y,z,.009,.014,len,tilt,s*Math.sign(z)*crease*1.17);
-    panel(damaged?chrome:body,s*skin,y+.009,z,.01,.004,len*.77,tilt,s*Math.sign(z)*crease*1.17);
+    const skin=damaged?.704+Math.abs(z)*.165:.77;
+    panel(damaged?rubber:body,s*skin,y,z,.012,.023,len*1.36,tilt,s*Math.sign(z)*crease*1.17);
+    panel(damaged?chrome:body,s*skin,y+.015,z,.014,.008,len,tilt,s*Math.sign(z)*crease*1.17);
    }
    for(const e of [-1,1]){
     tier=0;zone=0;
@@ -123,7 +131,12 @@ const zhiguli=(()=>{
     }
     zone=e>0?(s<0?4:8):(s<0?16:32);
     tier=0;
-    const crush=damaged?.117:0;
+    const crush=damaged?.196:0;
+    // Buckled bonnet / boot lid. Intact poses are tucked inside the shell.
+    const front=e>0,depth=front?.81:.51,mid=front?1.416:1.591;
+    const rise=damaged?(front?.12:.087):0;
+    panel(body,s*.391,damaged?.864+rise:.78,e*mid,.77,.053,depth,-e*rise*2/depth,0,-s*rise*.38);
+    panel(damaged?slate:body,s*.391,damaged?.87+2*rise:.78,e*(mid+depth*.47),.764,.023,.048,0,0,-s*rise*.38);
     panel(body,s*.769,.55,e*(1.766-crush*.41),.153,.468,.308-crush*.65,0,s*e*crush*.76);
     panel(body,s*.383,.553,e*(1.857-crush*.39),.789,.419,.101,0,s*crush*.79);
     // Each bumper half bends down and back at its outer corner.
@@ -135,7 +148,7 @@ const zhiguli=(()=>{
     panel(rubber,s*.527,.452-crush*.57,e*(2.041-crush*.61),.065,.194,.079,0,angle,tilt);
     if(e>0){
      tier=0;
-     const Z=1.936-crush*.5;
+     const Z=1.936-crush*.25;
      add(1,chrome,s*.701,.666,Z,.269,.111,.269,Q);
      add(1,rubber,s*.701,.666,Z+.058,.231,.016,.231,Q);
      add(1,damaged?slate:ivory,s*.701,.666,Z+.073,.199,.019,.199,Q,0,0,damaged?0:1);
@@ -145,10 +158,10 @@ const zhiguli=(()=>{
      for(let i=-1;i<=1;i++)panel(damaged?0x101214:0xe6dcb9,s*(.701+i*.039),.664,Z+.085,.009,.151,.006,0,0,damaged?i*.66:0);
     }else{
      tier=0;
-     const Z=-1.935+crush*.57;
+     const Z=-1.935+crush*.17;
      panel(chrome,s*.631,.64,Z,.374,.192,.065,0,0,tilt);
-     panel(red,s*.577,.64,Z-.041,.224,.15,.035,0,0,tilt,2);
-     panel(amber,s*.75,.64,Z-.04,.088,.149,.032,0,0,tilt);
+     panel(damaged?0x401c1b:red,s*.577,.64,Z-.041,.224,.15,.035,0,0,tilt,damaged?0:2);
+     panel(damaged?rubber:amber,s*.75,.64,Z-.04,.088,.149,.032,0,0,tilt);
     }
    }
   }
@@ -200,15 +213,16 @@ function setDents(v,mask){
  if(v.group)redrawSedan(v);
 }
 function dentCar(v,a,nx,nz,impact,lateral=0){
- if(!v||v===army||impact<2.6)return;
+ if(!v||v===army||impact<1.6)return;
  // Transform the direction toward the obstacle into the model's +Z frame.
  const side=nx*Math.cos(a)-nz*Math.sin(a),nose=nx*Math.sin(a)+nz*Math.cos(a);
  let hit=side<0?1:2;
  if(Math.abs(nose)>.69){
   const offset=Math.abs(lateral)>.16?lateral:side;
   hit=nose>0?4:16;
-  if(Math.abs(offset)<.15&&impact>6)hit*=3;
+  if(Math.abs(offset)<.21||impact>11)hit*=3;
   else if(offset>=0)hit*=2;
+  if(impact>8&&Math.abs(offset)>.38)hit|=offset<0?1:2;
  }
  setDents(v,(v.dents||0)|hit);
 }

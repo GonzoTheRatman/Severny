@@ -74,7 +74,7 @@ function captiveSound(t,dt){
  }
 }
 function cellMove(dt){
- const dx=(keys.KeyD?1:0)-(keys.KeyA?1:0),dz=(keys.KeyS?1:0)-(keys.KeyW?1:0);
+ const dx=padIn.lx+(keys.KeyD?1:0)-(keys.KeyA?1:0),dz=padIn.ly+(keys.KeyS?1:0)-(keys.KeyW?1:0);
  const f=dt*1.28/Math.max(1,Math.hypot(dx,dz)),c=Math.cos(yaw),s=Math.sin(yaw);
  const x=player.x,z=player.z;
  const clear=(u,v)=>u> -1.34&&u<1.22&&v> -1.82&&v<1.71&&
@@ -303,7 +303,7 @@ function sixUpdate(dt){
   noticed=Math.max(0,noticed-dt);if(!atHall()){overhearing=false;listenAge=0}
   if(story.step==='planned'&&atHall()&&!blow&&!noticed){
    const dx=chief.x-player.x,r=Math.hypot(dx,chief.z-player.z);
-   const noisy=(keys.ShiftLeft||keys.ShiftRight)&&(keys.KeyW||keys.KeyS||keys.KeyD||keys.KeyA);
+   const noisy=(keys.ShiftLeft||keys.ShiftRight)&&(padIn.lx||padIn.ly||keys.KeyW||keys.KeyS||keys.KeyD||keys.KeyA);
    if(listening())hush(dt,r,dx,noisy);
    if((r<7.3&&noisy)||(r<4&&dx<.28)||(listening()&&r<=3.1)){
     if(tool==='map')dismissEquipment();

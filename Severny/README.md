@@ -30,7 +30,7 @@ You can walk with the map or watch open in either mode. On the **map**, use **W/
 - **E**: interact with doors, fixtures, furniture and buses.
 - **G**: pick up or put down a loose object.
 - **WASD**: walk, or drive in Free Roam.
-- **Controller** works only while you are driving. The left stick steers, RT and LT drive, the right stick looks around, and **A** gets out. Map, watch and horn also work from the car.
+- **PS5 DualSense** works in Story and Freeplay. Connect by USB or Bluetooth, focus the page and press a direction to highlight the first available choice. Use the D-pad and × to select, ○ to back out and Options to pause. See **Game Wiki → Controller** for bindings. Xbox controllers use the corresponding button positions. If browser audio is muted, click the page once.
 
 ## The town and the bus
 
@@ -60,7 +60,7 @@ Speak to Ivan at the counter on the north side of **Block 23** in Riverside. Aft
 
 Park fully inside the striped service bay to have Ivan service the car, then talk to him to install upgrades. Use **↑ ↓** to pick top speed, acceleration, off-road, brakes or paint, **← →** for colours, and **E** to install. Press **J** on foot to check materials and prices. Sleeping at home services the car.
 
-The gas station (АЗС) is between the power plant and the post office. In Free Roam, stop in a marked bay and hold **E** (controller **A**) to fill up for free. Pump 3 with yellow markings stays clear of NPC traffic. Left click still lets you exit while parked at a pump.
+The gas station (АЗС) is between the power plant and the post office. In Free Roam, stop in a marked bay and hold **E** (DualSense **×**, Xbox **A**) to fill up for free. Pump 3 with yellow markings stays clear of NPC traffic. Left click still lets you exit while parked at a pump.
 
 In the car, use **F** for headlights, **H** for the horn and **Shift + W** for installed nitro. Release Shift to recharge.
 

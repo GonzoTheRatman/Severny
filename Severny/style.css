@@ -1,4 +1,5 @@
 body{margin:0;background:#131d2b;color:#fffaf0;overflow:hidden;font:14px Arial;user-select:none}
+body.pad :is(button,select,input):focus{outline:3px solid #ffc659!important;outline-offset:-3px;box-shadow:inset 0 0 0 4px #382816!important}
 canvas,#cover,#black,#lens{position:fixed;inset:0}
 #lens{pointer-events:none;background:radial-gradient(ellipse at 50% 46%,transparent 48%,#07102142 105%)}
 #lens.aim::after{content:'';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:4px;height:4px;border-radius:50%;background:#fff8e6d9;box-shadow:0 0 2px 1px #17191880}
@@ -229,21 +230,18 @@ body:has(#hint.motor:not(:empty)) #speech{bottom:calc(4vh + 47px)}
 #workPin[hidden]{display:block!important;opacity:0}
 #cover.off{display:none}
 
- #cover:not(.paused) #controlsBtn{display:none}
- #controlsDialog{color:var(--coal);background:var(--stock);background-image:var(--fibres);padding:clamp(14px,3vh,28px);width:min(82vw,720px);border:0;border-top:5px solid var(--coal);box-sizing:border-box;max-height:92vh}
+ #controlsDialog{color:var(--coal);background:var(--stock);background-image:var(--fibres);padding:clamp(12px,2.4vh,24px);width:min(94vw,820px);border:0;border-top:5px solid var(--coal);box-sizing:border-box;max-height:92vh;overflow:auto}
  #controlsDialog::backdrop{background:#121713b8;backdrop-filter:blur(4px)}
  #controlsDialog header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
  #controlsTitle{margin:0;font:900 clamp(21px,3.8vh,34px)/1 var(--face);letter-spacing:-.04em;text-transform:uppercase}
  #closeControls{border:0;border-radius:0;background:var(--coal);color:var(--stock);margin:0;padding:9px 18px;font:700 14px Arial}
  #closeControls:is(:hover,:focus-visible){background:var(--printed);outline:0}
- #bindingsScroll{max-height:calc(88vh - 110px);overflow:auto;scrollbar-color:var(--printed) transparent}
- #bindings{border-collapse:separate;border-spacing:0;width:100%;text-align:left;font:clamp(13px,1.7vh,16px)/1.22 Arial}
- #bindings th,#bindings td{padding:clamp(5px,.78vh,10px) 7px;border-bottom:1px solid #1c211f33}
- #bindings thead th{position:sticky;top:0;background:var(--stock);color:var(--printed);font:700 .88em/1.2 var(--type);text-transform:uppercase;letter-spacing:.04em;border-block:1px solid var(--coal)}
- #bindings td{font-family:var(--type)}
- #bindings tbody tr:hover{background:#fff7e344}
- #bindings tr.sec th{padding-top:1.1em;color:var(--printed);font:700 .82em/1.2 var(--type);text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--coal)}
-
+ #pcControls{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:18px}
+ #pcControls section{min-width:0}
+ #pcControls h3{margin:0 0 8px;font:800 19px/1.2 var(--face)}
+ #pcControls dl{display:grid;grid-template-columns:max-content 1fr;gap:7px 12px;align-items:baseline;margin:0}
+ #pcControls dt{font:700 13px/1.3 var(--type);color:var(--printed)}
+ #pcControls dd{margin:0;font:14px/1.35 Arial}
 /* Ivan's workshop • Free Roam */
 #salvageNote,#motorPanel,#workOrder{position:fixed;pointer-events:none;color:#f6edd6;background:#101b20ed;box-shadow:0 6px 24px #070d1344}
 #salvageNote{top:5vh;left:0;padding:12px 21px 12px 3vw;border-right:3px solid #ecb877;font:15px Georgia}

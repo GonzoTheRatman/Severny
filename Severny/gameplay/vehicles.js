@@ -130,6 +130,11 @@ function carContact(hit,v,x,z,a,X,Z,hw,hl,A,other=null){
  const offset=(x-X)*c-(z-Z)*s;
  hit.offset=(Math.max(-v.w/2,offset-span)+Math.min(v.w/2,offset+span))*.5;
 }
+// Landmark footprints share the same contact normals as walls and tree trunks.
+const carLandmarks=[
+ [35.5,294,23.5,9],[30,271.5,18,13.5],[-213,-250,12,8],[-73,-266,60,16],
+ [121,-263,22.5,8.5],[35,-91,11.5,5.5],[35,119,15,17],[-29,75,7,10.5],[-38,153,19,7]
+];
 function carFits(v,x,z,a,hit=null){
  const c=Math.cos(a),s=Math.sin(a),C=Math.abs(c),S=Math.abs(s);
  const w=v.w*.5+.047,d=v.l*.5+.083,W=w*C+d*S,D=w*S+d*C;
@@ -144,7 +149,12 @@ function carFits(v,x,z,a,hit=null){
    carContact(hit,v,x,z,a,o.x,o.z,hw,hl,o.a,o);return false;
   }
  }
- if((x>12-W&&x<59+W&&z>285-D&&z<303+D)||(x>12-W&&x<48+W&&z>258-D&&z<285+D)||(Math.abs(x+213)<12+W&&Math.abs(z+250)<8+D)||(Math.abs(x+73)<60+W&&Math.abs(z+266)<16+D)||(Math.abs(x-121)<22.5+W&&Math.abs(z+263)<8.5+D)||(Math.abs(x-35)<11.5+W&&Math.abs(z+91)<5.5+D)||(Math.abs(x-35)<15+W&&Math.abs(z-119)<17+D)||(Math.abs(x+29)<7+W&&Math.abs(z-75)<10.5+D)||(Math.abs(x+38)<19+W&&Math.abs(z-153)<7+D)||Math.abs(x)+W>=443||Math.abs(z)+D>=342)return false;
+ if(Math.abs(x)+W>=443||Math.abs(z)+D>=342)return false;
+ for(const [X,Z,hw,hl] of carLandmarks){
+  if(Math.abs(x-X)<hw+W&&Math.abs(z-Z)<hl+D){
+   carContact(hit,v,x,z,a,X,Z,hw,hl,0);return false;
+  }
+ }
  for(let j=0;j<town.boxes.length;j++){
   const o=town.boxes[j];
   if(o===v.bounds||v!==driving&&o===driving?.bounds||x+W<=o.l||x-W>=o.r||z+D<=o.b||z-D>=o.f)continue;
@@ -158,7 +168,10 @@ function carFits(v,x,z,a,hit=null){
 function crashImpact(v,vx,vz,hit){
  const length=Math.hypot(vx,vz)||1;
  const nx=hit.x??-vx/length,nz=hit.z??-vz/length;
- const impact=Math.max(0,-(vx*nx+vz*nz));
+ const closing=Math.max(0,-(vx*nx+vz*nz));
+ // A fast sideswipe can tear up a panel even with little inward speed.
+ const slide=Math.abs(vx*nz-vz*nx);
+ const impact=Math.max(closing,slide*.27);
  if(impact>.65){
   const power=Math.min(1,impact/13);
   crashJolt=Math.max(crashJolt,.17*Math.min(1,impact/10));
@@ -173,12 +186,15 @@ function crashImpact(v,vx,vz,hit){
   const other=hit.other;
   if(other){
    dentCar(other,other.npcCar?other.a+PI:other.a,-nx,-nz,impact);
-   const push=Math.min(8,impact*.55);
-   (other.crashV??=new V()).add(new V(-nx*push,0,-nz*push));
+   const push=Math.min(23,closing*.87);
+   const motion=other.crashV??=new V();
+   const impulse=Math.max(0,push+motion.x*nx+motion.z*nz);
+   motion.x-=nx*impulse;motion.z-=nz*impulse;
   }
  }
- const rebound=impact>.65?impact*(hit.other?1.12:1.24):impact;
- vx=(vx+nx*rebound)*.82;vz=(vz+nz*rebound)*.82;
+ // Keep tangential momentum. Cars give way, solid objects stop inward travel.
+ const rebound=hit.other?closing*.32:closing+(closing>4?Math.min(1.6,closing*.07):0);
+ vx+=nx*rebound;vz+=nz*rebound;
  const fx=-Math.sin(yaw),fz=-Math.cos(yaw);
  speed=vx*fx+vz*fz;crashSlip.set(vx-fx*speed,0,vz-fz*speed);
  if(Math.abs(speed)<.12)speed=0;
@@ -245,7 +261,7 @@ function drive(dt){
  const v=driving,asphalt=onLot(player.x,player.z)||roadAt(player.x,player.z),brake=keys.Space;
  const oldX=player.x,oldZ=player.z;
  const targetSteer=Math.max(-1,Math.min(1,(keys.KeyA?1:0)-(keys.KeyD?1:0)-padIn.lx));
- const throttle=(keys.KeyW?1:0)-(keys.KeyS?1:0);
+ const throttle=(keys.KeyW?(padOwned.KeyW?padIn.gas:1):0)-(keys.KeyS?(padOwned.KeyS?padIn.reverse:1):0);
  const tune=tuning(),power=tune?updateMotor(dt,throttle,brake,tune):1;
  const boost=tune&&workshop.boost,braking=tune?1+.18*tune.brakes:1;
  const grip=tune?tune.handling+(asphalt?0:.5*tune.terrain):0;
@@ -271,7 +287,18 @@ function drive(dt){
   const vx=-Math.sin(next)*speed+crashSlip.x,vz=-Math.cos(next)*speed+crashSlip.z;
   const x=player.x+vx*dt/n,z=player.z+vz*dt/n,hit={};
   if(!carFits(v,x,z,next,hit)){
-   crashImpact(v,vx,vz,hit);break;
+   crashImpact(v,vx,vz,hit);
+   // Spend the remaining frame sliding along the obstacle, checking corners.
+   if(hit.x!==undefined){
+    const along=vz*hit.x-vx*hit.z;
+    for(let j=i;j<n&&Math.abs(along)>.05;j++){
+     const X=player.x-hit.z*along*dt/n,Z=player.z+hit.x*along*dt/n;
+     if(!carFits(v,X,Z,yaw))break;
+     player.x=X;player.z=Z;
+     movingBodyHit(X,Z,yaw,v.w*.5,v.l*.5,speed,true);
+    }
+   }
+   break;
   }
   player.x=x;player.z=z;yaw=next;
   movingBodyHit(x,z,next,v.w*.5,v.l*.5,speed,true);

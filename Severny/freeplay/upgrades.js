@@ -83,7 +83,7 @@ function pumpHint(){
  if(workshop.fuel>=100)return bi('Бак полон · 100%','Tank full · 100%');
  if(!pumpStopped())return bi('Остановитесь у колонки','Stop in the bay to refuel');
  if(keys.KeyE)return bi('Заправка','Refuelling')+' · '+Math.floor(workshop.fuel)+'%';
- const key=usingPad?'A':'E';
+ const key=usingPad?padLabel('\u00d7','A'):'E';
  return bi('Удерживайте '+key+' · Бесплатная заправка','Hold '+key+' · Refuel for free');
 }
 function upgradeCost(key,option){

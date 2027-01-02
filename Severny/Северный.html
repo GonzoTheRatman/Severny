@@ -3,6 +3,7 @@
 <title>Северный</title>
 <style>
 body{margin:0;background:#131d2b;color:#fffaf0;overflow:hidden;font:14px Arial;user-select:none}
+body.pad :is(button,select,input):focus{outline:3px solid #ffc659!important;outline-offset:-3px;box-shadow:inset 0 0 0 4px #382816!important}
 canvas,#cover,#black,#lens{position:fixed;inset:0}
 #lens{pointer-events:none;background:radial-gradient(ellipse at 50% 46%,transparent 48%,#07102142 105%)}
 #lens.aim::after{content:'';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:4px;height:4px;border-radius:50%;background:#fff8e6d9;box-shadow:0 0 2px 1px #17191880}
@@ -233,21 +234,18 @@ body:has(#hint.motor:not(:empty)) #speech{bottom:calc(4vh + 47px)}
 #workPin[hidden]{display:block!important;opacity:0}
 #cover.off{display:none}
 
- #cover:not(.paused) #controlsBtn{display:none}
- #controlsDialog{color:var(--coal);background:var(--stock);background-image:var(--fibres);padding:clamp(14px,3vh,28px);width:min(82vw,720px);border:0;border-top:5px solid var(--coal);box-sizing:border-box;max-height:92vh}
+ #controlsDialog{color:var(--coal);background:var(--stock);background-image:var(--fibres);padding:clamp(12px,2.4vh,24px);width:min(94vw,820px);border:0;border-top:5px solid var(--coal);box-sizing:border-box;max-height:92vh;overflow:auto}
  #controlsDialog::backdrop{background:#121713b8;backdrop-filter:blur(4px)}
  #controlsDialog header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
  #controlsTitle{margin:0;font:900 clamp(21px,3.8vh,34px)/1 var(--face);letter-spacing:-.04em;text-transform:uppercase}
  #closeControls{border:0;border-radius:0;background:var(--coal);color:var(--stock);margin:0;padding:9px 18px;font:700 14px Arial}
  #closeControls:is(:hover,:focus-visible){background:var(--printed);outline:0}
- #bindingsScroll{max-height:calc(88vh - 110px);overflow:auto;scrollbar-color:var(--printed) transparent}
- #bindings{border-collapse:separate;border-spacing:0;width:100%;text-align:left;font:clamp(13px,1.7vh,16px)/1.22 Arial}
- #bindings th,#bindings td{padding:clamp(5px,.78vh,10px) 7px;border-bottom:1px solid #1c211f33}
- #bindings thead th{position:sticky;top:0;background:var(--stock);color:var(--printed);font:700 .88em/1.2 var(--type);text-transform:uppercase;letter-spacing:.04em;border-block:1px solid var(--coal)}
- #bindings td{font-family:var(--type)}
- #bindings tbody tr:hover{background:#fff7e344}
- #bindings tr.sec th{padding-top:1.1em;color:var(--printed);font:700 .82em/1.2 var(--type);text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--coal)}
-
+ #pcControls{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:18px}
+ #pcControls section{min-width:0}
+ #pcControls h3{margin:0 0 8px;font:800 19px/1.2 var(--face)}
+ #pcControls dl{display:grid;grid-template-columns:max-content 1fr;gap:7px 12px;align-items:baseline;margin:0}
+ #pcControls dt{font:700 13px/1.3 var(--type);color:var(--printed)}
+ #pcControls dd{margin:0;font:14px/1.35 Arial}
 /* Ivan's workshop • Free Roam */
 #salvageNote,#motorPanel,#workOrder{position:fixed;pointer-events:none;color:#f6edd6;background:#101b20ed;box-shadow:0 6px 24px #070d1344}
 #salvageNote{top:5vh;left:0;padding:12px 21px 12px 3vw;border-right:3px solid #ecb877;font:15px Georgia}
@@ -359,7 +357,7 @@ body:has(#hint.motor:not(:empty)) #speech{bottom:calc(4vh + 47px)}
 <div id="escort" hidden></div><div id="breath" hidden></div><div id="speech" hidden><b id="speaker"></b><span id="line"></span></div>
 <div id="film" hidden><div id="caption"><small>Западная Сибирь　 /　 Декабрь</small>Северный</div></div>
 <dialog id="restartDialog" aria-labelledby="restartHeading"><h2 id="restartHeading" data-ui="Начать историю заново?"></h2><p data-ui="Текущее сохранение будет удалено. Игра начнётся со вступительного ролика."></p><form method="dialog"><button value="cancel" autofocus data-ui="Отмена"></button><button value="restart" data-ui="Начать заново"></button></form></dialog>
-<dialog id="controlsDialog" aria-labelledby="controlsTitle"><header><h2 id="controlsTitle"></h2><button id="closeControls" autofocus></button></header><div id="bindingsScroll" tabindex="0"><table id="bindings"></table></div></dialog><div id="cover"><button id="restart" hidden data-ui="Начать заново"></button><div id="languages" role="group" aria-label="Язык / Language"><button lang="en" aria-pressed="true">English</button><button lang="ru" aria-pressed="false">Русский</button></div>
+<dialog id="controlsDialog" aria-labelledby="controlsTitle"><header><h2 id="controlsTitle"></h2><button id="closeControls" autofocus></button></header><div id="pcControls"></div></dialog><div id="cover"><button id="restart" hidden data-ui="Начать заново"></button><div id="languages" role="group" aria-label="Язык / Language"><button lang="en" aria-pressed="true">English</button><button lang="ru" aria-pressed="false">Русский</button></div>
  <div id="row"><div><div id="region">Западная Сибирь</div><h1>Северный</h1></div>
  <div id="choices"><button id="start"><svg width="17" height="23" viewBox="0 0 17 23" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="15" height="21" rx="7.5"/><path d="M8.5 5v5"/></svg><span id="label">Загрузка города…</span></button><button id="newStory"></button><button id="wander"></button><button id="newFree"></button><button id="controlsBtn"></button></div>
 </div><button id="mainMenu"></button>
@@ -616,6 +614,205 @@ $('languages').onclick=e=>{
 };
 setLanguage(language);
 const bi=(ru,en)=>language==='en'?en:ru;
+// Source: ui/controls.js
+// The title screen can show controls before the game engine loads.
+const guideDialog=$('controlsDialog');
+const pcControls=[
+ ['On foot','Пешком',[
+  ['W A S D','Move','Движение'],['Mouse','Look around','Осмотреться'],
+  ['Shift','Sprint','Бег'],['E','Interact','Взаимодействие'],
+  ['G','Pick up / put down','Взять / положить'],['P','Pack / unpack','Упаковать / достать'],
+  ['I','Inventory','Инвентарь'],['F','Flashlight','Фонарик']]],
+ ['Driving','Вождение',[
+  ['W / S','Accelerate / reverse','Газ / задний ход'],['A / D','Steer','Руль'],
+  ['Space','Brake','Тормоз'],['Shift + W','Nitro (if installed)','Нитро (после установки)'],
+  ['R','Look back','Взгляд назад'],['H','Horn','Сигнал'],['F','Headlights','Фары'],
+  ['Num 1 / 2','Cockpit / third person','Салон / вид сзади']]],
+ ['General','Общее',[
+  ['M','Map','Карта'],['C','Watch','Часы'],['K / Shift + K','Change gloves','Сменить перчатки'],
+  ['Esc','Menu / close tool','Меню / закрыть инструмент'],['F10','Pause','Пауза'],
+  ['L','Change language','Сменить язык']]]
+];
+function refreshControlsLabel(){
+ $('controlsBtn').textContent=bi('Управление','Controls');
+ $('controlsTitle').textContent=bi('Управление на ПК','PC controls');
+ $('closeControls').textContent=bi('Назад','Back');
+ const sections=pcControls.map(([en,ru,rows])=>{
+  const section=document.createElement('section'),title=document.createElement('h3'),list=document.createElement('dl');
+  title.textContent=bi(ru,en);
+  for(const [key,action,translated] of rows){
+   const term=document.createElement('dt'),description=document.createElement('dd');
+   term.textContent=key;description.textContent=bi(translated,action);
+   list.append(term,description);
+  }
+  section.append(title,list);return section;
+ });
+ $('pcControls').replaceChildren(...sections);
+}
+$('controlsBtn').onclick=()=>{
+ if(!$('cover').classList.contains('off')&&!guideDialog.open){
+  refreshControlsLabel();guideDialog.showModal();
+ }
+};
+$('closeControls').onclick=()=>guideDialog.close();
+refreshControlsLabel();
+// Source: core/controller.js
+// Standard Gamepad API layout. The title can run before the engine exists.
+let usingPad=false,sonyPad=false,padIndex=-1,padRepeat=0,padDirection=-1;
+const padIn={lx:0,ly:0,rx:0,ry:0,gas:0,reverse:0},padPrev=[],padOwned=Object.create(null);
+const fakeKey=code=>({code,key:code,repeat:false,ctrlKey:false,metaKey:false,altKey:false,preventDefault(){}});
+const padLabel=(ps,xbox)=>sonyPad?ps:xbox;
+const padArrows=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
+function stick(x,y){
+ const m=Math.hypot(x,y);
+ if(m<=.18)return [0,0];
+ const k=Math.min(1,(m-.18)/.82)/m;
+ return [x*k,y*k];
+}
+function pickPad(){
+ const pads=navigator.getGamepads?.();
+ let idle=null;
+ if(pads)for(const p of pads){
+  if(!p?.connected||p.buttons.length<16)continue;
+  if(p.buttons.some(b=>b.pressed)||p.axes.slice(0,4).some(a=>Math.abs(a)>.2))return p;
+  if(!idle||p.index===padIndex)idle=p;
+ }
+ return idle;
+}
+function padFocus(el){
+ if(!el)return;
+ el.focus({preventScroll:true});el.scrollIntoView({block:'nearest'});
+}
+function padMenu(root,dir,edge){
+ if(root===$('cover')&&!atTitle&&edge(9)){startWalk();return}
+ if(edge(1)&&root.tagName==='DIALOG'){
+  if(root.dispatchEvent(new Event('cancel',{cancelable:true})))root.close();
+  return;
+ }
+ if(dir<0&&!edge(0))return;
+ const buttons=[...root.querySelectorAll('button:enabled,select:enabled,input:enabled')].filter(el=>el.getClientRects().length);
+ if(!buttons.length)return;
+ const current=document.activeElement,i=buttons.indexOf(current);
+ if(i<0){padFocus(buttons.find(el=>el.closest('#choices'))||buttons[0]);return}
+ if(current.tagName==='SELECT'&&(dir>=2||edge(0))){
+  current.selectedIndex=(current.selectedIndex+(dir===2?-1:1)+current.length)%current.length;
+  current.dispatchEvent(new Event('change'));return;
+ }
+ if(edge(0)){
+  current.click();
+  return;
+ }
+ if(dir===3&&current.closest('#bagRows'))return padFocus($('bagActions').querySelector('button:enabled')||$('bagBulk'));
+ if(dir===2&&current.closest('#bagActions'))return padFocus($('bagRows').querySelector('.chosen'));
+ padFocus(buttons[(i+(dir===0||dir===2?-1:1)+buttons.length)%buttons.length]);
+}
+function padHold(code,wanted){
+ if(wanted&&!keys[code]){keys[code]=true;padOwned[code]=true}
+ else if(!wanted&&padOwned[code]){keys[code]=false;delete padOwned[code]}
+}
+function clearPad(){
+ if(booted)for(const code in padOwned)padHold(code,false);
+ padIn.lx=padIn.ly=padIn.rx=padIn.ry=padIn.gas=padIn.reverse=0;
+}
+function pollPad(){
+ const gp=document.hidden?null:pickPad();
+ if(!gp){
+  if(padIndex!==-1){
+   clearPad();padIndex=-1;padPrev.length=0;padDirection=-1;
+   if(usingPad&&booted&&active&&!tool&&!menuVisible()&&!missionMenu.open)pauseGame();
+   usingPad=false;document.body.classList.remove('pad');
+  }
+  return;
+ }
+ if(padIndex!==gp.index){clearPad();padPrev.length=0;padIndex=gp.index}
+ const down=i=>!!gp.buttons[i]?.pressed;
+ let presses=0;
+ for(let i=0;i<gp.buttons.length;i++){
+  if(down(i)&&!padPrev[i])presses|=1<<i;
+  padPrev[i]=down(i);
+ }
+ const edge=i=>!!(presses&(1<<i));
+ const [lx,ly]=stick(gp.axes[0]||0,gp.axes[1]||0),[rx,ry]=stick(gp.axes[2]||0,gp.axes[3]||0);
+ if(presses||lx||ly||rx||ry||gp.buttons[6].value>.05||gp.buttons[7].value>.05){
+  usingPad=true;sonyPad=/054c|dualsense|playstation|wireless controller/i.test(gp.id);
+ }
+ document.body.classList.toggle('pad',usingPad);
+ const dialog=document.querySelector('dialog[open]');
+ const menu=dialog||((atTitle||menuVisible())?$('cover'):null);
+ let dir=padArrows.findIndex((_,i)=>down(12+i));
+ if(menu&&dir<0&&Math.max(Math.abs(lx),Math.abs(ly))>.55)dir=Math.abs(lx)>Math.abs(ly)?(lx<0?2:3):(ly<0?0:1);
+ const now=performance.now();
+ if(dir!==padDirection){padDirection=dir;padRepeat=now+360}
+ else if(now<padRepeat)dir=-1;
+ else padRepeat=now+110;
+ if(menu){clearPad();if(!chosenWorld)padMenu(menu,dir,edge);return}
+ if(!booted||!active||missionMenu.open||fading){clearPad();return}
+ const press=code=>{
+  const held=keys[code];
+  onKeyDown(fakeKey(code),true);
+  if(!held&&keys[code]){
+   if(code==='KeyE'||code==='KeyF')padOwned[code]=true;
+   else keys[code]=false;
+  }
+ };
+ if(edge(9)||edge(1)&&tool){
+  clearPad();if(tool)dismissEquipment();else pauseGame();return;
+ }
+ if(lift||tool&&!travelAllowed()){
+  clearPad();
+  if(edge(1))press('Backspace');
+  else if(edge(0))press('KeyE');
+  else if(dir>=0)press(padArrows[dir]);
+  return;
+ }
+ Object.assign(padIn,{lx,ly,rx,ry});
+ const map=tool==='map';
+ if(!down(0))padHold('KeyE',false);
+ if(!down(driving?2:12))padHold('KeyF',false);
+ padHold('KeyZ',map&&down(8));
+ padHold('ShiftLeft',driving?!tool&&down(1):down(4)||down(10));
+ padHold('Space',driving&&down(4));
+ padHold('KeyR',driving&&!tool&&down(5));
+ padIn.gas=driving?gp.buttons[7].value||Number(down(7)):0;
+ padIn.reverse=driving?gp.buttons[6].value||Number(down(6)):0;
+ padHold('KeyW',padIn.gas>.05);
+ padHold('KeyS',padIn.reverse>.05);
+ if(edge(0))return press('KeyE');
+ if(edge(3)||edge(17))return press('KeyM');
+ if(edge(11))return press('KeyC');
+ if(map){
+  if(edge(2))press('Delete');
+  if(edge(5))press('KeyB');
+  if(edge(12))press('KeyT');
+  return;
+ }
+ if(tool==='watch'&&dir>=0){cycleWeather(dir===0||dir===2?-1:1);return}
+ if(driving){
+  if(edge(10))press(chase.enabled?'Numpad1':'Numpad2');
+  else if(edge(2))press('KeyF');
+  else if(edge(15))press('KeyH');
+  else if(edge(14))press('KeyJ');
+  return;
+ }
+ if(edge(1))press('Space');
+ if(edge(2))press('KeyG');
+ if(edge(5))press('KeyP');
+ if(edge(8))press(personalDoor(target)?'KeyH':'KeyK');
+ if(edge(12))press('KeyF');
+ if(edge(13))return press('KeyI');
+ if(edge(14))return press('KeyJ');
+ if(edge(15))press('KeyV');
+ if(edge(7)){if(canLaunch())launch();else startStrike(false)}
+ else if(edge(6))startStrike(true);
+}
+function padLook(dt){
+ if(!active||fading||intro||lift||(!padIn.rx&&!padIn.ry))return;
+ if(tool==='map'){moveMapCursor(padIn.rx*dt*525,padIn.ry*dt*525);return}
+ if(!lookAllowed()||story.step==='custody'||blow)return;
+ const k=2.4*dt;
+ if(driving)driverLook(padIn.rx*k,padIn.ry*k);
+ else{yaw-=padIn.rx*k;pitch=Math.max(-1.48,Math.min(1.48,pitch-padIn.ry*k))}
+}
 // Source: ui/title.js
 // The title has no renderer or world dependencies. It runs before Three.js loads.
 const WORLD=817033;
@@ -665,6 +862,7 @@ function showProgress(){
  $('loadPercent').textContent=percent;$('loadBar').style.width=percent;
 }
 function drawTitle(){
+ refreshControlsLabel();
  const cover=$('cover'),busy=!!chosenWorld||autoFilm||autoExplore&&!booted;
  cover.classList.remove('paused','off');cover.classList.add('title','ready');
  cover.classList.toggle('busy',busy);
@@ -697,7 +895,7 @@ function beginChoice(id){
  if(booted&&selectedMode){finishChoice();return}
  // Request capture during the click, while the browser still grants it.
  // The player and audio stay inactive until the selected world is ready.
- try{$('view').requestPointerLock()?.catch(()=>{})}catch{}
+ if(!usingPad)try{$('view').requestPointerLock()?.catch(()=>{})}catch{}
  if(booted)requestAnimationFrame(()=>setTimeout(finishChoice,0));
  else requestAnimationFrame(()=>setTimeout(beginBoot,0));
 }
@@ -714,7 +912,13 @@ document.addEventListener('keydown',e=>{
 titleReady=true;drawTitle();
 // Let the menu paint, then keep the main thread free until a world is chosen.
 await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
-if(!autoBoot)await bootChoice;
+if(!autoBoot){
+ function titlePad(){
+  if(chosenWorld||booted)return;
+  pollPad();requestAnimationFrame(titlePad);
+ }
+ titlePad();await bootChoice;
+}
 // Source: core/startup.js
 async function localThree(){
  const raw=atob(document.getElementById('offline').textContent.trim());
@@ -8086,7 +8290,9 @@ const zhiguli=(()=>{
   panel(rubber,0,.655,1.957,1.184,.246,.024);
   panel(slate,0,.622,-1.927,.606,.219,.045);
   tier=1;
-  for(let i=0;i<6;i++)panel(chrome,0,.558+i*.039,1.975,1.152,.012,.014);
+  zone=12;
+  for(let i=0;i<6;i++)panel(damaged&&i%2?slate:chrome,0,.558+i*.039,1.975,1.152,.012,.014,0,0,damaged?.028*(i-2):0);
+  zone=0;
   for(const x of [-.383,-.19,.19,.383])panel(slate,x,.656,1.971,.012,.218,.009);
   panel(bright,0,.66,1.988,.091,.149,.023);
   panel(red,0,.66,2.002,.071,.128,.012);
@@ -8095,8 +8301,10 @@ const zhiguli=(()=>{
   panel(chrome,0,.754,-1.936,.174,.034,.045);
   for(const end of [-1,1]){
    const y=end>0?.339:.622,z=end>0?1.965:-1.958;
-   panel(0xd7d4be,0,y,z,.51,.123,.023);
-   add(6,bright,0,y,z+end*.013,.49,.111,1,0,end<0?PI:0);
+   zone=end>0?12:48;
+   const sag=damaged?.048:0;
+   panel(0xd7d4be,0,y-sag,z,.51,.123,.023,0,0,end*sag*4);
+   add(6,bright,0,y-sag,z+end*.013,.49,.111,1,0,end<0?PI:0,sag*4);
   }
   for(const s of [-1,1]){
    tier=0;zone=0;
@@ -8111,15 +8319,19 @@ const zhiguli=(()=>{
    panel(bright,s*.707,1.425,-.217,.028,.021,1.438);
    panel(slate,s*.851,.697,.826,.029,.083,.176);
    panel(amber,s*.87,.697,.826,.018,.058,.129);
-   panel(chrome,s*.855,.958,.765,.166,.027,.039);
-   panel(slate,s*.951,1.013,.765,.191,.116,.06,0,s*.15);
-   panel(chrome,s*.954,1.013,.737,.169,.094,.023,0,s*.15);
+   zone=s<0?1:2;
+   const fold=damaged?.87:0;
+   panel(chrome,s*.855,.958,.765,.166,.027,.039,0,0,-s*fold);
+   panel(slate,s*.925,1.013-fold*.16,.765,.191,.116,.06,0,s*.15,-s*fold);
+   panel(chrome,s*.928,1.013-fold*.16,.737,.169,.094,.023,0,s*.15,-s*fold);
+   zone=s<0?4:8;
    // Bonnet swages and wiper arms.
-   panel(body,s*.61,.884,1.408,.049,.015,.782);
+   panel(body,s*.61,damaged?1.008:.884,1.408,.049,.015,.782,damaged?-.31:0);
+   zone=0;
    panel(slate,s*.371,.914,.98,.621,.017,.025,0,0,s*.035);
    panel(chrome,s*.836,.344,0,.03,.023,1.746);
    zone=s<0?1:2;
-   const crease=damaged?.104:0;
+   const crease=damaged?.14:0;
    tier=0;
    for(const e of [-1,1]){
     panel(body,s*(.791-crease*.5),.568,e*.424,.099,.445,.853,0,s*e*crease*1.17);
@@ -8132,9 +8344,9 @@ const zhiguli=(()=>{
    panel(slate,s*(.843-crease*.74),.601,-.21,.012,.436,.012);
    // Uneven scuffs follow the folded sheet metal rather than floating off it.
    for(const [z,y,len,tilt] of [[.23,.52,.39,-.08],[.14,.543,.15,-.15],[.29,.49,.21,-.055],[-.12,.496,.18,-.21]]){
-    const skin=damaged?.743+Math.abs(z)*.122:.77;
-    panel(damaged?slate:body,s*skin,y,z,.009,.014,len,tilt,s*Math.sign(z)*crease*1.17);
-    panel(damaged?chrome:body,s*skin,y+.009,z,.01,.004,len*.77,tilt,s*Math.sign(z)*crease*1.17);
+    const skin=damaged?.704+Math.abs(z)*.165:.77;
+    panel(damaged?rubber:body,s*skin,y,z,.012,.023,len*1.36,tilt,s*Math.sign(z)*crease*1.17);
+    panel(damaged?chrome:body,s*skin,y+.015,z,.014,.008,len,tilt,s*Math.sign(z)*crease*1.17);
    }
    for(const e of [-1,1]){
     tier=0;zone=0;
@@ -8154,7 +8366,12 @@ const zhiguli=(()=>{
     }
     zone=e>0?(s<0?4:8):(s<0?16:32);
     tier=0;
-    const crush=damaged?.117:0;
+    const crush=damaged?.196:0;
+    // Buckled bonnet / boot lid. Intact poses are tucked inside the shell.
+    const front=e>0,depth=front?.81:.51,mid=front?1.416:1.591;
+    const rise=damaged?(front?.12:.087):0;
+    panel(body,s*.391,damaged?.864+rise:.78,e*mid,.77,.053,depth,-e*rise*2/depth,0,-s*rise*.38);
+    panel(damaged?slate:body,s*.391,damaged?.87+2*rise:.78,e*(mid+depth*.47),.764,.023,.048,0,0,-s*rise*.38);
     panel(body,s*.769,.55,e*(1.766-crush*.41),.153,.468,.308-crush*.65,0,s*e*crush*.76);
     panel(body,s*.383,.553,e*(1.857-crush*.39),.789,.419,.101,0,s*crush*.79);
     // Each bumper half bends down and back at its outer corner.
@@ -8166,7 +8383,7 @@ const zhiguli=(()=>{
     panel(rubber,s*.527,.452-crush*.57,e*(2.041-crush*.61),.065,.194,.079,0,angle,tilt);
     if(e>0){
      tier=0;
-     const Z=1.936-crush*.5;
+     const Z=1.936-crush*.25;
      add(1,chrome,s*.701,.666,Z,.269,.111,.269,Q);
      add(1,rubber,s*.701,.666,Z+.058,.231,.016,.231,Q);
      add(1,damaged?slate:ivory,s*.701,.666,Z+.073,.199,.019,.199,Q,0,0,damaged?0:1);
@@ -8176,10 +8393,10 @@ const zhiguli=(()=>{
      for(let i=-1;i<=1;i++)panel(damaged?0x101214:0xe6dcb9,s*(.701+i*.039),.664,Z+.085,.009,.151,.006,0,0,damaged?i*.66:0);
     }else{
      tier=0;
-     const Z=-1.935+crush*.57;
+     const Z=-1.935+crush*.17;
      panel(chrome,s*.631,.64,Z,.374,.192,.065,0,0,tilt);
-     panel(red,s*.577,.64,Z-.041,.224,.15,.035,0,0,tilt,2);
-     panel(amber,s*.75,.64,Z-.04,.088,.149,.032,0,0,tilt);
+     panel(damaged?0x401c1b:red,s*.577,.64,Z-.041,.224,.15,.035,0,0,tilt,damaged?0:2);
+     panel(damaged?rubber:amber,s*.75,.64,Z-.04,.088,.149,.032,0,0,tilt);
     }
    }
   }
@@ -8231,15 +8448,16 @@ function setDents(v,mask){
  if(v.group)redrawSedan(v);
 }
 function dentCar(v,a,nx,nz,impact,lateral=0){
- if(!v||v===army||impact<2.6)return;
+ if(!v||v===army||impact<1.6)return;
  // Transform the direction toward the obstacle into the model's +Z frame.
  const side=nx*Math.cos(a)-nz*Math.sin(a),nose=nx*Math.sin(a)+nz*Math.cos(a);
  let hit=side<0?1:2;
  if(Math.abs(nose)>.69){
   const offset=Math.abs(lateral)>.16?lateral:side;
   hit=nose>0?4:16;
-  if(Math.abs(offset)<.15&&impact>6)hit*=3;
+  if(Math.abs(offset)<.21||impact>11)hit*=3;
   else if(offset>=0)hit*=2;
+  if(impact>8&&Math.abs(offset)>.38)hit|=offset<0?1:2;
  }
  setDents(v,(v.dents||0)|hit);
 }
@@ -9107,7 +9325,7 @@ function drawMap(){
  label('ПЛАН ГОРОДА',273,53,14,rust,'left');
  const location=currentBlock?tr(currentBlock.name)+tr('    /    Дом ')+currentBlock.id+tr('    /    Этаж ')+floorHere()+(flat?tr('    /    Кв. ')+flat.num:''):'Северный    /    План города';
  if(currentBlock)label(location,1039,52,16,ink,'right','Consolas');
- else label((usingPad?'View':'Z')+bi(' · Приблизить',' · Hold to inspect'),1039,52,16,ink,'right');
+ else label((usingPad?padLabel('Create','View'):'Z')+bi(' · Приблизить',' · Hold to inspect'),1039,52,16,ink,'right');
  g.save();g.translate(540,444);
  g.beginPath();g.rect(-503,-365,1006,730);g.clip();
  rect(g,'#dfdabd',-503,-365,1006,730);
@@ -10217,6 +10435,11 @@ function carContact(hit,v,x,z,a,X,Z,hw,hl,A,other=null){
  const offset=(x-X)*c-(z-Z)*s;
  hit.offset=(Math.max(-v.w/2,offset-span)+Math.min(v.w/2,offset+span))*.5;
 }
+// Landmark footprints share the same contact normals as walls and tree trunks.
+const carLandmarks=[
+ [35.5,294,23.5,9],[30,271.5,18,13.5],[-213,-250,12,8],[-73,-266,60,16],
+ [121,-263,22.5,8.5],[35,-91,11.5,5.5],[35,119,15,17],[-29,75,7,10.5],[-38,153,19,7]
+];
 function carFits(v,x,z,a,hit=null){
  const c=Math.cos(a),s=Math.sin(a),C=Math.abs(c),S=Math.abs(s);
  const w=v.w*.5+.047,d=v.l*.5+.083,W=w*C+d*S,D=w*S+d*C;
@@ -10231,7 +10454,12 @@ function carFits(v,x,z,a,hit=null){
    carContact(hit,v,x,z,a,o.x,o.z,hw,hl,o.a,o);return false;
   }
  }
- if((x>12-W&&x<59+W&&z>285-D&&z<303+D)||(x>12-W&&x<48+W&&z>258-D&&z<285+D)||(Math.abs(x+213)<12+W&&Math.abs(z+250)<8+D)||(Math.abs(x+73)<60+W&&Math.abs(z+266)<16+D)||(Math.abs(x-121)<22.5+W&&Math.abs(z+263)<8.5+D)||(Math.abs(x-35)<11.5+W&&Math.abs(z+91)<5.5+D)||(Math.abs(x-35)<15+W&&Math.abs(z-119)<17+D)||(Math.abs(x+29)<7+W&&Math.abs(z-75)<10.5+D)||(Math.abs(x+38)<19+W&&Math.abs(z-153)<7+D)||Math.abs(x)+W>=443||Math.abs(z)+D>=342)return false;
+ if(Math.abs(x)+W>=443||Math.abs(z)+D>=342)return false;
+ for(const [X,Z,hw,hl] of carLandmarks){
+  if(Math.abs(x-X)<hw+W&&Math.abs(z-Z)<hl+D){
+   carContact(hit,v,x,z,a,X,Z,hw,hl,0);return false;
+  }
+ }
  for(let j=0;j<town.boxes.length;j++){
   const o=town.boxes[j];
   if(o===v.bounds||v!==driving&&o===driving?.bounds||x+W<=o.l||x-W>=o.r||z+D<=o.b||z-D>=o.f)continue;
@@ -10245,7 +10473,10 @@ function carFits(v,x,z,a,hit=null){
 function crashImpact(v,vx,vz,hit){
  const length=Math.hypot(vx,vz)||1;
  const nx=hit.x??-vx/length,nz=hit.z??-vz/length;
- const impact=Math.max(0,-(vx*nx+vz*nz));
+ const closing=Math.max(0,-(vx*nx+vz*nz));
+ // A fast sideswipe can tear up a panel even with little inward speed.
+ const slide=Math.abs(vx*nz-vz*nx);
+ const impact=Math.max(closing,slide*.27);
  if(impact>.65){
   const power=Math.min(1,impact/13);
   crashJolt=Math.max(crashJolt,.17*Math.min(1,impact/10));
@@ -10260,12 +10491,15 @@ function crashImpact(v,vx,vz,hit){
   const other=hit.other;
   if(other){
    dentCar(other,other.npcCar?other.a+PI:other.a,-nx,-nz,impact);
-   const push=Math.min(8,impact*.55);
-   (other.crashV??=new V()).add(new V(-nx*push,0,-nz*push));
+   const push=Math.min(23,closing*.87);
+   const motion=other.crashV??=new V();
+   const impulse=Math.max(0,push+motion.x*nx+motion.z*nz);
+   motion.x-=nx*impulse;motion.z-=nz*impulse;
   }
  }
- const rebound=impact>.65?impact*(hit.other?1.12:1.24):impact;
- vx=(vx+nx*rebound)*.82;vz=(vz+nz*rebound)*.82;
+ // Keep tangential momentum. Cars give way, solid objects stop inward travel.
+ const rebound=hit.other?closing*.32:closing+(closing>4?Math.min(1.6,closing*.07):0);
+ vx+=nx*rebound;vz+=nz*rebound;
  const fx=-Math.sin(yaw),fz=-Math.cos(yaw);
  speed=vx*fx+vz*fz;crashSlip.set(vx-fx*speed,0,vz-fz*speed);
  if(Math.abs(speed)<.12)speed=0;
@@ -10332,7 +10566,7 @@ function drive(dt){
  const v=driving,asphalt=onLot(player.x,player.z)||roadAt(player.x,player.z),brake=keys.Space;
  const oldX=player.x,oldZ=player.z;
  const targetSteer=Math.max(-1,Math.min(1,(keys.KeyA?1:0)-(keys.KeyD?1:0)-padIn.lx));
- const throttle=(keys.KeyW?1:0)-(keys.KeyS?1:0);
+ const throttle=(keys.KeyW?(padOwned.KeyW?padIn.gas:1):0)-(keys.KeyS?(padOwned.KeyS?padIn.reverse:1):0);
  const tune=tuning(),power=tune?updateMotor(dt,throttle,brake,tune):1;
  const boost=tune&&workshop.boost,braking=tune?1+.18*tune.brakes:1;
  const grip=tune?tune.handling+(asphalt?0:.5*tune.terrain):0;
@@ -10358,7 +10592,18 @@ function drive(dt){
   const vx=-Math.sin(next)*speed+crashSlip.x,vz=-Math.cos(next)*speed+crashSlip.z;
   const x=player.x+vx*dt/n,z=player.z+vz*dt/n,hit={};
   if(!carFits(v,x,z,next,hit)){
-   crashImpact(v,vx,vz,hit);break;
+   crashImpact(v,vx,vz,hit);
+   // Spend the remaining frame sliding along the obstacle, checking corners.
+   if(hit.x!==undefined){
+    const along=vz*hit.x-vx*hit.z;
+    for(let j=i;j<n&&Math.abs(along)>.05;j++){
+     const X=player.x-hit.z*along*dt/n,Z=player.z+hit.x*along*dt/n;
+     if(!carFits(v,X,Z,yaw))break;
+     player.x=X;player.z=Z;
+     movingBodyHit(X,Z,yaw,v.w*.5,v.l*.5,speed,true);
+    }
+   }
+   break;
   }
   player.x=x;player.z=z;yaw=next;
   movingBodyHit(x,z,next,v.w*.5,v.l*.5,speed,true);
@@ -11323,7 +11568,7 @@ function fallTick(dt){
 }
 function balconyWalk(dt){
  const p=decks.get(balconyVisit.id),s=Math.sin(p.a),c=Math.cos(p.a);
- const dx=(keys.KeyD?1:0)-(keys.KeyA?1:0),dz=(keys.KeyS?1:0)-(keys.KeyW?1:0);
+ const dx=padIn.lx+(keys.KeyD?1:0)-(keys.KeyA?1:0),dz=padIn.ly+(keys.KeyS?1:0)-(keys.KeyW?1:0);
  const right=(player.x-p.x)*c-(player.z-p.z)*s;
  const shift=right+dt*1.36*(dx*Math.cos(yaw-p.a)+dz*Math.sin(yaw-p.a));
  const offset=Math.min(1.02,Math.max(-1.02,shift));
@@ -12671,7 +12916,7 @@ function walk(dt){
  landingDip=Math.max(0,landingDip-dt);
  if(windowFall){fallTick(dt);return}
  if(balconyVisit){balconyWalk(dt);return}
- let x=(keys.KeyD?1:0)-(keys.KeyA?1:0),z=(keys.KeyS?1:0)-(keys.KeyW?1:0);
+ let x=padIn.lx+(keys.KeyD?1:0)-(keys.KeyA?1:0),z=padIn.ly+(keys.KeyS?1:0)-(keys.KeyW?1:0);
  if(x||z){
   standUp();
   let dist=dt*(keys.ShiftLeft||keys.ShiftRight?sprintSpeed():1.55)*Math.min(1,Math.hypot(x,z)),speed=dist/Math.hypot(x,z);
@@ -13649,69 +13894,13 @@ canvas.addEventListener('mousedown',e=>{
 document.addEventListener('mouseup',e=>{if(e.button===2)keys.mapMouse=false});
 canvas.addEventListener('click',e=>{
   if(e.button!==0||!active||missionMenu.open||guideDialog.open||$('restartDialog').open)return;
-  if(document.pointerLockElement!==canvas){startWalk();return}
+  if(document.pointerLockElement!==canvas){usingPad=false;startWalk();return}
   if(playerFall)return;
   if(heldWeapon()){startStrike(false);return}
   if(canLaunch()){launch();return}
   if(canStrike()&&!(inside||town).held&&!snowPlay.held){startStrike(false);return}
   onKeyDown(fakeKey('KeyE'));
  });
-// Xbox-style controller, used only while driving. Sticks steer and look, the
-// triggers drive, and the buttons fire the same key handlers as the keyboard.
-let usingPad=false;
-const padIn={lx:0,ly:0,rx:0,ry:0},padPrev=[],padOwned=Object.create(null);
-const PAD_EDGE={0:'KeyE',2:'KeyF',3:'KeyM',11:'KeyC',12:'ArrowUp',13:'ArrowDown',14:'ArrowLeft',15:'ArrowRight'};
-const fakeKey=code=>({code,key:code,repeat:false,ctrlKey:false,metaKey:false,altKey:false,preventDefault(){}});
-function stick(x,y){
- const m=Math.hypot(x,y);
- if(m<.18)return [0,0];
- const k=Math.min(1,(m-.18)/.82)/m;
- return [x*k,y*k];
-}
-// Several pads can be connected at once (e.g. a DualSense and an Xbox pad). Use the
-// first one that is actively pressed; otherwise prefer an XInput/Xbox pad, then any.
-function pickPad(){
- const pads=[...(navigator.getGamepads?.()||[])].filter(p=>p?.connected);
- const live=p=>p.buttons.some(b=>b.pressed)||p.axes.some(a=>Math.abs(a)>.3);
- return pads.find(live)||pads.find(p=>/xinput|xbox/i.test(p.id))||pads[0]||null;
-}
-// Polled every frame, but only a driver uses the pad. Leaving the car releases it.
-function pollPad(){
- const gp=driving&&active&&!menuVisible()&&!fading&&!$('bag').open&&!missionMenu.open?pickPad():null;
- if(!gp){
-  for(const code in padOwned)if(padOwned[code]){keys[code]=false;padOwned[code]=false}
-  padIn.lx=padIn.ly=padIn.rx=padIn.ry=0;padPrev.length=0;
-  usingPad=false;
-  return;
- }
- const b=gp.buttons,down=i=>!!b[i]?.pressed,edge=i=>down(i)&&!padPrev[i];
- [padIn.lx,padIn.ly]=stick(gp.axes[0]||0,gp.axes[1]||0);
- [padIn.rx,padIn.ry]=stick(gp.axes[2]||0,gp.axes[3]||0);
- const lt=b[6]?.value||0,rt=b[7]?.value||0;
- if(padIn.lx||padIn.ly||padIn.rx||padIn.ry||lt>.3||rt>.3)usingPad=true;
- if(tool&&(edge(9)||edge(1)))dismissEquipment(); // Start or B closes the equipment.
- else if(edge(9)){pauseGame();return} // Start opens the pause menu.
- for(const i in PAD_EDGE){
-  const code=tool==='map'&&+i===2?'Delete':PAD_EDGE[i];
-  if(edge(+i)){onKeyDown(fakeKey(code),true);usingPad=true}
-  else if(padPrev[i]&&!down(+i))keys[code]=false;
- }
- if(edge(5)&&tool==='map')onKeyDown(fakeKey('KeyB'),true);
- const want={KeyZ:tool==='map'&&down(8),Space:down(4),KeyR:down(5)&&!tool,ShiftLeft:tuning()&&down(1),KeyW:rt>.3,KeyS:lt>.3};
- for(const code in want){
-  if(want[code]){keys[code]=true;padOwned[code]=true;usingPad=true}
-  else if(padOwned[code]){keys[code]=false;padOwned[code]=false}
- }
- for(let i=0;i<b.length;i++)padPrev[i]=down(i);
-}
-// Right stick: look around in the car, or move the map cursor while the map is open.
-function padLook(dt){
- if(!driving||!active)return;
- if(tool==='map'){moveMapCursor(padIn.rx*dt*525,padIn.ry*dt*525);return}
- if(fading||!lookAllowed()||lift)return;
- const k=2.4*dt;
- driverLook(padIn.rx*k,padIn.ry*k);
-}
 function onKeyDown(e,fromPad=false){
  if($('bag').open){bagKey(e);return}
  if(atTitle||doorDialog.open||!booted||$('restartDialog').open||guideDialog.open)return;
@@ -13828,7 +14017,9 @@ function onKeyDown(e,fromPad=false){
   click();saveWalk();
  }
 }
-document.addEventListener('keydown',onKeyDown);
+document.addEventListener('keydown',e=>{
+ usingPad=false;delete padOwned[e.code];onKeyDown(e);
+});
 document.addEventListener('wheel',e=>{
  if(!active||tool!=='watch'||lift||fading||!e.deltaY)return;
  e.preventDefault();cycleWeather(Math.sign(e.deltaY));
@@ -15957,7 +16148,7 @@ function captiveSound(t,dt){
  }
 }
 function cellMove(dt){
- const dx=(keys.KeyD?1:0)-(keys.KeyA?1:0),dz=(keys.KeyS?1:0)-(keys.KeyW?1:0);
+ const dx=padIn.lx+(keys.KeyD?1:0)-(keys.KeyA?1:0),dz=padIn.ly+(keys.KeyS?1:0)-(keys.KeyW?1:0);
  const f=dt*1.28/Math.max(1,Math.hypot(dx,dz)),c=Math.cos(yaw),s=Math.sin(yaw);
  const x=player.x,z=player.z;
  const clear=(u,v)=>u> -1.34&&u<1.22&&v> -1.82&&v<1.71&&
@@ -16186,7 +16377,7 @@ function sixUpdate(dt){
   noticed=Math.max(0,noticed-dt);if(!atHall()){overhearing=false;listenAge=0}
   if(story.step==='planned'&&atHall()&&!blow&&!noticed){
    const dx=chief.x-player.x,r=Math.hypot(dx,chief.z-player.z);
-   const noisy=(keys.ShiftLeft||keys.ShiftRight)&&(keys.KeyW||keys.KeyS||keys.KeyD||keys.KeyA);
+   const noisy=(keys.ShiftLeft||keys.ShiftRight)&&(padIn.lx||padIn.ly||keys.KeyW||keys.KeyS||keys.KeyD||keys.KeyA);
    if(listening())hush(dt,r,dx,noisy);
    if((r<7.3&&noisy)||(r<4&&dx<.28)||(listening()&&r<=3.1)){
     if(tool==='map')dismissEquipment();
@@ -16612,8 +16803,8 @@ function fifthUse(){
 // The last shot fades to black before the player wakes on Gagarina Street.
 let awakened=false;
 function driftGhost(dt){
- const dx=Number(!!keys.KeyD)-Number(!!keys.KeyA);
- const dz=Number(!!keys.KeyS)-Number(!!keys.KeyW);
+ const dx=padIn.lx+Number(!!keys.KeyD)-Number(!!keys.KeyA);
+ const dz=padIn.ly+Number(!!keys.KeyS)-Number(!!keys.KeyW);
  const speed=dt*(keys.ShiftLeft||keys.ShiftRight?24:9)/Math.max(1,Math.hypot(dx,dz));
  const c=Math.cos(yaw),q=Math.sin(yaw),x=player.x+(dx*c+dz*q)*speed,z=player.z+(dz*c-dx*q)*speed;
  function clear(x,z){
@@ -17405,7 +17596,7 @@ function pumpHint(){
  if(workshop.fuel>=100)return bi('Бак полон · 100%','Tank full · 100%');
  if(!pumpStopped())return bi('Остановитесь у колонки','Stop in the bay to refuel');
  if(keys.KeyE)return bi('Заправка','Refuelling')+' · '+Math.floor(workshop.fuel)+'%';
- const key=usingPad?'A':'E';
+ const key=usingPad?padLabel('\u00d7','A'):'E';
  return bi('Удерживайте '+key+' · Бесплатная заправка','Hold '+key+' · Refuel for free');
 }
 function upgradeCost(key,option){
@@ -17574,7 +17765,7 @@ function freeplayHUD(dt){
  if(motor.dataset.state===signature)return;
  motor.dataset.state=signature;
  motor.innerHTML='<strong class="'+(km>80?'over':'')+'">'+km+' <small>'+bi('км/ч','km/h')+'</small></strong>'+bi('Бак','Fuel')+' '+fuel+'%'+
- (tune.nitro?'<div class="'+(workshop.boost?'boost':'')+'">N₂O &nbsp; '+(usingPad?'B':'Shift')+' <meter min="0" max="100" value="'+nitro+'"></meter></div>':'');
+ (tune.nitro?'<div class="'+(workshop.boost?'boost':'')+'">N₂O &nbsp; '+(usingPad?padLabel('\u25cb','B'):'Shift')+' <meter min="0" max="100" value="'+nitro+'"></meter></div>':'');
 }
 // Source: ui/interface.js
 function cueMotion(el,name){
@@ -17585,92 +17776,8 @@ function cueMotion(el,name){
  el.animate(frames,{duration:name==='line'?310:240,easing:'ease-out'});
 }
 let resumed=false;
-const guideDialog=$('controlsDialog');
-function controlsGuide(){
- const t=bi;
- const left=t('Левый стик','Left stick'),cross=t('Крестовина','D-pad'),arrows=t('Стрелки','Arrows');
- const section=(ru,en)=>'<tr class="sec"><th colspan="2">'+t(ru,en)+'</th></tr>';
- const row=(ru,en,key)=>'<tr><th scope="row">'+t(ru,en)+'</th><td>'+key+'</td></tr>';
- $('controlsTitle').textContent=t('Управление','Controls');
- $('closeControls').textContent=t('Назад','Back');
- $('bindings').innerHTML='<tbody>'+
- section('Клавиатура и мышь','Keyboard and mouse')+
- row('Идти или ехать','Walk or drive','W A S D')+
- row('Бег','Run',t('Удерживать Shift','Hold Shift'))+
- row('Обзор','Look around',t('Мышь','Mouse'))+
- row('Использовать · подтвердить','Use · confirm','E')+
- row('Удар рукой или оружием','Punch or melee attack',t('Левая кнопка мыши','Left click'))+
- row('Удар ногой','Kick',t('Правая кнопка мыши','Right click'))+
- row('Взять или опустить предмет','Pick up or put down','G')+
- row('Слепить, поднять или бросить снежок','Pack, pick up or throw snowball','E')+
- row('Положить или сложить снежок · толкать шагом','Set down or stack snowball · walk into it to roll','G')+
- row('Бросить предмет','Throw held object',t('E (без оружия также ЛКМ)','E · left click for non-weapons'))+
- row('Окно · створка / прыжок через проём','Window · sash / jump through opening','E')+
- row('Балкон · дверь / прыжок у перил','Balcony · door / jump over railing','E')+
- row('Войти в душ с открытой шторкой','Step into shower with curtain open','W A S D')+
- row('Инвентарь','Inventory','I')+
- row('Упаковать · достать дома','Pack · unpack at home','P')+
- row('Своя дверь','Your door','H')+
- row('Восстановить здание','Rebuild a ruin',t('Удерживать E','Hold E'))+
- (selectedMode==='free'&&launcher.found?row('Базука','Bazooka',t('V или левая кнопка мыши','V or left click')):'')+
- (selectedMode==='free'?row('Гараж · выбор и установка','Garage · select and install',arrows+' · E'):'')+
- row('Машина · газ и тормоз','Car · accelerate and brake','W / S  ·  Space')+
- row('Руль','Steer','A / D')+
- row('Из салона · от третьего лица','Cockpit · third person',t('Цифр. блок 1 / 2','Numpad 1 / 2'))+
- (selectedMode==='free'?row('АЗС · заправить бесплатно','Gas station · refuel for free',t('Удерживать E','Hold E')):'')+
- row('Выйти из машины','Get out of car',t('E или левая кнопка мыши','E or left click'))+
- row('Взгляд назад','Look behind','R')+
- row('Сигнал','Horn','H')+
- (selectedMode==='free'&&workshop.level.nitro?row('Нитро','Nitro','Shift + W'):'')+
- row('Карта','Map','M')+
- row('Курсор на карте','Map cursor',t('Мышь или стрелки','Mouse or arrows'))+
- row('Приблизить на карте','Inspect on map',t('Z или правая кнопка мыши','Z or right mouse button'))+
- row('Автобусный маршрут','Bus line','B')+
- row('Подземные тоннели на карте','Underground tunnels on map','T')+
- (selectedMode==='free'?row('Метка маршрута','Route waypoint',t('Щелчок или E / Del','Click or E / Del')):'')+
- row('Часы','Watch','C')+
- row('Погода · с открытыми часами','Change weather · with watch open',t('Колесо мыши','Mouse wheel'))+
- row('Фонарик · фары','Flashlight · headlights','F')+
- row('Автобус · сесть или выйти','Bus · board or exit','E')+
- row('Лифт · выбор этажа','Lift · choose floor',arrows+t(' или колесо',' or wheel'))+
- (selectedMode==='free'?row('Запасы и цены · пешком','Inventory and prices · on foot','J'):'')+
- (selectedMode==='story'?row('Журнал','Journal','J  ·  ← →')+
- row('Следующая реплика','Next line',t('Пробел','Space'))+
- row('Пропустить ролик','Skip cinematic',t('E или левая кнопка мыши','E or left click')):'')+
- row('Закрыть','Close','Esc')+
- row('Пауза','Pause','F10')+
- row('Язык','Language','L')+
- section('В машине · геймпад','In car · controller')+
- row('Руль','Steer',left)+
- row('Газ · задний ход','Accelerate · reverse','RT  ·  LT')+
- row('Тормоз','Brake','LB')+
- row('Нитро','Nitro (hold)','B')+
- row('Сигнал','Horn',cross+' →')+
- row('Фары','Headlights','X')+
- row('Обзор','Look around',t('Правый стик','Right stick'))+
- row('Взгляд назад','Look behind','RB')+
- row('Выйти из машины','Get out of car','A')+
- row('Часы','Watch',t('Правый стик, нажать','Right stick click'))+
- row('Карта','Map','Y')+
- row('Курсор на карте','Map cursor',t('Правый стик','Right stick'))+
- row('Приблизить на карте','Inspect on map','View')+
- row('Автобусный маршрут на карте','Bus line on map','RB')+
- row('Закрыть карту или часы','Close map or watch','B')+
- row('Пауза','Pause','Start')+
- '</tbody>';
-}
-$('controlsBtn').onclick=()=>{
- if(!menuVisible()||!selectedMode||guideDialog.open)return;
- controlsGuide();guideDialog.showModal();$('bindingsScroll').scrollTop=0;
-};
-$('closeControls').onclick=()=>guideDialog.close();
-guideDialog.addEventListener('keydown',e=>{
- if(e.key==='ArrowDown'||e.key==='ArrowUp'){
-  e.preventDefault();$('bindingsScroll').scrollBy(0,e.key==='ArrowDown'?64:-64)
- }
-});
 function refreshTitle(){
- $('controlsBtn').textContent=bi('Управление','Controls');
+ refreshControlsLabel();
  if(!selectedMode||atTitle){drawTitle();return}
  $('cover').classList.add('paused');
  $('cover').classList.remove('title','busy');
@@ -19743,14 +19850,15 @@ console.info('Severny',blocks.length,'blocks,',registry.size,'homes,',Math.round
 let last=performance.now(),soundTimer=0,pendingSave=false;
 let resumeCaptureTimer=0,resumeCaptureRetried=false;
 function frame(now){
+ pollPad();
  if(atTitle){last=now;requestAnimationFrame(frame);return}
- if(!missionMenu.open)pollPad();
  if(!first&&!active&&!fading&&now-last<32){requestAnimationFrame(frame);return}
  if(active&&now-last<140)adjustQuality(now-last);
  if(active&&selectedMode&&!document.hidden)updateBuses(Math.max(0,(now-last)/1000));
  const dt=Math.max(0,Math.min(.052,(now-last)/1000));last=now;frameDelta=dt;
  if(active||(!inside&&!detained()))time+=dt;
  if(selectedMode==='story'&&finale()){disasterFrame(dt);requestAnimationFrame(frame);return}
+ padLook(dt);
  if(selectedMode==='story'&&detained()){
   detentionFrame(dt,Math.max(0,Math.min(.25,(now-filmLast)/1000)));filmLast=now;
   requestAnimationFrame(frame);return;
@@ -19760,7 +19868,6 @@ function frame(now){
   updateConversation(dt);
  }
  tickPlayerFall(active?dt:0);
- padLook(dt);
  if(active&&intro){
   filmTime+=Math.max(0,Math.min(.25,(now-filmLast)/1000));
   if(filmTime>=18)finishIntro();
@@ -19811,6 +19918,13 @@ progressShare=1;booted=true;setLanguage(language);
 function startWalk(retry=false){if(missionMenu.open||!selectedMode)return;
  if(!booted)return;
  soundInit();
+ if(usingPad&&!document.pointerLockElement){
+  clearTimeout(resumeCaptureTimer);resumeCaptureTimer=0;pauseRequested=false;
+  active=true;$('cover').classList.add('off');refreshTitle();resetKeys();
+  if(lift)showLift();
+  if(ac)ac.resume();
+  return;
+ }
  if(document.pointerLockElement===canvas){syncPointer();return}
  clearTimeout(resumeCaptureTimer);
  if(!retry)resumeCaptureRetried=false;

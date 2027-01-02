@@ -1,8 +1,8 @@
 // The last shot fades to black before the player wakes on Gagarina Street.
 let awakened=false;
 function driftGhost(dt){
- const dx=Number(!!keys.KeyD)-Number(!!keys.KeyA);
- const dz=Number(!!keys.KeyS)-Number(!!keys.KeyW);
+ const dx=padIn.lx+Number(!!keys.KeyD)-Number(!!keys.KeyA);
+ const dz=padIn.ly+Number(!!keys.KeyS)-Number(!!keys.KeyW);
  const speed=dt*(keys.ShiftLeft||keys.ShiftRight?24:9)/Math.max(1,Math.hypot(dx,dz));
  const c=Math.cos(yaw),q=Math.sin(yaw),x=player.x+(dx*c+dz*q)*speed,z=player.z+(dz*c-dx*q)*speed;
  function clear(x,z){

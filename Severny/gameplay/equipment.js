@@ -42,7 +42,7 @@ function drawMap(){
  label('ПЛАН ГОРОДА',273,53,14,rust,'left');
  const location=currentBlock?tr(currentBlock.name)+tr('    /    Дом ')+currentBlock.id+tr('    /    Этаж ')+floorHere()+(flat?tr('    /    Кв. ')+flat.num:''):'Северный    /    План города';
  if(currentBlock)label(location,1039,52,16,ink,'right','Consolas');
- else label((usingPad?'View':'Z')+bi(' · Приблизить',' · Hold to inspect'),1039,52,16,ink,'right');
+ else label((usingPad?padLabel('Create','View'):'Z')+bi(' · Приблизить',' · Hold to inspect'),1039,52,16,ink,'right');
  g.save();g.translate(540,444);
  g.beginPath();g.rect(-503,-365,1006,730);g.clip();
  rect(g,'#dfdabd',-503,-365,1006,730);

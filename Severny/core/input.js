@@ -28,69 +28,13 @@ canvas.addEventListener('mousedown',e=>{
 document.addEventListener('mouseup',e=>{if(e.button===2)keys.mapMouse=false});
 canvas.addEventListener('click',e=>{
   if(e.button!==0||!active||missionMenu.open||guideDialog.open||$('restartDialog').open)return;
-  if(document.pointerLockElement!==canvas){startWalk();return}
+  if(document.pointerLockElement!==canvas){usingPad=false;startWalk();return}
   if(playerFall)return;
   if(heldWeapon()){startStrike(false);return}
   if(canLaunch()){launch();return}
   if(canStrike()&&!(inside||town).held&&!snowPlay.held){startStrike(false);return}
   onKeyDown(fakeKey('KeyE'));
  });
-// Xbox-style controller, used only while driving. Sticks steer and look, the
-// triggers drive, and the buttons fire the same key handlers as the keyboard.
-let usingPad=false;
-const padIn={lx:0,ly:0,rx:0,ry:0},padPrev=[],padOwned=Object.create(null);
-const PAD_EDGE={0:'KeyE',2:'KeyF',3:'KeyM',11:'KeyC',12:'ArrowUp',13:'ArrowDown',14:'ArrowLeft',15:'ArrowRight'};
-const fakeKey=code=>({code,key:code,repeat:false,ctrlKey:false,metaKey:false,altKey:false,preventDefault(){}});
-function stick(x,y){
- const m=Math.hypot(x,y);
- if(m<.18)return [0,0];
- const k=Math.min(1,(m-.18)/.82)/m;
- return [x*k,y*k];
-}
-// Several pads can be connected at once (e.g. a DualSense and an Xbox pad). Use the
-// first one that is actively pressed; otherwise prefer an XInput/Xbox pad, then any.
-function pickPad(){
- const pads=[...(navigator.getGamepads?.()||[])].filter(p=>p?.connected);
- const live=p=>p.buttons.some(b=>b.pressed)||p.axes.some(a=>Math.abs(a)>.3);
- return pads.find(live)||pads.find(p=>/xinput|xbox/i.test(p.id))||pads[0]||null;
-}
-// Polled every frame, but only a driver uses the pad. Leaving the car releases it.
-function pollPad(){
- const gp=driving&&active&&!menuVisible()&&!fading&&!$('bag').open&&!missionMenu.open?pickPad():null;
- if(!gp){
-  for(const code in padOwned)if(padOwned[code]){keys[code]=false;padOwned[code]=false}
-  padIn.lx=padIn.ly=padIn.rx=padIn.ry=0;padPrev.length=0;
-  usingPad=false;
-  return;
- }
- const b=gp.buttons,down=i=>!!b[i]?.pressed,edge=i=>down(i)&&!padPrev[i];
- [padIn.lx,padIn.ly]=stick(gp.axes[0]||0,gp.axes[1]||0);
- [padIn.rx,padIn.ry]=stick(gp.axes[2]||0,gp.axes[3]||0);
- const lt=b[6]?.value||0,rt=b[7]?.value||0;
- if(padIn.lx||padIn.ly||padIn.rx||padIn.ry||lt>.3||rt>.3)usingPad=true;
- if(tool&&(edge(9)||edge(1)))dismissEquipment(); // Start or B closes the equipment.
- else if(edge(9)){pauseGame();return} // Start opens the pause menu.
- for(const i in PAD_EDGE){
-  const code=tool==='map'&&+i===2?'Delete':PAD_EDGE[i];
-  if(edge(+i)){onKeyDown(fakeKey(code),true);usingPad=true}
-  else if(padPrev[i]&&!down(+i))keys[code]=false;
- }
- if(edge(5)&&tool==='map')onKeyDown(fakeKey('KeyB'),true);
- const want={KeyZ:tool==='map'&&down(8),Space:down(4),KeyR:down(5)&&!tool,ShiftLeft:tuning()&&down(1),KeyW:rt>.3,KeyS:lt>.3};
- for(const code in want){
-  if(want[code]){keys[code]=true;padOwned[code]=true;usingPad=true}
-  else if(padOwned[code]){keys[code]=false;padOwned[code]=false}
- }
- for(let i=0;i<b.length;i++)padPrev[i]=down(i);
-}
-// Right stick: look around in the car, or move the map cursor while the map is open.
-function padLook(dt){
- if(!driving||!active)return;
- if(tool==='map'){moveMapCursor(padIn.rx*dt*525,padIn.ry*dt*525);return}
- if(fading||!lookAllowed()||lift)return;
- const k=2.4*dt;
- driverLook(padIn.rx*k,padIn.ry*k);
-}
 function onKeyDown(e,fromPad=false){
  if($('bag').open){bagKey(e);return}
  if(atTitle||doorDialog.open||!booted||$('restartDialog').open||guideDialog.open)return;
@@ -207,7 +151,9 @@ function onKeyDown(e,fromPad=false){
   click();saveWalk();
  }
 }
-document.addEventListener('keydown',onKeyDown);
+document.addEventListener('keydown',e=>{
+ usingPad=false;delete padOwned[e.code];onKeyDown(e);
+});
 document.addEventListener('wheel',e=>{
  if(!active||tool!=='watch'||lift||fading||!e.deltaY)return;
  e.preventDefault();cycleWeather(Math.sign(e.deltaY));

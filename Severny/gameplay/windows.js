@@ -99,7 +99,7 @@ function fallTick(dt){
 }
 function balconyWalk(dt){
  const p=decks.get(balconyVisit.id),s=Math.sin(p.a),c=Math.cos(p.a);
- const dx=(keys.KeyD?1:0)-(keys.KeyA?1:0),dz=(keys.KeyS?1:0)-(keys.KeyW?1:0);
+ const dx=padIn.lx+(keys.KeyD?1:0)-(keys.KeyA?1:0),dz=padIn.ly+(keys.KeyS?1:0)-(keys.KeyW?1:0);
  const right=(player.x-p.x)*c-(player.z-p.z)*s;
  const shift=right+dt*1.36*(dx*Math.cos(yaw-p.a)+dz*Math.sin(yaw-p.a));
  const offset=Math.min(1.02,Math.max(-1.02,shift));
