@@ -1,6 +1,8 @@
 console.info('Severny',blocks.length,'blocks,',registry.size,'homes,',Math.round(performance.now()-start),'ms');
 let last=performance.now(),soundTimer=0,pendingSave=false;
+let resumeCaptureTimer=0,resumeCaptureRetried=false;
 function frame(now){
+ if(atTitle){last=now;requestAnimationFrame(frame);return}
  if(!missionMenu.open)pollPad();
  if(!first&&!active&&!fading&&now-last<32){requestAnimationFrame(frame);return}
  if(active&&now-last<140)adjustQuality(now-last);
@@ -9,7 +11,6 @@ function frame(now){
  if(active||(!inside&&!detained()))time+=dt;
  if(selectedMode==='story'&&finale()){disasterFrame(dt);requestAnimationFrame(frame);return}
  if(selectedMode==='story'&&detained()){
-  if(story.step==='prison')padLook(dt);
   detentionFrame(dt,Math.max(0,Math.min(.25,(now-filmLast)/1000)));filmLast=now;
   requestAnimationFrame(frame);return;
  }
@@ -17,13 +18,15 @@ function frame(now){
   yardFrame(dt);
   updateConversation(dt);
  }
- if(!blow)padLook(dt);
+ tickPlayerFall(active?dt:0);
+ padLook(dt);
  if(active&&intro){
   filmTime+=Math.max(0,Math.min(.25,(now-filmLast)/1000));
   if(filmTime>=18)finishIntro();
   else shot(filmTime);
  }else if(active&&!fading){
-  if(lift)runLift(dt);else if(!tool){if(driving)drive(dt);else if(riding)busPrompt();else if(!blow)walk(dt)}
+  if(lift)runLift(dt);else if(travelAllowed()){if(driving)drive(dt);else if(riding)busPrompt();else if(!blow&&!playerFall)walk(dt)}
+  updateCrashCars(dt);
   updateHouse(dt);
   weather(dt);soundTimer-=dt;if(soundTimer<=0){audio();soundTimer=.084}
   saveAge+=dt;if(saveAge>=1&&(story.started||selectedMode==='free')){
@@ -36,41 +39,55 @@ function frame(now){
  }
  filmLast=now;
  if(active&&intro&&(soundTimer-=dt)<=0){audio();soundTimer=.084}
- if(tool==='map'&&transit.map&&active)updateBusMap();
+ busPanelUpdate();
  decorHUD();
  pose();
- if(active&&!tool&&!fading)updateProps(inside,dt);
+ updateStrike(dt);
+ updateSnowPlay(active&&!fading&&travelAllowed()?dt:0);
+ if(active&&travelAllowed()&&!fading)updateProps(inside||town,dt);
  if(selectedMode==='free')launcherFrame(active?dt:0);
- $('lens').classList.toggle('aim',!!(active&&canLaunch()||active&&flat&&!tool&&!fading&&!inside?.seated&&(target?.type==='house'||target?.type==='prop'||target?.type==='salvage')));
+ $('lens').classList.toggle('aim',!!(active&&canLaunch()||active&&((inside||town).props||target?.stock)&&!tool&&!fading&&!inside?.seated&&(target?.type==='house'||target?.type==='prop'||target?.type==='salvage')));
  if(selectedMode==='story'){threadObjects(dt);sixUpdate(dt)}
- daylight(active&&!intro&&!fading?dt:0);life();
+ daylight(active&&!intro&&!fading?dt:0);beginResidentFrame(active&&!intro&&!fading?dt:0);life();
  if(selectedMode==='story')storyUI(dt);
  if(selectedMode==='free'){freeplayHUD(dt);guideRoad()}
  const w=inside||town;illumination(w,lift?carEye:player);cull(w);
- renderView(w);drawWrist(dt);requestAnimationFrame(frame);
+ renderView(w);drawWrist(dt);drawHeldMap(dt);drawStrike();requestAnimationFrame(frame);
 }
 await loading('Шейдеры',.692);
-await prepareStreets();prepareSun();await prepareWrist();await prepareHomes();
+await prepareStreets();prepareSun();await prepareWrist();await prepareHeldMap();await prepareHomes();await prepareRuntimeGraphics();
 last=performance.now();frame(last);
 
-$('loadBar').style.width='100%';$('loader').classList.add('done');
-$('label').textContent=resumed?'Продолжить':'Начать историю';
-booted=true;setLanguage(language);padReady=true;
+progressShare=1;booted=true;setLanguage(language);
  try{
   if(sessionStorage.getItem(afterlifeKey)){
    sessionStorage.removeItem(afterlifeKey);autoFilm=false;selectMode('free');
   }
  }catch{}
+ if(chosenWorld)finishChoice();
  if(autoFilm)selectMode('story');
  if(autoFilm){active=true;filmLast=performance.now();$('cover').classList.add('off')}
-function startWalk(){if(missionMenu.open||!selectedMode)return;
+function startWalk(retry=false){if(missionMenu.open||!selectedMode)return;
  if(!booted)return;
- const lock=canvas.requestPointerLock();
- if(lock&&lock.catch)lock.catch(error=>console.warn('Pointer lock refused',error));
  soundInit();
+ if(document.pointerLockElement===canvas){syncPointer();return}
+ clearTimeout(resumeCaptureTimer);
+ if(!retry)resumeCaptureRetried=false;
+ // Escape briefly blocks capture in Chromium. Keep the Resume click's
+ // activation and request once that cooldown has elapsed.
+ const capture=()=>{
+  resumeCaptureTimer=0;
+  if(document.pointerLockElement===canvas||atTitle||missionMenu.open||guideDialog.open||$('restartDialog').open||document.hidden||pauseRequested)return;
+  try{canvas.requestPointerLock()?.catch(()=>{})}catch{}
+ };
+ const delay=Math.max(0,1300-(performance.now()-pointerUnlockedAt));
+ if(delay)resumeCaptureTimer=setTimeout(capture,delay);else capture();
 }
 // Browsers can refuse a lock silently; say so on the menu instead of doing nothing.
 document.addEventListener('pointerlockerror',()=>{
- if(booted&&!active&&$('start').style.display!=='none')$('label').textContent=tr('Повторить попытку');
+ if(booted&&selectedMode&&!atTitle&&!resumeCaptureTimer&&!resumeCaptureRetried){
+  resumeCaptureRetried=true;
+  resumeCaptureTimer=setTimeout(()=>{resumeCaptureTimer=0;startWalk(true)},1300);
+ }
 });
 refreshTitle();

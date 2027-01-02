@@ -1,9 +1,11 @@
-// v2: car indices changed when roadside parking was thinned, so older saves are not loaded.
-const visited=new Set(),campaignKey='severny.story.'+WORLD+'.v2';
-const modeKey=campaignKey+'.selector',practiceKey=campaignKey+'.jump';
+const visited=new Set();
 let restoring=false,saveAge=0,saveBlocked=false;
-let practice=false;try{practice=sessionStorage.getItem(modeKey)==='1'}catch{}
-const saveKey=practice?practiceKey:campaignKey;
+function restoreLights(data,wasDriving){
+ // Older saves had one switch. Give it to the device in use at save time.
+ const legacyDrive=data.headlights==null&&wasDriving;
+ headlights=legacyDrive?!!data.flash:!!data.headlights;
+ flash=!legacyDrive&&!!data.flash;
+}
 // Browser save. Store the room address and local pose, never serialized meshes.
 // Rebuild the correct stairwell/flat first, then reinstate its local coordinates.
 function storageUnavailable(){
@@ -11,10 +13,10 @@ function storageUnavailable(){
  $('saveWarning').textContent=tr('Хранилище браузера недоступно. Прогресс сохранится только до конца этой сессии.');
 }
 function walkSnapshot(){return {
-   decor:rememberHome(),grandmaAddress:GRAN,homeLayout:registry.get(OWN_FLAT).signature,story,parked:cars.filter(v=>v.moved&&v!==driving).map(v=>[v.id,v.x,v.z,v.a]),
+   gloves:gloves.id,decor:rememberHome(),inventory,grandmaAddress:GRAN,homeLayout:registry.get(OWN_FLAT).signature,story,dents:saveDents(),parked:cars.filter(v=>v.moved&&v!==driving).map(v=>[v.id,v.x,v.z,v.a]),
    carIndex:ownCar.id,driving:driving?.id??null,
    visited:[...visited],door:inside?exteriorDoor.id:null,flat:flat?.id??null,
-   schoolBuilt:true,schoolWing:true,schoolX,position:travelPosition(),yaw,pitch,hour,time,flash,wx,wxManual,civilDay,forecast:forecast.state(),lift,tool,
+   schoolBuilt:true,schoolWing:true,schoolX,position:travelPosition(),balconyVisit,windowFall,yaw,pitch,hour,time,flash,headlights,wx,civilDay,forecast:forecast.state(),lift,tool,
    drift:U.cloudDrift.value.toArray(),flakes:fall.value.toArray(),snow:U.accumulation.value
   }}
 function saveWalk(){
@@ -35,7 +37,7 @@ function resumeWalk(){
   if(!Array.isArray(data.position)||data.position.length!==3||!data.position.every(Number.isFinite))return false;
   if(!data.story?.started||!steps[data.story.step])return false;
   if(!data.grandmaAddress&&data.flat)data.flat=movedFlat(data.flat);
-  readDecor(data.decor);
+  wearGloves(data.gloves);readDecor(data.decor);readInventory(data.inventory,data.civilDay);
   Object.assign(story,data.story);
   if(story.step==='done')story.step='dress';
   if(story.step==='card'){story.step='tools';story.chiefDown=true}
@@ -62,9 +64,12 @@ function resumeWalk(){
    const v=savedVehicle(id);
    if(v&&[x,z,a].every(Number.isFinite))relocate(v,x,z,a);
   }
+  restoreDents(data.dents);
+  civilDay=data.civilDay??0;
   if(d)changeDoor(d);
   if(apartment)changeDoor({type:'flat',id:apartment.id});
-  player.fromArray(data.position);
+  restoreBelongings(town);
+  player.fromArray(data.position);restoreGateClearance();restoreWindowTravel(data);
   // An old pose can now be inside a moved wardrobe or partition. Preserve
   // the saved pose unless it would trap the player inside the new geometry.
   const obstructed=apartment&&inside.boxes.some(b=>
@@ -89,9 +94,9 @@ function resumeWalk(){
   // A save from the walk-through version can sit in the closed doorway.
   if(!d&&Math.abs(player.x+22.16)<.4&&Math.abs(player.z-75)<1.45)
    player.x=player.x< -22.16?-22.68:-21.64;
-  yaw=data.yaw;pitch=data.pitch;hour=data.hour;time=data.time;civilDay=data.civilDay??0;flash=data.flash;
+  yaw=data.yaw;pitch=data.pitch;hour=data.hour;time=data.time;restoreLights(data,data.driving!=null);
   if(!d&&savedVehicle(data.driving))startCar(savedVehicle(data.driving),true);
-  Object.assign(wx,data.wx);if(data.wxManual)Object.assign(wxManual,data.wxManual);forecast.restore(data.forecast);weather(0);
+  Object.assign(wx,data.wx);forecast.restore(data.forecast);weather(0);
   U.cloudDrift.value.fromArray(data.drift);fall.value.fromArray(data.flakes);U.accumulation.value=data.snow;
   if(d&&!flat&&data.lift&&liftWorks(currentBlock)){
    lift=data.lift;paintButtons();
@@ -102,5 +107,3 @@ function resumeWalk(){
   return false;
  }finally{restoring=false}
 }
-const replayKey=saveKey+'.replay';
-try{autoFilm=sessionStorage.getItem(replayKey)==='1';sessionStorage.removeItem(replayKey)}catch{}

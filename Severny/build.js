@@ -6,12 +6,12 @@ process.chdir(__dirname);
 
 // Order matters for top-level initializers, particularly materials and the town.
 const sources = [
-  'ui/languages', 'core/startup', 'core/engine',
-  'world/town', 'world/buildings', 'world/landmarks', 'world/shops',
+  'ui/languages', 'ui/title', 'core/startup', 'core/engine',
+  'world/town', 'world/filling-station', 'world/buildings', 'world/landmarks', 'world/shops',
   'world/culture', 'world/school', 'world/post-office', 'world/power-station',
-  'world/landings', 'world/interiors', 'world/furniture', 'world/apartments', 'world/environment',
-  'core/saves', 'gameplay/equipment', 'gameplay/navigation', 'gameplay/buses', 'gameplay/elevators',
-  'gameplay/vehicles', 'gameplay/household', 'gameplay/props', 'gameplay/home', 'gameplay/player', 'core/input', 'core/audio',
+  'world/landings', 'world/interiors', 'world/cellars', 'world/gallery', 'world/prints', 'world/furniture', 'world/zhiguli', 'world/wares', 'world/apartments', 'world/environment',
+  'core/saves', 'gameplay/gloves', 'gameplay/equipment', 'gameplay/held-map', 'gameplay/navigation', 'gameplay/buses', 'gameplay/elevators',
+  'gameplay/vehicles', 'gameplay/chase-camera', 'gameplay/dashboard', 'gameplay/household', 'gameplay/water', 'gameplay/windows', 'gameplay/props', 'gameplay/public-items', 'gameplay/home', 'gameplay/items', 'gameplay/inventory', 'gameplay/workbench', 'ui/inventory', 'gameplay/player', 'gameplay/snow', 'gameplay/ragdolls', 'gameplay/reactions', 'gameplay/melee', 'gameplay/strikes', 'core/input', 'core/audio',
   'freeplay/garage', 'gameplay/rebuilding', 'freeplay/launcher', 'core/renderer',
   'story/chapters-1-3', 'story/story', 'story/cinematics',
   'story/chapters-4-6', 'story/afterlife', 'story/errands', 'story/interactions', 'story/mission-select',
@@ -35,6 +35,7 @@ function insert(marker, value) {
 }
 insert('<meta http-equiv="refresh" content="0;url=' + output + '">\n', '');
 insert('<link rel="stylesheet" href="style.css">', '<style>\n' + read('style.css') + '</style>');
+insert('@titleCity', fs.readFileSync('ui/title-city.jpg').toString('base64'));
 const three = fs.readFileSync('vendor/three.module.js.gz');
 gunzipSync(three); // Reject corrupt offline builds.
 insert('@three', three.toString('base64'));

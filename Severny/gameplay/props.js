@@ -2,16 +2,8 @@
 // Only a grabbed or disturbed object enters the simulation.
 const propBounds=new T.Box3(),pieceBounds=new T.Box3(),propPiece=new T.Matrix4();
 const fragileProps=new Set(['mug','glass','bottle','vase','plant','bowl','plate']);
-const softProps=new Set(['pillow','linen','hat']);
-function loose(kind,draw,gate=null){
- if(!kind||!build?.props)return draw();
- const w=build,first=w.actions.length,lights=w.lights.length;
- const b={type:'prop',kind,parts:[],gate:gate||w.enclosure,transform:new T.Matrix4(),
-  orientation:new T.Quaternion(),velocity:new V(),spin:new V(),soft:softProps.has(kind),
-  fragile:fragileProps.has(kind),wet:['mug','bottle','teapot','vase'].includes(kind)};
- b.key=flat?.id+':'+w.props.length+':'+kind;
- b.recipe={kind,draw,x:ox,z:oz,a:angle,home,timber,cloth,state:home.r.state()};
- movingParts(b,draw,null);
+const softProps=new Set(['pillow','linen','hat','coat']);
+function measureProp(b){
  propBounds.makeEmpty();
  for(const part of b.parts){
   const {p,rest}=part,{geo,mat}=p.batch;
@@ -26,6 +18,22 @@ function loose(kind,draw,gate=null){
  b.point=propBounds.getCenter(new V());b.origin=b.point.clone();
  b.half=propBounds.getSize(new V()).multiplyScalar(.5).max(new V(.024,.024,.024));
  b.extent=b.half.clone();b.radius=Math.min(.33,b.half.length()*.75);
+ return true;
+}
+function loose(kind,draw,gate=null,wallArt=false,mountYaw=null){
+ if(build===town&&stockSite&&kind)return publicItem(kind,draw);
+ if(!kind||!build?.props)return draw();
+ const w=build,first=w.actions.length,lights=w.lights.length;
+ const b={type:'prop',kind,wallArt,mountYaw,parts:[],gate:gate||w.enclosure,transform:new T.Matrix4(),
+  orientation:new T.Quaternion(),velocity:new V(),spin:new V(),soft:softProps.has(kind),
+  fragile:fragileProps.has(kind),wet:['mug','bottle','teapot','vase'].includes(kind)};
+ // New wall art has its own slots so existing belongings keep their save IDs.
+ const artCount=w.props.filter(p=>p.wallArt===true).length,clockCount=w.props.filter(p=>p.wallArt==='clock').length;
+ const slot=wallArt==='clock'?'clock-'+clockCount:wallArt?'wall-'+artCount:w.props.length-artCount-clockCount;
+ b.key=(w.cellarId||flat?.id)+':'+slot+':'+kind;
+ if(!w.cellarId)b.recipe={kind,draw,x:ox,z:oz,a:angle,home,timber,cloth,state:home.r.state(),mountYaw};
+ movingParts(b,draw,null);
+ if(!measureProp(b))return;
  b.mass=b.soft?.32:Math.min(3,.19+b.half.lengthSq()*6);
  b.controls=w.actions.slice(first);
  for(const d of b.controls){d.owner=b;d.anchor=d.point.clone()}
@@ -33,9 +41,10 @@ function loose(kind,draw,gate=null){
  w.props.push(b);
 }
 function propPose(b){
+ b.itemGroup?.sphere.center.copy(b.point);
  const m=b.transform.makeRotationFromQuaternion(b.orientation);
  const pos=propOffset.copy(b.origin).applyMatrix4(m).negate().add(b.point);
- if(b.broken||b.packed)pos.y-=80;
+ if(b.broken||b.packed||b===heldWeapon())pos.y-=80;
  m.setPosition(pos);
  for(const {p,start,rest} of b.parts){
   for(let i=0;i<rest.length;i+=16){
@@ -57,27 +66,70 @@ function propPose(b){
 const propOffset=new V(),propTurn=new T.Quaternion(),propAxis=new V(),propBasis=new T.Matrix4();
 function propOpen(b){return !b.packed&&!b.broken&&(!b.gate||b.gate.on&&b.gate.t>.84)}
 function grabProp(b){
- if(!propOpen(b)||inside.seated)return;
- b.touched=true;b.gate=null;b.velocity.setScalar(0);b.spin.setScalar(0);b.orientation.identity();
- b.extent.copy(b.half);inside.moving.delete(b);inside.held=b;
+ if(!propOpen(b)||inside?.seated)return;
+ if(b.stock){b=takeStock(b);if(!b)return}
+ b.touched=true;b.mounted=false;b.gate=null;b.velocity.setScalar(0);b.spin.setScalar(0);b.orientation.identity();
+ b.extent.copy(b.half);(inside||town).moving.delete(b);(inside||town).held=b;
  target=null;click();
 }
 function releaseProp(throwIt){
- const b=inside.held;
- inside.held=null;inside.moving.add(b);b.age=0;
+ const w=inside||town,b=w.held;
+ w.held=null;b.mounted=false;w.moving.add(b);b.age=0;
+ if(throwIt&&meleeWeapons[b.kind])melee.trackUntil=time+2.5;
  camera.getWorldDirection(b.velocity).multiplyScalar(throwIt?10/Math.sqrt(1+b.mass):.35);
+ b.launched=throwIt;
  if(throwIt){
   b.velocity.y+=1.02;b.spin.set(-6.3,2.1,3.8).multiplyScalar(1/Math.sqrt(1+b.mass));
   pulse('noise',0,0,780,.115,.22);
  }
  target=null;$('hint').textContent='';
 }
+const mountRay=new V(),mountUp=new V(0,1,0);
+function wallMount(b){
+ if(!inside?.walls||b.mountYaw==null||inside.held!==b)return null;
+ const eye=camera.position,dir=camera.getWorldDirection(mountRay);
+ const walls=inside.mountWalls||inside.walls;
+ let best=null,nearest=2.35;
+ for(const wall of walls){
+  const width=wall.r-wall.l,depth=wall.f-wall.b;
+  if(Math.min(width,depth)>.25||Math.max(width,depth)<.42||wall.top-wall.y<1.6)continue;
+  const axis=width<depth?'x':'z',across=axis==='x'?'z':'x';
+  if(Math.abs(dir[axis])<.28)continue;
+  const sign=dir[axis]>0?-1:1;
+  const plane=axis==='x'?(sign<0?wall.l:wall.r):(sign<0?wall.b:wall.f);
+  const t=(plane-eye[axis])/dir[axis];
+  if(t<.2||t>=nearest||Math.abs(b.point[axis]-plane)>.95)continue;
+  const facing=axis==='x'?sign*Q:sign>0?0:PI;
+  const yaw=facing-b.mountYaw,c=Math.abs(Math.cos(yaw)),s=Math.abs(Math.sin(yaw));
+  const h=new V(c*b.half.x+s*b.half.z,b.half.y,s*b.half.x+c*b.half.z);
+  const p=new V().copy(eye).addScaledVector(dir,t);
+  const low=axis==='x'?wall.b:wall.l,high=axis==='x'?wall.f:wall.r;
+  const ceiling=flat?inside.ceiling:Math.min(wall.top,inside.ceiling);
+  if(p[across]-h[across]<low+.025||p[across]+h[across]>high-.025||p.y-h.y<wall.y+.15||p.y+h.y>ceiling-.12)continue;
+  p[axis]=plane+sign*(h[axis]+.027);
+  if(!clearHouseView(p))continue;
+  const bounds=new T.Box3(p.clone().sub(h),p.clone().add(h)).expandByScalar(.07);
+  if(flat&&inside.bays?.some(bay=>bounds.intersectsBox(bay)))continue;
+  if(flat&&axis==='z'&&wall.b>5.3&&Math.abs(p.x)<h.x+.7&&p.y-h.y<2.25)continue;
+  if(inside.obstacles?.some(o=>o!==wall&&p.x+h.x>o.l&&p.x-h.x<o.r&&p.z+h.z>o.b&&p.z-h.z<o.f&&p.y+h.y>o.y&&p.y-h.y<o.top))continue;
+  if(inside.props.some(o=>o!==b&&!o.packed&&!o.broken&&Math.abs(p.x-o.point.x)<h.x+o.extent.x&&Math.abs(p.y-o.point.y)<h.y+o.extent.y&&Math.abs(p.z-o.point.z)<h.z+o.extent.z))continue;
+  nearest=t;best={p,yaw};
+ }
+ return best;
+}
+function rehangProp(b){
+ const mount=wallMount(b);if(!mount)return false;
+ inside.held=null;inside.moving.delete(b);b.point.copy(mount.p);
+ b.orientation.setFromAxisAngle(mountUp,mount.yaw);b.velocity.setScalar(0);b.spin.setScalar(0);
+ b.mounted=b.touched=true;b.launched=false;propSize(b);propPose(b);
+ target=null;$('hint').textContent='';click();saveWalk();return true;
+}
 function propHint(b){
- const key=usingPad?'RB':'G',use=usingPad?'A':'E';
+ const key='G',use='E';
  target=b;
- $('hint').textContent=b===inside.held?
-  use+'  '+bi('Бросить','Throw')+'   /   '+key+'  '+bi('Опустить','Drop')+(flat.id===OWN_FLAT?'':'   /   P  '+bi('Упаковать','Pack for home')):
-  key+'  '+bi('Взять в руки','Pick up');
+ $('hint').textContent=b===(inside||town).held?
+  (meleeWeapons[b.kind]?bi('ЛКМ  Ударить   /   ','LMB  Attack   /   '):'')+use+'  '+(wallMount(b)?bi('Повесить на стену','Hang on wall'):bi('Бросить','Throw'))+'   /   '+key+'  '+bi('Опустить','Drop')+'   /   P  '+bi('Упаковать','Pack'):
+  key+'  '+bi('Взять в руки','Pick up')+(b.stock?' · '+itemName(b):'');
 }
 
 // Allocate a bounded set of fragments and liquid marks with the room. No
@@ -104,12 +156,12 @@ function fragmentPose(e){
  p.slot=-1;p.batch.dirty=true;
 }
 function scatter(b,liquid){
- const pool=liquid?inside.drops:inside.chips,r=rng('debris',pool.cursor,b.kind,time);
+ const pool=liquid?(inside||town).drops:(inside||town).chips,r=rng('debris',pool.cursor,b.kind,time);
  for(let j=0;j<(liquid?9:13);j++){
   const e=pool.items[pool.cursor++%pool.items.length],s=.023+r()*.053;
   e.pos.copy(b.point);e.v.set((r()-.5)*3,r()*1.87,(r()-.5)*3);
   if(liquid)e.v.multiplyScalar(j<4?.19:.74);
-  e.a=r()*PI;e.live=true;e.scale=j<4?.26+r()*.17:.064+r()*.085;
+  e.a=r()*PI;e.live=true;e.blood=false;e.scale=j<4?.26+r()*.17:.064+r()*.085;
   e.size.set(s,liquid?s:.017,s*.62);
   const color=liquid?(b.kind==='mug'||b.kind==='teapot'?0x69412a:0x719398):
    b.kind==='bottle'?0x547462:b.kind==='plant'?0xa55939:j%4?0xdedacc:0x7797a2;
@@ -121,13 +173,24 @@ function scatter(b,liquid){
 function updateFragments(w,dt){
  for(const e of w.effects){
   if(!e.live)continue;
-  const old=e.pos.y;
+  const old=e.pos.y,oldX=e.pos.x,oldZ=e.pos.z;
   e.v.y-=10*dt;e.pos.addScaledVector(e.v,dt);
-  let y=.035;
+  let y=(w===town?groundLevel(e.pos.x,e.pos.z):w.base||0)+.035;
   for(const o of w.obstacles){
    if(e.pos.x<o.l||e.pos.x>o.r||e.pos.z<o.b||e.pos.z>o.f)continue;
    if(o.top<=old+.015)y=Math.max(y,o.top+.008);
-   else if(o.y<e.pos.y){e.pos.x-=e.v.x*dt;e.pos.z-=e.v.z*dt;e.v.x=e.v.z=0}
+   else if(o.y<e.pos.y){
+    if(e.blood&&(oldX<o.l||oldX>o.r||oldZ<o.b||oldZ>o.f)){
+     e.live=false;e.a=0;
+     if(oldX<o.l||oldX>o.r){
+      e.pos.x=oldX<o.l?o.l-.003:o.r+.003;e.size.set(.007,e.scale,e.scale*.72);
+     }else{
+      e.pos.z=oldZ<o.b?o.b-.003:o.f+.003;e.size.set(e.scale*.72,e.scale,.007);
+     }
+     break;
+    }
+    e.pos.x=oldX;e.pos.z=oldZ;e.v.x=e.v.z=0;
+   }
   }
   if(e.pos.y<=y){
    e.pos.y=y;e.live=false;
@@ -157,7 +220,8 @@ function setupProps(w,H){
  w.ceiling=H;w.moving=new Set();
  w.obstacles=w.boxes.map(o=>o.propTop?{...o,top:o.propTop}:o);
  for(const [l,r,b,f,top] of [
-  [4.52,6.39,-4.93,-4.17,.944],[6.4,7.29,-4.95,-4.09,1.04],
+  [4.52,4.71,-4.93,-4.17,.944],[5.29,6.39,-4.93,-4.17,.944],
+  [4.71,5.29,-4.93,-4.74,.944],[4.71,5.29,-4.35,-4.17,.944],[4.71,5.29,-4.74,-4.35,.9],[6.4,7.29,-4.95,-4.09,1.04],
   [3.55,4.44,-4.94,-3.93,1.97],[6.5,7.43,3.46,5.4,.66],
   [5.45,6.04,4.58,5.38,.54],[4.43,5.14,4.76,5.4,.9],[3.43,4.22,4.62,5.4,.98]
  ])w.obstacles.push({l,r,b,f,y:0,top});
@@ -176,7 +240,7 @@ function propContact(b,axis,side,depth,held){
  const v=b.velocity,speed=-side*v[axis];
  if(speed>0){
   hitProp(b,speed);
-  v[axis]=speed<1.12?0:speed*side*(b.soft?.07:.32);
+  v[axis]=speed<1.12?0:speed*side*(b.soft?.07:b.kind==='basketball'?.78:.32);
   b.spin.multiplyScalar(.62);
  }
  if(axis==='y'&&side>0){
@@ -186,7 +250,8 @@ function propContact(b,axis,side,depth,held){
 // Substeps are short enough for a flying book to hit a thin partition.
 function resolveProp(w,b,held){
  const p=b.point,h=b.extent;
- if(p.y-h.y<.031)propContact(b,'y',1,.031+h.y-p.y,held);
+ const ground=(w===town?groundLevel(p.x,p.z):w.base||0)+.031;
+ if(p.y-h.y<ground)propContact(b,'y',1,ground+h.y-p.y,held);
  if(p.y+h.y>w.ceiling)propContact(b,'y',-1,p.y+h.y-w.ceiling,held);
  for(const o of w.obstacles){
   if(b.broken)return;
@@ -197,6 +262,10 @@ function resolveProp(w,b,held){
   else propContact(b,'z',p.z*2>o.b+o.f?1:-1,z,held);
  }
  if(held||b.broken||b.velocity.lengthSq()<2)return;
+ if(b.launched&&projectileHit(p,b.radius,b.velocity,meleeWeapons[b.kind]?b.kind:null)){
+  b.launched=false;hitProp(b,b.velocity.length());b.velocity.multiplyScalar(-.19);
+  return;
+ }
  for(const other of w.props){
   if(other===b||other===w.held||!propOpen(other))continue;
   propAxis.subVectors(other.point,p);
@@ -233,7 +302,7 @@ function settleProp(b,dt){
 function nudgeProps(dx,dz){
  if(!inside?.props||inside.seated||dx*dx+dz*dz<.000001)return;
  for(const b of inside.props){
-  if(b===inside.held||b.packed||b.broken||b.gate||b.point.y>.32||inside.moving.has(b))continue;
+  if(b===inside.held||b.packed||b.broken||b.gate||b.point.y>player.y+.32||b.point.y<player.y-.1||inside.moving.has(b))continue;
   const x=b.point.x-player.x,z=b.point.z-player.z;
   if(x*dx+z*dz<=0||x*x+z*z>(b.radius+.195)**2)continue;
   b.velocity.set(dx,0,dz).normalize().multiplyScalar(1.37/(.55+b.mass));
@@ -245,8 +314,12 @@ const holdGoal=new V();
 function updateProps(w,dt){
  if(!w?.props||!dt)return;
  const held=w.held;
+ if(w===town&&(held||w.moving.size)&&w.propCenter.distanceToSquared(player)>4){
+  w.propCenter.copy(player);
+  w.obstacles=w.boxes.filter(o=>o.l<player.x+16&&o.r>player.x-16&&o.b<player.z+16&&o.f>player.z-16).map(o=>o.propTop==null?o:{...o,top:o.propTop});
+ }
  if(held){
-  camera.getWorldDirection(holdGoal).multiplyScalar(1.09+held.radius).add(camera.position);
+  camera.getWorldDirection(holdGoal).multiplyScalar(meleeWeapons[held.kind]?.55:1.09+held.radius).add(camera.position);
   holdGoal.y-=.136;
   holdGoal.lerp(held.point,Math.exp(-dt*23));
   const steps=Math.max(1,Math.ceil(held.point.distanceTo(holdGoal)/.048));
@@ -258,6 +331,7 @@ function updateProps(w,dt){
   propPose(held);
  }
  for(const b of w.moving){
+  b.mounted=false;
   const n=Math.max(1,Math.ceil(dt*(b.velocity.length()+1)/.034)),step=dt/n;
   b.age+=dt;
   for(let j=0;j<n&&!b.broken;j++){

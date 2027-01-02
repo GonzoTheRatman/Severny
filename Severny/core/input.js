@@ -2,42 +2,50 @@
 // Escape may be consumed by the browser to unlock the pointer before
 // any key event reaches us. Treat either event as a single dismissal.
 let dismissedAt=-Infinity;
+let pointerUnlockedAt=-Infinity;
+let pauseRequested=false;
+const menuVisible=()=>$('cover').classList.contains('off')===false;
+function pauseGame(){
+ pauseRequested=true;
+ clearTimeout(resumeCaptureTimer);resumeCaptureTimer=0;resumeCaptureRetried=true;
+ if(document.pointerLockElement===canvas)document.exitPointerLock();else syncPointer();
+}
 function dismissEquipment(){
- dismissedAt=performance.now();toggleTool(tool);resetKeys();
+ if(!travelAllowed())resetKeys();
+ dismissedAt=performance.now();toggleTool(tool);
 }
 function recoverMouse(){
  if(active&&!document.pointerLockElement&&!tool){
-  if(autoFilm&&!ac)soundInit();
-  const lock=canvas.requestPointerLock();
-  lock?.catch(()=>{}); // A fresh user gesture may be required.
+  startWalk();
  }
 }
+canvas.addEventListener('contextmenu',e=>{if(active)e.preventDefault()});
+canvas.addEventListener('mousedown',e=>{
+ if(e.button!==2||!active||missionMenu.open||guideDialog.open||$('restartDialog').open)return;
+ if(tool==='map')keys.mapMouse=true;
+ else if(document.pointerLockElement===canvas)startStrike(true);
+});
+document.addEventListener('mouseup',e=>{if(e.button===2)keys.mapMouse=false});
 canvas.addEventListener('click',e=>{
   if(e.button!==0||!active||missionMenu.open||guideDialog.open||$('restartDialog').open)return;
+  if(document.pointerLockElement!==canvas){startWalk();return}
+  if(playerFall)return;
+  if(heldWeapon()){startStrike(false);return}
   if(canLaunch()){launch();return}
-  onKeyDown(padEvent('KeyE'));
+  if(canStrike()&&!(inside||town).held&&!snowPlay.held){startStrike(false);return}
+  onKeyDown(fakeKey('KeyE'));
  });
-// Xbox-style controllers through the Gamepad API (standard layout). Sticks and
-// triggers feed the same walk, drive and look code as WASD and the mouse; buttons
-// fire the same key handlers. A pad cannot capture the pointer, so padLive keeps
-// the game running after a pad-only start.
-let padLive=false,usingPad=false,padReady=false,padRunning=false;
+// Xbox-style controller, used only while driving. Sticks steer and look, the
+// triggers drive, and the buttons fire the same key handlers as the keyboard.
+let usingPad=false;
 const padIn={lx:0,ly:0,rx:0,ry:0},padPrev=[],padOwned=Object.create(null);
-const PAD_EDGE={0:'KeyE',8:'KeyJ',2:'KeyF',3:'KeyM',11:'KeyC',12:'ArrowUp',13:'ArrowDown',14:'ArrowLeft',15:'ArrowRight'};
-const padEvent=code=>({code,key:code,repeat:false,ctrlKey:false,metaKey:false,altKey:false,preventDefault(){}});
+const PAD_EDGE={0:'KeyE',2:'KeyF',3:'KeyM',11:'KeyC',12:'ArrowUp',13:'ArrowDown',14:'ArrowLeft',15:'ArrowRight'};
+const fakeKey=code=>({code,key:code,repeat:false,ctrlKey:false,metaKey:false,altKey:false,preventDefault(){}});
 function stick(x,y){
  const m=Math.hypot(x,y);
  if(m<.18)return [0,0];
  const k=Math.min(1,(m-.18)/.82)/m;
  return [x*k,y*k];
-}
-function padPause(){
- padLive=false;padRunning=false;
- if(document.pointerLockElement)document.exitPointerLock();
- syncPointer();
-}
-function padStart(){
- selectMode(document.activeElement===$('wander')?'free':'story');padLive=true;syncPointer();startWalk();
 }
 // Several pads can be connected at once (e.g. a DualSense and an Xbox pad). Use the
 // first one that is actively pressed; otherwise prefer an XInput/Xbox pad, then any.
@@ -46,12 +54,13 @@ function pickPad(){
  const live=p=>p.buttons.some(b=>b.pressed)||p.axes.some(a=>Math.abs(a)>.3);
  return pads.find(live)||pads.find(p=>/xinput|xbox/i.test(p.id))||pads[0]||null;
 }
+// Polled every frame, but only a driver uses the pad. Leaving the car releases it.
 function pollPad(){
- if(!padReady||doorDialog.open||$('restartDialog').open)return;
- const gp=pickPad();
+ const gp=driving&&active&&!menuVisible()&&!fading&&!$('bag').open&&!missionMenu.open?pickPad():null;
  if(!gp){
   for(const code in padOwned)if(padOwned[code]){keys[code]=false;padOwned[code]=false}
   padIn.lx=padIn.ly=padIn.rx=padIn.ry=0;padPrev.length=0;
+  usingPad=false;
   return;
  }
  const b=gp.buttons,down=i=>!!b[i]?.pressed,edge=i=>down(i)&&!padPrev[i];
@@ -59,71 +68,60 @@ function pollPad(){
  [padIn.rx,padIn.ry]=stick(gp.axes[2]||0,gp.axes[3]||0);
  const lt=b[6]?.value||0,rt=b[7]?.value||0;
  if(padIn.lx||padIn.ly||padIn.rx||padIn.ry||lt>.3||rt>.3)usingPad=true;
- if(!active){
-  // On the title screen A or Start begins the walk.
-  if(guideDialog.open){
-   if(edge(1)||edge(9)||edge(0))guideDialog.close();
-   else if(edge(12)||edge(13))$('bindingsScroll').scrollBy(0,edge(13)?100:-100);
-  }else{
-   if(edge(14)||edge(15))$(edge(14)?'start':selectedMode?'controlsBtn':'wander').focus();
-   if(edge(0)&&selectedMode&&document.activeElement===$('controlsBtn'))$('controlsBtn').click();
-   else if(edge(0)||edge(9))padStart();
-  }
- }else if(edge(9)&&!tool){
-  padPause(); // Start pauses the game, as Escape does.
- }else{
-  if(tool&&(edge(9)||edge(1)))dismissEquipment(); // Start or B closes the equipment.
-  for(const i in PAD_EDGE){
-   const code=PAD_EDGE[i];
-   if(edge(+i)){onKeyDown(padEvent(code),true);usingPad=true}
-   else if(padPrev[i]&&!down(+i))keys[code]=false;
-  }
-  // L3 toggles running on and off with a single press.
-  if(edge(10)){padRunning=!padRunning;usingPad=true}
-  if(edge(5)&&outsideOnFoot())onKeyDown(padEvent('KeyV'),true);
-  if(edge(4)&&canLaunch())launch();
-  if(edge(5)&&flat&&!tool)onKeyDown(padEvent('KeyG'),true);
-  if(edge(5)&&tool==='map')onKeyDown(padEvent('KeyB'),true);
-  const want={Space:down(4),KeyR:down(5),ShiftLeft:tuning()?down(1):padRunning,KeyW:rt>.3,KeyS:lt>.3};
-  for(const code in want){
-   if(want[code]){keys[code]=true;padOwned[code]=true;usingPad=true}
-   else if(padOwned[code]){keys[code]=false;padOwned[code]=false}
-  }
+ if(tool&&(edge(9)||edge(1)))dismissEquipment(); // Start or B closes the equipment.
+ else if(edge(9)){pauseGame();return} // Start opens the pause menu.
+ for(const i in PAD_EDGE){
+  const code=tool==='map'&&+i===2?'Delete':PAD_EDGE[i];
+  if(edge(+i)){onKeyDown(fakeKey(code),true);usingPad=true}
+  else if(padPrev[i]&&!down(+i))keys[code]=false;
+ }
+ if(edge(5)&&tool==='map')onKeyDown(fakeKey('KeyB'),true);
+ const want={KeyZ:tool==='map'&&down(8),Space:down(4),KeyR:down(5)&&!tool,ShiftLeft:tuning()&&down(1),KeyW:rt>.3,KeyS:lt>.3};
+ for(const code in want){
+  if(want[code]){keys[code]=true;padOwned[code]=true;usingPad=true}
+  else if(padOwned[code]){keys[code]=false;padOwned[code]=false}
  }
  for(let i=0;i<b.length;i++)padPrev[i]=down(i);
 }
-// Right stick looks around, at the same rate as the mouse.
+// Right stick: look around in the car, or move the map cursor while the map is open.
 function padLook(dt){
- if(active&&tool==='map'){moveMapCursor((padIn.rx||padIn.lx)*dt*525,(padIn.ry||padIn.ly)*dt*525);return}
- if(!active||fading||tool||lift)return;
+ if(!driving||!active)return;
+ if(tool==='map'){moveMapCursor(padIn.rx*dt*525,padIn.ry*dt*525);return}
+ if(fading||!lookAllowed()||lift)return;
  const k=2.4*dt;
- if(driving){
-  glance=Math.min(1.51,Math.max(-1.51,glance-padIn.rx*k));
-  pitch=Math.max(-1.51,Math.min(.38,pitch-padIn.ry*k));
- }else{
-  yaw-=padIn.rx*k;pitch=Math.max(-1.48,Math.min(1.48,pitch-padIn.ry*k));
- }
+ driverLook(padIn.rx*k,padIn.ry*k);
 }
 function onKeyDown(e,fromPad=false){
- if(doorDialog.open||!booted||$('restartDialog').open||guideDialog.open)return;
- if(active&&!tool&&!lift&&!driving&&shiftTalking&&e.code==='Space'){e.preventDefault();if(!e.repeat){speechTime=0;nextShiftLine()}return}
+ if($('bag').open){bagKey(e);return}
+ if(atTitle||doorDialog.open||!booted||$('restartDialog').open||guideDialog.open)return;
+ if(active&&!menuVisible()&&!tool&&!lift&&!driving&&shiftTalking&&e.code==='Space'){e.preventDefault();if(!e.repeat){speechTime=0;nextShiftLine()}return}
  if(e.code==='Backquote'||e.key==='\u0060'){
   e.preventDefault();if(!e.repeat)toggleMissionMenu();return
  }
  if(missionMenu.open)return;
+ if(active&&e.code==='F10'){e.preventDefault();if(!e.repeat)pauseGame();return}
  if(autoFilm&&intro&&e.code==='Escape'){autoFilm=false;syncPointer();return}
  if(!active&&(['Space','Enter'].includes(e.code)&&e.target?.closest?.('#cover button')||e.code==='Tab'||(e.target?.closest?.('#languages,#restart')&&['Space','Enter'].includes(e.code))))return;
  if(!e.repeat&&e.code==='KeyL'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
   setLanguage(language==='ru'?'en':'ru');return
  }
+ if(menuVisible()){
+  if(e.code==='Escape'&&!e.repeat&&performance.now()-pointerUnlockedAt>100){
+   e.preventDefault();
+   active=true;$('cover').classList.add('off');$('start').blur();
+   startWalk();
+  }
+  return;
+ }
  usingPad=fromPad;
  if(active&&e.code==='Escape'){
   if(tool){e.preventDefault();dismissEquipment();return}
-  if(padLive&&!tool){padPause();return}
-  if(!document.pointerLockElement&&!e.repeat&&performance.now()-dismissedAt>180)syncPointer();
+  if(!document.pointerLockElement&&!e.repeat){
+   clearTimeout(resumeCaptureTimer);resumeCaptureTimer=0;resumeCaptureRetried=true;
+   syncPointer();
+  }
   return;
  }
- if(active&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey)recoverMouse();
  if(!active)return;
  if(story.step==='ashes'){
   if(e.code!=='KeyE'||fromPad||e.key!==e.code)keys[e.code]=true;
@@ -137,22 +135,42 @@ function onKeyDown(e,fromPad=false){
   return
  }
  if(intro){if(!e.repeat&&['Space','KeyE','Enter'].includes(e.code))finishIntro();return}
- if(fading)return;
+ if(fading||windowFall||playerFall)return;
+ if(driving&&travelAllowed()&&(e.code==='Numpad1'||e.code==='Numpad2')){
+  e.preventDefault();
+  if(!e.repeat)drivingCamera(e.code==='Numpad2');
+  return;
+ }
+ if(snowPlay.held){
+  if(!tool&&!e.repeat&&e.code==='KeyE')throwSnow();
+  if(!tool&&!lift&&!e.repeat&&e.code==='KeyG')packSnow();
+  if(['KeyE','KeyG','KeyP','KeyV'].includes(e.code))return;
+ }
+ if(e.code==='KeyK'&&travelAllowed()&&!lift&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
+  cycleGloves(e.shiftKey?-1:1);return;
+ }
+ if(e.code==='KeyI'&&!tool&&!e.repeat){openBag(false);return}
  if(tool==='map'&&mapKey(e))return;
+ if(tool==='gym'){
+  e.preventDefault();if(!e.repeat)gymTrainerKey(e.code);return;
+ }
  if(tool==='workshop'){
   e.preventDefault();
   if(!e.repeat||e.code.startsWith('Arrow'))orderKey(e.code);
   return;
  }
- if(selectedMode==='free'&&!tool&&!lift&&!e.repeat){
-  if(e.code==='KeyJ'&&workshop.met&&!driving){openOrder('inventory');return}
+ if(selectedMode==='free'&&travelAllowed()&&!lift&&!e.repeat){
+  if(!tool&&e.code==='KeyJ'&&driving&&garageParked()&&Math.abs(speed)<.5){
+   servicedVisit=driving;garageStopTime=0;speed=0;
+   workshop.met=true;serviceCar(driving);openOrder('garage');return;
+  }
+  if(!tool&&e.code==='KeyJ'&&workshop.met&&!driving){openOrder('inventory');return}
   if(tuning()&&(e.code==='KeyH'||e.code==='ArrowRight')){soundHorn();return}
  }
  if(tool==='record'){if(!e.repeat)recordKey(e.code);return}
  if(!tool&&!lift&&!driving&&!e.repeat&&chapterTwo()&&e.code==='KeyJ'){
   showRecord(chapterSix()?'plan':townChapter()?'townLog':'log');return
  }
- if(tool==='tv'){tvKey(e);return}
  if(lift){
   if(e.code==='Backspace'||e.code.startsWith('Arrow'))e.preventDefault();
   if(!e.repeat||e.code.startsWith('Arrow'))liftKey(e);
@@ -160,14 +178,19 @@ function onKeyDown(e,fromPad=false){
  }
  if(e.repeat)return;
  if(!tool&&!fading&&!lift&&e.code==='KeyH'&&personalDoor(target)){editDoor();return}
- if(e.code==='KeyP'&&flat){packKey();return}
- if(e.code==='KeyG'&&flat&&!tool&&!lift&&!blow){
-  if(inside.held)releaseProp(false);
+ if(e.code==='KeyP'&&!e.repeat){packKey();return}
+ if(e.code==='KeyG'&&((inside||town).props||target?.stock)&&!tool&&!lift&&!blow){
+  if((inside||town).held)releaseProp(false);
   else if(target?.type==='prop'||target?.owner?.type==='prop')grabProp(target.owner||target);
   return;
  }
  if(e.code==='KeyV'&&outsideOnFoot()&&launcher.found){launcher.armed=!launcher.armed;click();return}
  if(e.code==='KeyE'){
+  if((fromPad||e.key!==e.code)&&atPump()&&workshop.fuel<100){
+   if(fromPad)padOwned.KeyE=true;
+   keys.KeyE=true;return;
+  }
+  if(!tool&&heldWeapon()&&!scrapDropFocus(false)){releaseProp(true);return}
   if(cacheNearby()){claimLauncher();return}
   if(canRebuildHere()&&nearestRuin().range<rebuildRange){
    if(fromPad||e.key!==e.code)keys.KeyE=true;
@@ -177,35 +200,52 @@ function onKeyDown(e,fromPad=false){
  }
  if(e.code==='KeyM'||e.code==='KeyC'){toggleTool(e.code==='KeyM'?'map':'watch');return}
  keys[e.code]=true;
- if(tool)return;
+ if(!travelAllowed())return;
 
- if(e.code==='KeyF'){flash=!flash;click();saveWalk()}
+ if(e.code==='KeyF'){
+  if(driving)headlights=!headlights;else flash=!flash;
+  click();saveWalk();
+ }
 }
 document.addEventListener('keydown',onKeyDown);
+document.addEventListener('wheel',e=>{
+ if(!active||tool!=='watch'||lift||fading||!e.deltaY)return;
+ e.preventDefault();cycleWeather(Math.sign(e.deltaY));
+},{passive:false});
 document.addEventListener('keyup',e=>keys[e.code]=false);
 document.addEventListener('mousemove',e=>{
+ if(document.pointerLockElement!==canvas)return;
  if(intro||story.step==='custody'||blow||story.step==='meltdown')return;
  if(active&&tool==='map'){moveMapCursor(e.movementX,e.movementY,e);return}
- if(active&&!fading&&!tool&&!lift&&driving){
-  glance=Math.min(1.51,Math.max(-1.51,glance-e.movementX*.002));
-  pitch=Math.max(-1.51,Math.min(.38,pitch-e.movementY*.002));return;
+ if(active&&!fading&&lookAllowed()&&!lift&&driving){
+  driverLook(e.movementX*.002,e.movementY*.002);return;
  }
- if(active&&!fading&&!tool&&!lift){yaw-=e.movementX*.002;pitch=Math.max(-1.48,Math.min(1.48,pitch-e.movementY*.002))}
+ if(active&&!fading&&lookAllowed()&&!lift){yaw-=e.movementX*.002;pitch=Math.max(-1.48,Math.min(1.48,pitch-e.movementY*.002))}
 });
+// The last device used decides which control names are shown, so mouse use switches back from the gamepad.
+document.addEventListener('mousedown',()=>{usingPad=false});
+document.addEventListener('mousemove',e=>{if(e.movementX||e.movementY)usingPad=false});
 document.addEventListener('pointerlockchange',syncPointer);
-function syncPointer(){if(missionMenu.open||!selectedMode)return;
- const locked=document.pointerLockElement===canvas||padLive;
- if(!locked&&active&&document.hasFocus()&&(tool||performance.now()-dismissedAt<180)){
+function syncPointer(){if(atTitle||missionMenu.open||$('bag').open||!selectedMode)return;
+ const locked=document.pointerLockElement===canvas;
+ if(!locked&&active&&!menuVisible())pointerUnlockedAt=performance.now();
+ // Releasing the cursor with Escape is independent of pausing the simulation.
+ if(!locked&&active&&!pauseRequested&&!doorDialog.open){
   if(tool)dismissEquipment();
-  recoverMouse();return;
+  if(!menuVisible()){
+   $('cover').classList.remove('off');refreshTitle();
+   $('start').focus({preventScroll:true});
+  }
+  resetKeys();target=null;$('hint').textContent='';saveWalk();return;
  }
+ pauseRequested=false;
  active=locked;
  $('cover').classList.toggle('off',active);refreshTitle();
  if(!active){
   if(!guideDialog.open&&!doorDialog.open)$('start').focus({preventScroll:true});
   if(detained())$('black').style.opacity=0;
   if(driving)speed=0;
-  resetKeys();$('hint').textContent='';target=null;raise=0;$('paper').hidden=true;$('tvset').hidden=true;saveWalk();
+  resetKeys();$('hint').textContent='';target=null;raise=mapRaise=mapFocus=0;$('paper').hidden=true;saveWalk();
  }else if(lift)showLift();
  else if(tool==='map'){drawMap();$('paper').hidden=false}
  if(ac)ac[active?'resume':'suspend']();

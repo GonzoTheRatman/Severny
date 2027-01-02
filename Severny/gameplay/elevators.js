@@ -15,7 +15,7 @@ const liftSteel=material(fineSurface(256,(g,w,h)=>{
  rect(g,grime,0,193,w,63);grain(g,r,14);
 }),'ENAMEL');
 function liftLanding(b,y,f,p){
- const working=liftWorks(b);
+ const working=hasLift(b);
  local(2.889,1.541,0,()=>{
   box(0,y+1.128,0,1.666,2.273,.121,0x292d2e);
   for(const s of [-1,1]){
@@ -33,6 +33,7 @@ function liftLanding(b,y,f,p){
    box(.889,y+1.302,.063,.151,.315,.104,steel);
    bar(.889,y+1.314,.116,.889,y+1.314,.142,.082,0xff963a,bulb);
    door(0,y,.241,0,'lift',f);
+   build.doors.at(-1).needsPower=true;
   }else sign(0,y+1.336,.125,.869,.249,'НЕ РАБОТАЕТ','#e6dac1','#8b2821');
  });
 }

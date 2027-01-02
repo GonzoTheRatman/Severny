@@ -4,8 +4,14 @@ const climates=[
  ['light snow',.009,.61,.225,.21],['blizzard',.032,1,1,1],['freezing fog',.045,.92,.035,.075]
 ];
 const forecast=rng('forecast'),wx={from:2,to:2,age:0,duration:162,snow:.23,wind:.21};
-// Set from the apartment TV. null follows the forecast; otherwise 0 = none, 1 = light, 2 = heavy.
-const wxManual={snow:null,fog:null};
+function cycleWeather(direction){
+ const presets=[0,2,3]; // Clear, light snow, blizzard: matching snow and fog levels.
+ const current=wx.to<=1?0:wx.to===2?1:2;
+ const next=presets[(current+direction+presets.length)%presets.length];
+ // Apply the chosen weather immediately, then resume the usual forecast.
+ wx.from=wx.to=next;wx.age=150;wx.duration=312;
+ weather(0);window.onWeatherChange(climates[next][0]);saveWalk();
+}
 function weather(dt){
  wx.age+=dt;
  if(wx.age>wx.duration){
@@ -15,14 +21,10 @@ function weather(dt){
  const a=climates[wx.from],b=climates[wx.to],t=smooth(0,39,wx.age);
  U.density.value=mix(a[1],b[1],t);U.cloud.value=mix(a[2],b[2],t);
  wx.snow=mix(a[3],b[3],t);wx.wind=U.wind.value=mix(a[4],b[4],t);
- // TV overrides use the same thresholds as the watch lights (snow < .5 light; fog < .008 none, < .023 light).
  if((!selectedMode||story.step==='buy'||story.step==='car')&&wx.age<150&&civilDay===0){
   const w=1-smooth(120,150,wx.age);
   wx.snow=mix(wx.snow,.49,w);U.density.value=mix(U.density.value,intro?.009:.016,w);U.cloud.value=mix(U.cloud.value,.78,w);
  }
- if(wxManual.snow!==null)wx.snow=[0,.32,.85][wxManual.snow];
- if(wxManual.fog!==null)U.density.value=[.0048,.016,.04][wxManual.fog];
- if(wxManual.snow>0||wxManual.fog>0)U.cloud.value=Math.max(U.cloud.value,.75);
 }
 // Integrate an optical air column on an equirectangular LUT. The dome, lake,
 // wet pavement, aerial perspective and ambient probe all use the same sky.
@@ -150,8 +152,8 @@ function vapour(){
 const ambNight=rgb(0x121f40),ambDay=rgb(0x94bbf3),ambDusk=rgb(0x526fa1);
 const keyWarm=new V(1,.72,.42),moonlight=new V(.11,.18,.35);
 function daylight(dt){
- if(hour+dt*.02>=24)civilDay++;
- hour=(hour+dt*.02)%24;
+ if(selectedMode==='free'&&freeplayAdmin.light)hour=freeplayAdmin.light==='day'?12.75:0;
+ else {if(hour+dt*.02>=24)civilDay++;hour=(hour+dt*.02)%24}
  const edge=Math.min(hour-9.5,16-hour);
  const sunUp=smooth(-1.16,.85,edge),day=smooth(-.04,1.55,edge),dusk=smooth(-1.36,-.13,edge)*(1-day);
  U.night.value=1-smooth(-.9,.88,edge);
@@ -167,7 +169,7 @@ function daylight(dt){
  U.inCar.value=driving?1:0;
  U.lampPower.value=1+.4*(tuning()?.lamps||0);
  if(driving)U.chassis.value.copy(player);
- if(driving&&flash)U.headlamps.value.set(player.x-Math.sin(yaw)*1.48,player.y+.809,player.z-Math.cos(yaw)*1.48,8+yaw%TAU);
+ if(driving&&headlights)U.headlamps.value.set(player.x-Math.sin(yaw)*1.48,player.y+.809,player.z-Math.cos(yaw)*1.48,8+yaw%TAU);
  else U.headlamps.value.w=0;
  U.inFlat.value=flat?1:0;U.indoor.value=inside?1:0;U.torch.value=flash&&!driving?1:0;U.clock.value=time;
  U.temperature.value=-13-U.night.value*12+U.cloud.value*3;
@@ -182,10 +184,12 @@ function daylight(dt){
 }
 const distances=new Float32Array(16),best=new Int32Array(16);
 function illumination(w,pos=player){
+ const dark=w===inside&&buildingServices().power;
+ U.blackout.value=dark?1:0;
  const limit=w!==town&&flat?16:8;
  distances.fill(2600);best.fill(-1);
  for(let i=0;i<w.lights.length;i++){
-  const l=w.lights[i];if(l.site?.down)continue;const d=(l.x-pos.x)**2+(l.z-pos.z)**2+(l.y-pos.y-1.6)**2;
+  const l=w.lights[i];if(l.site?.down||dark&&l.s>0||l.block&&buildingServices(l.block).power)continue;const d=(l.x-pos.x)**2+(l.z-pos.z)**2+(l.y-pos.y-1.6)**2;
   if(d>=distances[limit-1])continue;
   let j=limit-1;
   while(j>0&&d<distances[j-1]){distances[j]=distances[j-1];best[j]=best[j-1];j--}

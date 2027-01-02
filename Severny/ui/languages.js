@@ -57,7 +57,8 @@ const english={
  "Открыть дверь": "Open door",
  "Продолжить": "Continue",
  "Начать историю": "Start story",
- "Западная Сибирь　 /　 Декабрь": "Western Siberia　 /　 December",
+ "Новая Земля, российская Арктика": "Novaya Zemlya, Russian Arctic",
+ "Западная Сибирь": "Western Siberia",
  "Движение": "Move",
  "Мышь": "Mouse",
  "Обзор": "Look",
@@ -72,7 +73,7 @@ const english={
  "Повторить попытку": "Try again",
  "Хранилище браузера недоступно. Прогресс сохранится только до конца этой сессии.": "Browser storage unavailable. Progress will only last for this session."
 };
-let booted=false,language='en',utterance=null;
+let titleReady=false,booted=false,language='en',utterance=null;
 const tr=text=>language==='en'?(english[text]??text):text;
 const languageKey='severny.language';
 try{if(localStorage.getItem(languageKey)==='ru')language='ru'}catch{}
@@ -91,6 +92,11 @@ Object.assign(english,{
  "Улица и транспорт": "Streets and vehicles",
  "Отделка квартир": "Apartment finishes",
  "Мебель и предметы": "Furniture and belongings",
+ "Эффекты и снаряжение": "Effects and equipment",
+ "Жители и транспорт": "Residents and vehicles",
+ "Освещение и тени": "Lighting and shadows",
+ "Буферы изображения": "Render buffers",
+ "Подготовка изображения": "Preparing rendering",
  "Бумажная карта Северного": "Paper map of Северный",
  "ПЛАН ГОРОДА": "TOWN MAP",
  "Северный    /    План города": "Северный    /    Town map",
@@ -203,7 +209,7 @@ function menuLanguage(){
  $('languages').setAttribute('aria-label',tr('Язык'));
  $('sheet').setAttribute('aria-label',tr('Бумажная карта Северного'));
  for(const el of document.querySelectorAll('[data-ui]'))el.textContent=tr(el.dataset.ui);
- if(!booted)$('label').textContent=tr(progressLabel)+'…';
+
 }
 function renderSpeech(){
  if(!utterance)return;
@@ -214,10 +220,10 @@ function setLanguage(lang){
  language=lang;menuLanguage();
  try{localStorage.setItem(languageKey,lang)}catch{}
  for(const b of document.querySelectorAll('#languages button'))b.setAttribute('aria-pressed',String(b.lang===lang));
- const region=tr('Западная Сибирь　 /　 Декабрь');
- $('region').textContent=$('caption').firstChild.textContent=region;
+ $('region').textContent=tr('Западная Сибирь');
+ $('caption').firstChild.textContent=tr('Западная Сибирь　 /　 Декабрь');
  $('caption').lastChild.textContent=document.querySelector('h1').textContent=tr('Северный');
- if(booted)refreshTitle();
+ if(booted)refreshTitle();else if(titleReady)drawTitle();
  if(!booted)return;
  renderSpeech();
  displayMinute=-1;redrawGauges?.();
@@ -229,6 +235,7 @@ function setLanguage(lang){
  if(saveBlocked)storageUnavailable();
  if(tool==='record')drawRecord();
  if(tool==='workshop')drawOrder();
+ if(tool==='gym')drawGymTrainer();
  if(tool==='map')drawMap();
  if(!lift&&!driving){target=null;$('hint').textContent=''}
 }

@@ -152,6 +152,35 @@ function stairwell(b,e){
  const p=entryStyle(b),paint=p.lower,plaster=landingMaterial(b.decay>.68?'worn':'lime');
  const steps=landingMaterial('stone'),paving=p.tiles?landingMaterial('ceramic'):steps;
  zone(0,0,top+15);
+ inside.treads=[];
+ function flight(f,y){
+   box(0,y+H/2-.095,-3.85,4,.17,3.3,0xd4cdbc,plaster);
+   floor(0,y+H/2,-3.85,4,3.3,0xbdb6a9,paving,1.56,1.287);
+   face(0,y+H/2+.675,-5.41,4,1.35,paint,plaster);
+   if(p.stripe)for(const s of [-1,1])box(s*1.57,y+H/2+1.35,-5.384,.82,.044,.032,p.trim);
+   inside.treads.push({l:-2,r:2,b:-5.5,f:-2.2,y:y+H/2-.18,top:y+H/2});
+   if(f<0){
+    sign(0,y+H/2+1.48,-5.36,1.72,.35,f===-1?'−1   КЛАДОВЫЕ':'−2   ТЕПЛОУЗЕЛ','#294442','#fff3ce');
+    cellarLamp(0,y+H/2+2.34,-3.95);
+   }else{
+   face(0,y+H*.5+1.45,-5.39,2.3,1.46,whiteC,glass,0,2,2);
+   light(0,y+H*.5+1,-4.88,-4);
+   }
+   for(let k=0;k<2;k++){
+    const s=k?1:-1,x=s*1.045;
+    for(let i=0;i<10;i++){
+     let z=1.5-(i+.5)*.37,Y=y+H*(k?1-(i+.5)/20:(i+.5)/20);
+     inside.treads.push({l:x-.935,r:x+.935,b:z-.188,f:z+.188,y:Y-.23,top:Y+.025});
+     box(x,Y-.103,z,1.87,.25,.375,0xb8b3a9,steps);
+     box(x,Y+.024,z-s*.146,1.865,.011,.061,0x847d71,steps);
+     cyl(s*.13,Y+.45,z,.033,.95,p.trim);
+    }
+    bar(s*.13,y+(k?H:0)+.94,1.5,s*.13,y+H/2+.94,-2.2,.086,p.rail);
+   }
+   bar(-.13,y+H/2+.94,-2.2,.13,y+H/2+.94,-2.2,.086,p.rail);
+   if(f>-2)bar(-.13,y+.94,1.5,.13,y+.94,1.5,.086,p.rail);
+  }
+ for(let f=-2;f<0;f++)flight(f,f*H);
  for(let f=0;f<F;f++){
   let y=f*H;
   for(let j=0;j<4;j++)local(0,0,j*Q,()=>{
@@ -197,26 +226,7 @@ function stairwell(b,e){
    if(p.stripe)box(2.95*s,y+1.36,1.51,1.96,.046,.025,p.trim);
    box(2.95*s,y+.08,1.515,1.96,.16,.035,p.trim);
   }
-  if(f<F-1){
-   box(0,y+H/2-.095,-3.85,4,.17,3.3,0xd4cdbc,plaster);
-   floor(0,y+H/2,-3.85,4,3.3,0xbdb6a9,paving,1.56,1.287);
-   face(0,y+H/2+.675,-5.41,4,1.35,paint,plaster);
-   if(p.stripe)for(const s of [-1,1])box(s*1.57,y+H/2+1.35,-5.384,.82,.044,.032,p.trim);
-   face(0,y+H*.5+1.45,-5.39,2.3,1.46,whiteC,glass,0,2,2);
-   light(0,y+H*.5+1,-4.88,-4);
-   for(let k=0;k<2;k++){
-    const s=k?1:-1,x=s*1.045;
-    for(let i=0;i<10;i++){
-     let z=1.5-(i+.5)*.37,Y=y+H*(k?1-(i+.5)/20:(i+.5)/20);
-     box(x,Y-.103,z,1.87,.25,.375,0xb8b3a9,steps);
-     box(x,Y+.024,z-s*.146,1.865,.011,.061,0x847d71,steps);
-     cyl(s*.13,Y+.45,z,.033,.95,p.trim);
-    }
-    bar(s*.13,y+(k?H:0)+.94,1.5,s*.13,y+H/2+.94,-2.2,.086,p.rail);
-   }
-   bar(-.13,y+H/2+.94,-2.2,.13,y+H/2+.94,-2.2,.086,p.rail);
-   if(f)bar(-.13,y+.94,1.5,.13,y+.94,1.5,.086,p.rail);
-  }
+  if(f<F-1)flight(f,y);
   if(f===0){
    box(0,1.13,5.32,1.68,2.26,.14,p.door);sign(0,1.8,5.23,.72,.24,'ВЫХОД','#225447',undefined,PI);
    door(0,0,5.07,PI,'exit',b.id);
@@ -237,18 +247,20 @@ function stairwell(b,e){
  }
  // Close the dead ends only. Intermediate landings must permit both directions.
  const closure=H-H/40-.22;
- box(1.04,closure/2,1.415,1.9,closure,.15,paint,plaster);
- box(0,-.13,-1.975,4,.26,6.95,0x868379,steps);
- solid(1.02,1.42,1.86,.14,0,2.45);
- solid(0,-.35,.17,3.7,0,top);
+ box(1.04,-2*H+closure/2,1.415,1.9,closure,.15,paint,plaster);
+ box(0,-2*H-.13,-1.975,4,.26,6.95,0x868379,steps);
+ solid(1.02,1.42,1.86,.14,-2*H,2.45);
+ solid(0,-.35,.17,3.7,-2*H,top+2*H);
  box(0,top,0,8,.18,11,0xdfd7bf);
- if(liftWorks(b))liftCabin(p);
+ cellarLevels(b,e,steps,plaster);
+ if(hasLift(b))liftCabin(p);
 }
 function stairHeight(x,z,prev){
  const H=currentBlock.level,last=currentBlock.floors-1;
- if(z>=1.5)return Math.min(last,Math.round(prev/H))*H;
+ if(prev<-1.5*H&&inside.tunnels?.some(t=>x>=t.bounds.l&&x<=t.bounds.r&&z>=t.bounds.b&&z<=t.bounds.f))return -2*H;
+ if(z>=1.5)return Math.min(last,Math.max(-2,Math.round(prev/H)))*H;
  const t=sat((1.5-z)/3.7),offset=x<0?t*.5:1-t*.5;
- const f=Math.min(last-1,Math.max(0,Math.round(prev/H-offset)));
+ const f=Math.min(last-1,Math.max(-2,Math.round(prev/H-offset)));
  const y=(f+offset)*H;
  return Math.abs(y-prev)<.29?y:NaN;
 }
@@ -262,6 +274,9 @@ function pastime(x,y,z,theme=home.theme){
     cyl(-.048,y+.099,0,.295,.021,ink);
     for(let j=0;j<4;j++)ring(-.048,y+.113,0,.198-j*.029,.198-j*.029,0x444243,Q);
     cyl(-.048,y+.115,0,.077,.009,0xb04625);
+    cyl(-.048,y+.126,0,.011,.021,steel);
+    cyl(.164,y+.118,-.121,.055,.04,steel);
+    for(let j=0;j<3;j++)box(.123+j*.027,y+.096,.142,.019,.016,.027,j===0?rust:china);
     bar(.164,y+.14,-.121,.074,y+.133,.058,.013,steel);
     box(.077,y+.123,.06,.021,.027,.039,china);
    });
@@ -270,9 +285,19 @@ function pastime(x,y,z,theme=home.theme){
    loose('camera',()=>{
     soft(0,y+.087,0,.216,.144,.123,ink,enamel);
     box(0,y+.152,0,.216,.029,.125,steel);
+    box(.038,y+.153,.065,.044,.02,.008,ink);
+    box(.038,y+.155,.071,.034,.014,.005,0x67939a);
+    for(const s of [-1,1]){
+     cyl(s*.074,y+.174,0,.046,.017,steel,enamel);
+     cyl(s*.074,y+.184,0,.032,.006,ink);
+     ring(s*.102,y+.122,0,.025,.025,steel,0,Q);
+    }
+    cyl(.031,y+.174,.03,.021,.015,rust);
+    for(const z of [.077,.107,.116])bar(0,y+.083,z,0,y+.083,z+.005,.12,steel);
     bar(0,y+.083,.066,0,y+.083,.131,.116,ink);
     bar(0,y+.083,.121,0,y+.083,.145,.081,steel);
     bar(0,y+.083,.141,0,y+.083,.15,.062,0x223340);
+    ball(.012,y+.097,.149,.014,.009,.006,0xaabdc6);
    });
    for(let k=0;k<4;k++)local(-.245+k*.134,.061,(home.r()-.5)*.49,()=>put(quad,prints,whiteC,0,y+.002+k*.001,0,.155,.095,1,0,-Q,8+k%3));
   }else if(theme==='needlework'){
@@ -306,7 +331,7 @@ function pastime(x,y,z,theme=home.theme){
   }else if(theme==='study'){
    journal(-.058,y,.01,15,-.085);
    loose('pen',()=>{
-    bar(-.046,y+.026,-.074,.095,y+.027,.04,.011,0x183145);
+    local(.024,-.017,.89,()=>deskPen(0,y+.026,0,0x183145));
    });
    stack(.258,y,-.008,2,.07);
   }else{
@@ -333,6 +358,8 @@ function hall(A,plan){
     soft(X,.067,Z,.154,.118,.313,C,enamel,0,0,pillow);
     soft(X,.031,Z,.146,.039,.327,ink,enamel);
     cyl(X,.151,Z+.076,.139,j===0?.261:.146,C);
+    for(let k=0;k<4;k++)bar(X-.038,.128,Z-.091+k*.019,X+.038,.128,Z-.091+k*.019,.006,home.pale);
+    for(let k=0;k<5;k++)box(X,.013,Z-.116+k*.059,.137,.013,.019,ink);
    });
   }
   box(2.098,1.943,5.329,1.97,.183,.081,timber,millwork);
@@ -606,6 +633,7 @@ function apartmentScene(A){
  bays.push(1.86);
  build.bays=bays.map(x=>new T.Box3(new V(x-1,.78,-5.1),new V(x+1,2.38,-4.76)));
  solid(M,-5,W,.16);
+ const northMountWall=build.boxes.at(-1);
  function masonry(l,r,y,h){
   if(r<=l)return;
   put(cube,paper,c,(l+r)/2,y+h/2,-5,r-l,h,.16,0,0,1,1,.5,.5);
@@ -638,21 +666,21 @@ function apartmentScene(A){
   }
   box(x+.25,1.57,-4.938,.073,1.58,.219,frame);
   box(x+.595,1.98,-4.94,.691,.061,.215,frame);
-  box(x+.325,1.52,-4.79,.035,.16,.069,metal);
-  face(x,1.57,-4.97,1.96,1.55,whiteC,pane);
+  const hasDeck=x===1.86&&decks.has(A.id);
   box(x,.8,-5.13,2.1,.07,.39,0xd5dee4,snow);
-  box(x,.74,shelved?-4.77:-4.72,2.23,.088,shelved?.27:.45,china);light(x,1.65,-4.49,-5.7);
-  for(let j=0;j<12;j++){
+  box(x-(hasDeck?.413:0),.74,shelved?-4.77:-4.72,hasDeck?1.39:2.23,.088,shelved?.27:.45,china);light(x,1.65,-4.49,-5.7);
+  for(let j=0;j<(hasDeck?7:12);j++){
    const X=x-.75+j*.136;
    box(X,.397,-4.737,.113,.51,.168,china);
    cyl(X,.397,-4.648,.073,.504,0xd3cabe);
   }
-  for(const h of [.188,.595])bar(x-.88,h,-4.73,x+.91,h,-4.73,.072,0xb7b09d);
-  cyl(x+.887,.307,-4.73,.057,.614,0xaaa799);
+  for(const h of [.188,.595])bar(x-.88,h,-4.73,x+(hasDeck?.18:.91),h,-4.73,.072,0xb7b09d);
+  cyl(x+(hasDeck?.15:.887),.307,-4.73,.057,.614,0xaaa799);
   bar(x-1.28,H-.102,rod,x+1.28,H-.102,rod,.037,timber);
-  const curtains=era!==5&&!shelved&&houseControl(x,1.52,rod,.76,['Задёрнуть шторы','Close curtains'],['Раздвинуть шторы','Open curtains']);
+  const curtains=era!==5&&houseControl(x,1.52,rod,.76,['Задёрнуть шторы','Close curtains'],['Раздвинуть шторы','Open curtains']);
   const daylightLamp=build.lights.at(-1);
   if(curtains)curtains.update=u=>daylightLamp.s=-5.7+4.4*u;
+  windowSash(A,x,frame,curtains);
   for(const s of [-1,1]){
    bar(x+s*1.2,H-.102,-4.98,x+s*1.2,H-.102,rod,.046,metal);
    if(era===5)continue;
@@ -672,7 +700,7 @@ function apartmentScene(A){
  if(A.storyId!=='candles')fixture(.39,-1.96,4.6+r()*1.3);
  windowAt(1.86);kitchen(r);bath(tile);
  if(era!==5&&A.storyId!=='repair'){
-  plant(A.storyId==='books'?-3.31:2.38,-4.705,.784);
+  plant(A.storyId==='books'?-3.31:decks.has(A.id)?1.97:2.38,-4.705,.784);
   if(home.full>1||home.theme==='needlework'){
    for(let s of [-1,1])for(let x of [6.417,7.23])bar(x,0,2+s*.3,x,1.015,2-s*.3,.022,steel);
    for(let s of [-1,1])bar(6.39,1.015,2+s*.3,7.245,1.015,2+s*.3,.028,steel);
@@ -707,7 +735,15 @@ function apartmentScene(A){
   if(plan===0)studioRoom();else livingRoom();
  }
  furnishEntry(A,plan);
+ if(home.own)local(2.98,3.98,-Q,()=>dismantlingBench(0));
+ // Append seeded clutter after the original furniture so older save slots stay valid.
+ const toolsR=rng('household tools',A.id,A.signature);
+ if(!home.quiet&&toolsR()<.52)kitchenKnife(5.96,.944,-4.24,(toolsR()-.5)*.8);
+ if(!home.quiet)for(const b of build.beds||[]){
+  if(toolsR()<.34)local(b.x,b.z,b.a,()=>bedroomHockeyStick(b.w/2+.16,.59,PI));
+ }
  U.warmth.value.set(1,.747+p()*.173,.546+p()*.278);
  setupProps(build,H);
+ inside.mountWalls=inside.walls.concat(northMountWall);
  contactMap(build);
 }

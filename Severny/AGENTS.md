@@ -6,7 +6,7 @@ Edit the smallest relevant source files. Start with `rg -n 'symbol' folder/` and
 
 | Change | Start here |
 |---|---|
-| Menus, layout, controls guide | `index.html`, `style.css`, `ui/interface.js` |
+| Title, loading, menus and controls | `ui/title.js` runs before Three.js and uses `ui/title-city.jpg` embedded at build time. For pause and controls see `index.html`, `style.css`, `ui/interface.js` |
 | Translation | `ui/languages.js` for `tr` and `bi`. Many dialogue pairs live beside their missions |
 | Mode selection, Free Roam rules | `selectMode` in `ui/interface.js`, `freeplay/freeplay.js` |
 | Ivan's garage (Block 23), loot, tuning, inventory UI | `freeplay/garage.js` for the lot, `salvage.js` for daily finds, `upgrades.js` for prices and car state, `work-order.js` for the visible upgrade list, menu and HUD. Vehicle physics in `gameplay/vehicles.js` |
@@ -14,16 +14,20 @@ Edit the smallest relevant source files. Start with `rg -n 'symbol' folder/` and
 | Buses in both modes | `gameplay/buses.js` for line, stops, timetable, riding and map overlay. `world/bus-model.js` draws buses and passengers at the nine stops with the resident streams |
 | Walk, collision, doors, sleep, player spawn | `gameplay/player.js` |
 | Prompts and actions | `facing`, `interactionLabel`, `interact` in player.js. Campaign overrides in `story/interactions.js` |
-| Controls, gamepad, pointer lock | `core/input.js` |
+| Controls, keyboard and mouse, pointer lock, car gamepad (driving only) | `core/input.js`. Pad polling runs only while `driving`. Steering in `gameplay/vehicles.js` reads `padIn.lx` |
+| First-person hands and glove designs | `gameplay/gloves.js` contains the style catalogue, fabrics and wheel grips. Use a unique stable ID for new styles. Map and watch poses use the same materials in `gameplay/held-map.js` and `gameplay/equipment.js`. |
 | Cars, driving, mirrors | `gameplay/vehicles.js` |
-| Map, watch, TV, lifts | `gameplay/equipment.js`, `gameplay/elevators.js` |
+| Map, watch, lifts | `gameplay/equipment.js` prints the plan and draws the watch, `gameplay/held-map.js` handles the folded sheet, gloves and live markers, `gameplay/elevators.js` covers lifts |
 | Map cursor, Free Roam routing and arrows | `gameplay/navigation.js`. Street geometry comes from `northSouth` and `eastWest` in `world/town.js`. Check `world/residents.js` traffic corridors, pedestrian links and vehicle save indices after road changes |
 | Blocks, apartment IDs, streets, trees, snow banks | `world/town.js` including `townscape` |
 | Entrance finishes, letterboxes, stair walls and props | `world/landings.js` for building styles, textures and landing details. `portal` in `world/buildings.js`, `stairwell` in `world/interiors.js`, cabins in `gameplay/elevators.js`. For smokers see `residence` and `person` in `world/residents.js` |
+| Basement storage and heating plant | `world/cellars.js` for layouts, gates, valves and seeded objects. `stairwell` and `stairHeight` in `world/interiors.js` handle continuous stairs. Packed finds use `gameplay/home.js`. |
 | Residential buildings, flat shell, special scenes | `world/buildings.js`, `world/interiors.js` (`apartmentScene`, `tableau`) |
+| Inventory and workbenches | `gameplay/items.js` for names and yields, `gameplay/inventory.js` for copies and sleep resets, `gameplay/workbench.js` for benches, `ui/inventory.js` for the ledger and 3D preview. Store inventory inside each mode’s own save. |
 | Movable belongings, breakage and liquids | `gameplay/props.js` handles carry, collision and effects. Wrap a whole item with `loose(kind, draw)` in its furnishing function. Use `propTop` for physics-only surface heights. Preloading lives in `prepareHomes` in `core/renderer.js` and `finishSets` in `world/interiors.js`. |
 | Home persistence, packed objects and nameplate | `gameplay/home.js`, stored by each mode. Keep deterministic loose object ordering for saved placements. |
 | Ruins and reconstruction | `townSite` in `gameplay/rebuilding.js`, registered in `world/town.js`. Story uses `story/afterlife.js` and Freeplay uses `freeplay/launcher.js`. |
+| Windows, balconies, water | `gameplay/windows.js` handles windows, balcony access and falling. Open platforms are registered in `world/buildings.js`. `gameplay/water.js` animates the taps and shower in `world/furniture.js`. |
 | Apartment interactions and search spots | `gameplay/household.js` for controls, movement and fixtures, registered during furnishing in `world/furniture.js`, `world/apartments.js` and `world/interiors.js`. Freeplay tins use `inside.caches` in `freeplay/salvage.js`. Keep four common kitchen slots available in all plans. |
 | Room arrangements, decorations, palettes | `world/apartments.js` for layouts and small objects, `world/furniture.js` for `household` and reusable pieces. Use `diningSpot` for kitchen seating |
 | Grocery and pharmacy, school and canteen | `world/shops.js`, `world/school.js` |

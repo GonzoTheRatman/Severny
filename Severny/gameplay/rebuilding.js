@@ -5,7 +5,8 @@ let assembly=null;
 function townSite(id,x,z,w,d,h,draw){
  const s={id,x,z,w,d,h,down:false,groups:[]};
  const lists=['groups','doors','lights','steam','hums','boxes'],start=lists.map(k=>town[k].length);
- draw();
+ const previous=stockSite;stockSite=s;
+ draw();stockSite=previous;
  lists.forEach((k,i)=>{
   for(const entry of town[k].slice(start[i])){
    if(entry.site)continue; // Cooling tower has its own site.
@@ -131,5 +132,5 @@ function rebuild(s,held,dt){
  saveWalk();
 }
 function rebuildHint(){
- return (usingPad?'A':'E')+' · '+bi('Удерживать для восстановления','Hold to rebuild')+'  '+Math.floor((assembly?.t||0)*100)+'%';
+ return 'E · '+bi('Удерживать для восстановления','Hold to rebuild')+'  '+Math.floor((assembly?.t||0)*100)+'%';
 }

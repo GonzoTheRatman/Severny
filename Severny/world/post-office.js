@@ -141,14 +141,14 @@ function postOffice(){
    face(x-.036,y-.035,.385,.132,.066,whiteC,numbers,0,id);
    cyl(x+.123,y-.039,.375,.043,.036,brassTrim,plain,Q);
    box(x+.123,y-.039,.396,.006,.026,.008,ink);
-   if(r()<.045)box(x,y+.061,.402,.159,.009,.113,cream,plain,0,.27);
+   if(r()<.045)publicItem('journal',()=>box(x,y+.061,.402,.159,.009,.113,cream,plain,0,.27),['Письмо','Letter']);
   }
   join(0,2.958,0,6.51,.084,.79,walnut);
   sign(0,3.275,-.351,3.7,.383,s<0?'ЯЧЕЙКИ  001 — 128':'ЯЧЕЙКИ  129 — 256','#253f52','#efe9d2');
  });
  // Postal counter with individual hatches beneath the glass.
  const glassScreen=material(fleck,'CABINETGLASS');
- solid(0,-.518,18.05,.927);
+ solid(0,-.518,18.05,.927);counterTop(1.481);
  join(0,.842,-.518,17.99,1.097,.845,walnut);
  join(0,1.419,-.518,18.161,.124,1.131);
  for(let i=0;i<6;i++){
@@ -164,7 +164,16 @@ function postOffice(){
   join(x-1.5,2.16,-.464,.122,1.506,.178,walnut);
   sign(x,2.987,-.342,.41,.42,String(i+1),'#203449','#f7dfb0');
   box(x,1.508,-.213,.774,.042,.483,slate);
-  if(i===2||i===4)sign(x,1.607,.007,.581,.189,'ПЕРЕРЫВ','#863d31','#ffeac7');
+  if(i===2||i===4)publicItem('frame',()=>{
+   box(x,1.625,-.012,.586,.196,.034,ink);
+   sign(x,1.625,.007,.581,.189,'ПЕРЕРЫВ','#863d31','#ffeac7');
+  },['Табличка «Перерыв»','Break sign']);
+  else publicItem('stamp',()=>{
+   cyl(x+.246,1.544,-.125,.089,.03,ink);
+   cyl(x+.246,1.562,-.125,.083,.012,brassTrim);
+   cyl(x+.246,1.595,-.125,.034,.058,walnut);
+   ball(x+.246,1.632,-.125,.068,.071,.068,walnut);
+  });
   for(const u of [-.77,.77])bar(x+u,3.68,-.316,x+u,4.538,-.316,.015,ink);
   box(x,3.522,-.316,2.624,.401,.117,blue);
   sign(x,3.522,-.247,2.566,.346,['ПОСЫЛКИ','ВЫДАЧА','ПЕРЕВОДЫ','ПИСЬМА','ТЕЛЕГРАФ','ПОДПИСКА'][i],'#29455a','#f7ecd1');
@@ -180,10 +189,14 @@ function postOffice(){
  }),'PARCEL',2);
  function parcel(x,y,z,w,h,d){
   const c=pick(r,[0xb58756,0xaa7744,0xc09862,0x95623c]);
+  publicItem('parcel',()=>{
   box(x,y+h/2,z,w,h,d,c,agedPaper);
   for(const s of [-1,1])box(x+s*w*.304,y+h/2,z,.012,h+.009,d+.009,cream);
   box(x,y+h/2,z,w+.009,h+.012,.012,cream);
   face(x,y+h*.54,z+d/2+.006,w*.34,h*.51,whiteC,stamp,0,Math.floor(r()*4));
+  box(x,y+h+.003,z,w*.94,.008,.034,0x806344);
+  ball(x+w*.304,y+h+.011,z,.046,.023,.042,0x8e3624);
+  });
  }
  const agedPaper=material(fineSurface(192,(g,w,h)=>{
   rect(g,'#f4e8d2',0,0,w,h);grain(g,r,52);
@@ -206,17 +219,18 @@ function postOffice(){
   for(let k=0;k<3;k++)parcel(s*8.46,1.483+k*.252,-.213,.68-.077*k,.251,.421);
   // Sloped-neck task light and forms at each writing table.
   local(s*6.86,4.212,s*.12,()=>{
-   solid(0,0,3.83,1.228);
+   solid(0,0,3.83,1.228);counterTop(1.234);
    join(0,1.181,0,3.83,.105,1.228);
    for(const a of [-1,1]){
     join(a*1.683,.728,0,.127,.862,.986,walnut);
     box(a*1.683,.428,0,.159,.248,1.016,slate);
     box(a*.814,1.244,0,1.453,.016,.929,0x354b3c);
-    local(a*.905,.055,.12*a,()=>{
+    local(a*.905,.055,.12*a,()=>publicItem('journal',()=>{
      box(0,1.257,0,.44,.009,.334,cream);
      for(let i=0;i<5;i++)box(.024,1.264,-.079+i*.031,.274,.002,.003,slate);
      box(-.161,1.264,-.104,.064,.002,.052,0xab5541);
-    });
+    },['Бланк','Postal form']));
+    publicItem('pen',()=>local(a*1.217,.071,.25*a,()=>deskPen(0,1.261,0,ink)));
    }
    join(0,.733,-.461,3.397,.394,.071,walnut);
    cyl(0,1.259,.293,.177,.054,ink);

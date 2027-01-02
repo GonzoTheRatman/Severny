@@ -1,36 +1,33 @@
 // The paper map is 1080 x 900 logical units, one per world metre.
 // Keep pointer lock while inspecting it so closing the map resumes mouse look.
-const survey={x:0,z:0,targets:[],hover:null};
+const survey={x:0,z:0,targets:[],hover:null,tunnels:false};
 const navigation={goal:null,path:[],arrows:null,lastX:Infinity,lastZ:Infinity};
 function mapTarget(x,z,w,d,title,block,service){
  survey.targets.push({x,z,w,d,title,block,service});
 }
 function moveMapCursor(dx=0,dy=0,event){
  if(!dx&&!dy&&!event)return;
- const rect=$('sheet').getBoundingClientRect();
- if(!rect.width)return;
  if(event&&!document.pointerLockElement){
-  survey.x=(event.clientX-rect.left)*1080/rect.width-540;
-  survey.z=(event.clientY-rect.top)*900/rect.height-444;
+  // Absolute mouse coordinates need the actual curved sheet's UVs.
+  mapPointer.set(event.clientX/innerWidth*2-1,1-event.clientY/innerHeight*2);
+  mapRay.setFromCamera(mapPointer,atlasView.cam);
+  const hit=mapRay.intersectObject(atlasView.page,false)[0];
+  if(!hit)return;
+  survey.x=hit.uv.x*1080-540;survey.z=(1-hit.uv.y)*900-444;
  }else{
-  survey.x+=dx*1080/rect.width;
-  survey.z+=dy*900/rect.height;
+  const units=1080/(innerHeight*atlasView.group.scale.x);
+  survey.x+=dx*units;survey.z+=dy*units;
  }
  survey.x=Math.max(-502,Math.min(502,survey.x));
  survey.z=Math.max(-364,Math.min(364,survey.z));
  showMapCursor();
 }
 function showMapCursor(){
- const rect=$('sheet').getBoundingClientRect();
- const {x,z}=survey,c=$('mapCursor');
- const left=rect.left+(540+x)*rect.width/1080,top=rect.top+(444+z)*rect.height/900;
+ const {x,z}=survey;
  survey.hover=survey.targets.find(t=>Math.abs(x-t.x)<=t.w/2+3&&Math.abs(z-t.z)<=t.d/2+3);
- c.style.left=left+'px';c.style.top=top+'px';
 }
-function alignMapCursor(){if(tool==='map')showMapCursor()}
-window.addEventListener('resize',alignMapCursor);
-$('sheet').addEventListener('animationend',alignMapCursor);
 function mapEntrance({x,z,hover}){
+ if(hover?.service==='petrol')return petrolEntrance;
  if(!hover?.block&&!hover?.service)return null;
  const doors=town.doors.filter(d=>hover.service?d.type===hover.service:
   (d.type==='enter'||d.type==='ivan')&&d.id.startsWith(hover.block.id+':'));
@@ -44,10 +41,11 @@ function mapKey(e){
   moveMapCursor(k==='ArrowRight'?6:k==='ArrowLeft'?-6:0,k==='ArrowDown'?6:k==='ArrowUp'?-6:0);
   return true;
  }
- if(k==='KeyM'||k==='KeyC')return false;
+ if(['KeyZ','KeyM','KeyC','KeyW','KeyS','KeyA','KeyD','ShiftLeft','ShiftRight','Space','KeyH','KeyF'].includes(k))return false;
  if(k==='KeyB'&&!e.repeat){transit.map=!transit.map;drawMap();return true}
+ if(k==='KeyT'&&!e.repeat){survey.tunnels=!survey.tunnels;drawMap();return true}
  if(selectedMode!=='free'||e.repeat)return true;
- const clear=['Delete','Backspace','KeyF'].includes(k);
+ const clear=['Delete','Backspace'].includes(k);
  if(!clear&&k!=='KeyE'&&k!=='Enter')return true;
  e.preventDefault();
  const {x,z}=survey,old=navigation.goal,door=mapEntrance(survey);
@@ -59,27 +57,48 @@ function mapKey(e){
 }
 function drawNavigation(g){
  drawBusMap(g);
+ drawTunnelMap(g);
  if(selectedMode==='free'){
-  const {goal,path}=navigation;
+  const {goal}=navigation;
   g.save();g.translate(540,444);
   if(goal){
-   g.beginPath();
-   for(const p of path)g.lineTo(p.x,p.z);
-   g.lineWidth=3.3;g.strokeStyle='#72409c';g.stroke();
    dot(g,'#fff9e8',goal.x,goal.z,8);dot(g,'#743b98',goal.x,goal.z,6);dot(g,'#fff9e8',goal.x,goal.z,2);
   }
   g.restore();
-  g.fillStyle='#653674';g.font='bold 14px Arial';g.textAlign='right';
-  const action=usingPad?'A':bi('Щелчок / E','Click / E');
-  g.fillText(action+bi(' · Метка',' · Set waypoint')+(goal?'     '+(usingPad?'X':'Del')+bi(' · Убрать',' · Clear'):''),1035,846);
  }
  showMapCursor();
+}
+function drawTunnelMap(g){
+ g.save();g.fillStyle='#38605e';g.textAlign='left';g.font='bold 14px Arial';
+ if(survey.tunnels){
+  const entries=new Map(),doors=new Map();
+  for(const d of town.doors)if(d.type==='enter'&&!d.site?.down){
+   const id=+d.id.split(':')[0];if(!entries.has(id))entries.set(id,[]);entries.get(id).push(d);doors.set(d.id,d);
+  }
+  g.translate(540,444);g.strokeStyle='#38605e';g.lineWidth=2.3;g.setLineDash([6,4]);
+  for(const b of blocks)for(const d of entries.get(b.id)||[]){
+   const e=+d.id.split(':')[1];
+   for(const t of cellarLinks(b,e,entries)){
+    const to=doors.get(t.to);if(!to||+to.id.split(':')[0]<=b.id)continue;
+    g.beginPath();g.moveTo(d.x,d.z);g.lineTo(to.x,to.z);g.stroke();
+    for(const p of [d,to]){dot(g,'#f5edce',p.x,p.z,4.2);dot(g,'#38605e',p.x,p.z,2.9)}
+   }
+  }
+ }
+ g.restore();
 }
 
 // Build a small junction graph only when a route is requested or the player
 // moves several metres. Insert both endpoints into their actual street segments.
 function streetRoute(from,to){
  const nodes=new Map(),rows=streets.map(s=>({s,list:[]}));
+ // Route directly to the reserved pump without turning the forecourt
+ // into a shortcut for unrelated journeys.
+ if(to===petrolEntrance&&!sitesById.get('petrol').down){
+  rows.push({s:{horizontal:true,axis:-235,start:0,end:76},list:[]},
+   {s:{horizontal:true,axis:-268,start:0,end:to.x},list:[]},
+   {s:{horizontal:false,axis:to.x,start:-268,end:-235},list:[]});
+ }
  function point(x,z){
   const key=x+','+z;
   if(!nodes.has(key))nodes.set(key,{x,z,links:[],cost:Infinity});
@@ -128,7 +147,8 @@ function updateRoute(){
  nav.lastX=x;nav.lastZ=z;
  // Aim at the street facing the nearest entrance, not a rear service road.
  let dest=goal;
- if(goal.door){
+ if(goal.door===petrolEntrance)dest=petrolEntrance;
+ else if(goal.door){
   const door=goal.door;
   dest=door;
   for(let t=1;t<=38;t++){
@@ -162,10 +182,10 @@ function updateRoute(){
 }
 function guideRoad(){
  const nav=navigation;
- if(!nav.goal||inside||!active||tool)return;
+ if(!nav.goal||inside||!active||!travelAllowed())return;
  const arrival=nav.goal.door||nav.goal;
  if(Math.hypot(player.x-arrival.x,player.z-arrival.z)<6){
-  nav.goal=null;updateRoute();
+  nav.goal=null;updateRoute();if(tool==='map')drawMap();
   workNotice(bi('Вы на месте','Waypoint reached'));return;
  }
  if(Math.hypot(player.x-nav.lastX,player.z-nav.lastZ)>4)updateRoute();

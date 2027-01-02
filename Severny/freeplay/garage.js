@@ -2,11 +2,28 @@
 // facades by mode, including their sun shadows and mirror copies.
 const GARAGE_BLOCK=23;
 let ivanDoor,garageShell;
+let scrapDropPoint=null;
 const bayHalf=4.49;
+let servicedVisit=null,garageStopTime=0;
 function garageParked(){
- if(selectedMode!=='free'||driving)return false;
- const b=ownCar.bounds;
+ if(selectedMode!=='free'||!recentCar||!garageShell)return false;
+ let b=recentCar.bounds;
+ if(driving){
+  const c=Math.abs(Math.cos(yaw)),s=Math.abs(Math.sin(yaw));
+  const w=(c*driving.w+s*driving.l)/2,d=(s*driving.w+c*driving.l)/2;
+  b={l:player.x-w,r:player.x+w,b:player.z-d,f:player.z+d};
+ }
  return b.l>=garageShell.r&&b.r<=garageShell.r+2*bayHalf&&b.b>=garageShell.b&&b.f<=garageShell.f-1.4;
+}
+function updateGarageParking(dt){
+ if(!garageParked()){
+  servicedVisit=null;garageStopTime=0;return;
+ }
+ if(servicedVisit===driving||menuVisible()||tool||Math.abs(speed)>.38||keys.KeyW||keys.KeyS){garageStopTime=0;return}
+ garageStopTime+=dt;
+ if(garageStopTime<.3)return;
+ servicedVisit=driving;garageStopTime=0;speed=steer=0;
+ workshop.met=true;serviceCar(driving);openOrder('garage');
 }
 function garageRow(b){
  const w=b.width,green=0x30514e,cream=0xe6d6ad,red=0x973528;
@@ -18,6 +35,16 @@ function garageRow(b){
  sign(0,2.1,-4.54,2,.61,'СТОП','#90291f','#fff1c5');
  box(0,.08,.7,2*bayHalf,.16,10.6,0x706f65);
  box(0,.07,8.7,2*bayHalf,.14,5.4,0x888780,panels);
+ // Six numbered spaces flank the open service lane.
+ for(const s of [-1,1]){
+  box(s*11.45,.07,9.7,8.4,.14,5.2,0x888780,panels);
+  for(let i=0;i<4;i++)box(s*(7.25+i*2.8),.146,9.7,.07,.012,4.86,0xe6dfc7);
+  box(s*11.45,.146,7.27,8.4,.012,.07,0xe6dfc7);
+  for(let i=0;i<3;i++)floor(s*(8.65+i*2.8),.155,7.8,.72,.56,whiteC,material(lettering(String((s<0?0:3)+i+1),'#888780','#f1e7cc')));
+ }
+ bar(5.75,0,12.1,5.75,1.66,12.1,.075,metal);
+ box(5.75,1.62,12.1,1.84,.49,.065,green);
+ sign(5.75,1.62,12.14,1.76,.43,'←  РЕМЗОНА','#30514e','#fff1c5');
  box(0,.17,-3.95,6.6,.02,.15,0xf4bc53);
  for(const s of [-1,1]){
   box(s*(bayHalf+side/2),1.98,-1.52,side,3.96,8.96,0x966750,panels);
@@ -58,7 +85,12 @@ function garageRow(b){
       box(1.54*s,.62+j*.51,3.52,.88,.045,.58,wood);
       for(let k=-1;k<=1;k++){
        const X=1.54*s+k*.25,Y=.8+j*.51;
-       cyl(X,Y,3.57,.18,.31,[red,green,cream][1+k]);cyl(X,Y+.17,3.57,.11,.04,metal);
+       publicItem('tin',()=>{
+        put(preserveForm,plain,[red,green,cream][1+k],X,Y-.155,3.57,.18,.31,.18);
+        put(flaskCap,plain,metal,X,Y+.15,3.57,.11,.04,.11);
+        box(X,Y,3.661,.099,.085,.003,cream);
+        box(X,Y,3.664,.074,.023,.004,red);
+       },['Масло','Motor oil']);
       }
      }
     }
@@ -71,7 +103,15 @@ function garageRow(b){
     box(1.38,1.29,5.64,.74,.36,.38,red);
     box(1.38,1.37,5.64,.762,.048,.397,metal);
     box(1.38,1.495,5.64,.32,.067,.067,metal);
-    for(let j=0;j<3;j++)cyl(-1.32+j*.18,1.207,5.63,.118,.185,0xb9975a);
+    sign(1.38,1.258,5.84,.68,.142,'РАЗБОРКА','#413b33','#ffedcd');
+    // A small steel drop box beside the service window, clear of the driveway.
+    box(-1.64,1.34,6.03,.59,.48,.34,0x405850,panels);
+    box(-1.64,1.6,6.04,.63,.055,.38,metal);
+    box(-1.64,1.48,6.21,.43,.105,.035,0x262b28);
+    box(-1.64,1.55,6.23,.47,.035,.08,0x717e72);
+    sign(-1.64,1.28,6.211,.51,.17,'МЕТАЛЛОЛОМ','#405850','#f1e7cc');
+    scrapDropPoint=new V(ox-1.64*Math.cos(angle)+6.23*Math.sin(angle),1.48,oz+6.23*Math.cos(angle)+1.64*Math.sin(angle));
+    for(let j=0;j<3;j++)publicItem('tin',()=>put(preserveForm,plain,0xb9975a,-1.32+j*.18,1.115,5.63,.118,.185,.118));
     return;
    }
    const col=[green,red,0x536874,0x763e36,0x526455][i%5];
@@ -98,6 +138,11 @@ function openGarageLot(){
  town.boxes.push({...shell,l:x+bayHalf},{...shell,l:x-bayHalf,r:x+bayHalf,b:shell.f-1.4});
  // Clear the snow bank across the driveway and shop floor.
  for(let z=shell.b-6;z<=shell.f;z++)heights.fill(0,landIndex(x-5,z),landIndex(x+6,z));
+ for(const s of [-1,1]){
+  const X=x+s*11.45,p=rectangle(X-4.2,shell.b-6.3,X+4.2,shell.b-1.1);
+  for(let z=Math.floor(p.b);z<=Math.ceil(p.f);z++)heights.fill(0,landIndex(Math.floor(p.l),z),landIndex(Math.ceil(p.r)+1,z));
+  approaches.push(p);
+ }
  U.snowField.value.needsUpdate=true;
  approaches.push(rectangle(x-bayHalf,shell.b-5.4,x+bayHalf,shell.b));
  town.lights.push({site:sitesById.get(GARAGE_BLOCK),x,z:shell.b+5,y:3.3,s:8});

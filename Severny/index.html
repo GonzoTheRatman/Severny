@@ -4,13 +4,15 @@
 <link rel="stylesheet" href="style.css">
 <meta http-equiv="refresh" content="0;url=Северный.html">
 <canvas id="view"></canvas><div id="lens"></div>
-<div id="paper" hidden><canvas id="sheet" width="2160" height="1800" aria-label="Бумажная карта Северного"></canvas><div id="busPins" hidden></div><div id="mapCursor"></div></div>
-<div id="tvset" hidden></div>
+<div id="paper" hidden><canvas id="sheet" width="2160" height="1800" aria-label="Бумажная карта Северного"></canvas>
+</div>
 <div id="hint"></div>
 <div id="homeNote" hidden></div>
 <div id="renewNote" hidden></div>
 <div id="salvageNote" hidden></div>
 <div id="motorPanel" hidden></div>
+<div id="busPanel" hidden></div>
+<dialog id="bag"></dialog>
 <section id="workOrder" hidden></section>
 <div id="workPin" hidden></div><div id="meter" hidden><div id="meterLabel"></div><div id="meterValue"></div><div id="meterTrack"><div id="meterBar"></div></div><div id="meterNote"></div></div>
 <div id="record" hidden></div><div id="quest" hidden><small id="chapter"></small><span id="objective"></span><div id="route"><span id="bearing">↑</span><span id="distance"></span></div><div id="availability"></div></div>
@@ -18,8 +20,10 @@
 <div id="film" hidden><div id="caption"><small>Западная Сибирь　 /　 Декабрь</small>Северный</div></div>
 <dialog id="restartDialog" aria-labelledby="restartHeading"><h2 id="restartHeading" data-ui="Начать историю заново?"></h2><p data-ui="Текущее сохранение будет удалено. Игра начнётся со вступительного ролика."></p><form method="dialog"><button value="cancel" autofocus data-ui="Отмена"></button><button value="restart" data-ui="Начать заново"></button></form></dialog>
 <dialog id="controlsDialog" aria-labelledby="controlsTitle"><header><h2 id="controlsTitle"></h2><button id="closeControls" autofocus></button></header><div id="bindingsScroll" tabindex="0"><table id="bindings"></table></div></dialog><div id="cover"><button id="restart" hidden data-ui="Начать заново"></button><div id="languages" role="group" aria-label="Язык / Language"><button lang="en" aria-pressed="true">English</button><button lang="ru" aria-pressed="false">Русский</button></div>
- <div id="row"><div><div id="region">Западная Сибирь &nbsp; / &nbsp; Декабрь</div><h1>Северный</h1></div>
- <div id="choices"><button id="start"><svg width="17" height="23" viewBox="0 0 17 23" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="15" height="21" rx="7.5"/><path d="M8.5 5v5"/></svg><span id="label">Загрузка города…</span></button><button id="wander"></button><button id="controlsBtn"></button></div></div><button id="mainMenu"></button>
+ <div id="row"><div><div id="region">Западная Сибирь</div><h1>Северный</h1></div>
+ <div id="choices"><button id="start"><svg width="17" height="23" viewBox="0 0 17 23" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="15" height="21" rx="7.5"/><path d="M8.5 5v5"/></svg><span id="label">Загрузка города…</span></button><button id="newStory"></button><button id="wander"></button><button id="newFree"></button><button id="controlsBtn"></button></div>
+</div><button id="mainMenu"></button>
+ <div id="loadStatus" role="status" hidden><span id="loadStage"></span><span id="loadPercent"></span></div>
  <div id="loader"><div id="loadBar"></div></div>
 </div><div id="saveWarning" role="status"></div><div id="black"></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>

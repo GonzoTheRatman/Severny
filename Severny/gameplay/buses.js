@@ -7,7 +7,7 @@ const lineOne=[
  [-309,332,[6,132]],[284,332,[7,60]],[284,24],[360,24],
  [360,-144],[195,-144,[8,-82]],[195,0],[0,0,[9,67]],[0,102]
 ];
-const transit={stops:[],fleet:[],clock:0,cycle:0,headway:0,map:false};
+const transit={stops:[],fleet:[],clock:0,cycle:0,headway:0,map:true};
 let riding=null;
 const busDwell=5,busCount=8;
 function buildLine(){
@@ -118,7 +118,6 @@ function busUse(){
   if(!v.open||v.stop!==target.stop)return true;
   riding=v;updateBuses(0);yaw=v.a+PI;pitch=-.09;
  }
- $('hint').classList.toggle('busRide',!!riding);
  pulse('noise',0,0,1200,.13,.42);resetKeys();target=null;$('hint').textContent='';saveWalk();
  return true;
 }
@@ -127,28 +126,46 @@ function busETA(stop){
  const t=transit;
  return Math.ceil(((stop.start-t.clock)%t.headway+t.headway)%t.headway);
 }
+function nearStop(){
+ return transit.stops.find(s=>Math.hypot(player.x-s.x,player.z-s.z)<4.4);
+}
 function busPrompt(){
  if(inside||driving||intro||blow)return false;
- const d=riding?.stop||transit.stops.find(s=>Math.hypot(player.x-s.x,player.z-s.z)<4.4);
+ const d=riding?.stop||nearStop();
  if(!d)return false;
  const v=transit.fleet.find(o=>o.stop===d&&o.open);
- const key=usingPad?'A':'E',next=transit.stops[(d.index+1)%transit.stops.length];
- let text=bi('Автобус 1','Bus 1')+'  ·  № '+d.id;
- if(v){
-  text+='   /   '+key+'  '+(riding?bi('Выйти','Get off'):bi('Сесть','Board'))+'  '+Math.ceil(busDwell-v.elapsed)+'s';
- }else if(!riding)text+='   /   '+bi('Через ','Due in ')+busETA(d)+'s';
- if(riding||v)text+='   →   № '+next.id;
  target=v&&!riding?{type:'bus',vehicle:v,stop:d}:{type:'waiting'};
- $('hint').textContent=text;
+ $('hint').textContent='';
  return true;
 }
+// Bottom-left panel: the door lamp, plus the one time that matters next.
+function busPanelUpdate(){
+ const panel=$('busPanel'),key='E';
+ const shown=active&&!intro&&!fading&&!lift&&!tool&&!inside&&!driving&&!blow;
+ const d=shown&&(riding?riding.stop:nearStop());
+ if(!d){panel.hidden=true;return}
+ let right,action,time,open;
+ if(riding){
+  const v=riding,next=transit.stops[(d.index+1)%transit.stops.length];
+  open=v.open;
+  if(open){right=bi('Остановка','Stop')+' № '+d.id;action=key+'  '+bi('Выход','Exit');time=busDwell-v.elapsed}
+  else{right=bi('Следующая','Next')+' № '+next.id;action=bi('Прибытие через','Arrives in');time=d.leg-v.elapsed}
+ }else{
+  const v=transit.fleet.find(o=>o.stop===d&&o.open);
+  right=bi('Остановка','Stop')+' № '+d.id;
+  open=!!v;
+  if(v){action=key+'  '+bi('Посадка','Board');time=busDwell-v.elapsed}
+  else{action=bi('Следующий автобус','Next bus');time=busETA(d)}
+ }
+ const html='<div class="bp-head"><span>'+bi('Автобус 1','Bus 1')+'</span><span>'+right+'</span></div>'+
+  '<div class="bp-row"><i class="bp-lamp'+(open?' on':'')+'"></i><span class="bp-action">'+action+'</span><b class="bp-time">'+Math.ceil(time)+' '+bi('с','s')+'</b></div>';
+ panel.hidden=false;
+ if(panel.dataset.state!==html){panel.dataset.state=html;panel.innerHTML=html}
+}
 
-// Keep the paper legible until the player requests the transit overlay.
-// Only the bus position markers need to change while the map is open.
+// Print the fixed route and numbered stops on the paper map.
 function drawBusMap(g){
- const pins=$('busPins');pins.hidden=!transit.map;
  g.save();g.fillStyle='#17546b';g.textAlign='left';g.font='bold 14px Arial';
- g.fillText((usingPad?'RB':'B')+bi(' · Автобус 1',' · Bus 1')+(transit.map?'  ✓':''),250,846);
  if(transit.map){
   g.translate(540,444);g.beginPath();
   for(const s of transit.stops)for(const p of s.path)g.lineTo(p.x,p.z);
@@ -157,17 +174,6 @@ function drawBusMap(g){
    dot(g,'#17546b',d.x,d.z,4.4);dot(g,'#fff5cd',d.x,d.z,2.7);
    g.font='bold 10px Arial';g.fillStyle='#17546b';g.fillText(d.id,d.x+6,d.z-5);
   }
-  if(!pins.children.length)pins.innerHTML='<i></i>'.repeat(transit.fleet.length);
-  updateBusMap();
  }
  g.restore();
-}
-function updateBusMap(){
- const pins=$('busPins'),r=$('sheet').getBoundingClientRect();
- for(const v of transit.fleet){
-  const el=pins.children[v.id];if(!el)continue;
-  el.style.left=r.left+(540+v.x)*r.width/1080+'px';
-  el.style.top=r.top+(444+v.z)*r.height/900+'px';
-  el.style.transform='translate(-50%,-50%) rotate('+(-v.a)+'rad)';
- }
 }

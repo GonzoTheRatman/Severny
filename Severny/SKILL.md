@@ -1,0 +1,13 @@
+---
+name: publish-severny
+description: Publish the current local Severny game to the main branch of GonzoTheRatman/Severny when the user requests a GitHub update.
+---
+
+# Publish Severny
+
+1. Treat this folder as the source of truth for the game. The GitHub repository stores the project under `Severny/`. Use a temporary checkout of `https://github.com/GonzoTheRatman/Severny.git` on `main` to preserve that layout.
+2. Run `node build.js` and `node build.js --check` so the playable HTML matches the sources.
+3. Copy the intended project files into the checkout's `Severny/` directory, excluding Git metadata, backups and temporary files. Preserve remote-only files unless their removal is intended. Review the diff for unexpected changes.
+4. Review the staged files for secrets and unwanted files. Exclude backups and temporary files. Include the offline library and license required by the build and the generated playable HTML.
+5. Commit the changes and push to `main` when the user has authorized publishing. Do not force-push. If the branch advances, fetch and reconcile before retrying. If branch protection or authentication blocks the push, report the blocker.
+6. Verify the remote main commit matches the pushed commit and report the result.

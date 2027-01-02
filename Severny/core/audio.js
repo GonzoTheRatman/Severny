@@ -91,7 +91,7 @@ function audio(){
  windSound.filter.setTargetAtTime(190+wx.wind*710+Math.sin(time*.3)*70,t,.15);
  hum.gain.setTargetAtTime(plantRoom?.126*motor*(1+.07*Math.sin(time*2.7)):indoorHere?0:.083*sat(1-near/18),t,.13);
  hiss.gain.setTargetAtTime(plantRoom?.056*motor:flat?.025:0,t,.13);
- tvSound.gain.setTargetAtTime(inside&&!flat?.026*sat((Math.abs(player.x)-.84)*.5)*(.6+.4*Math.sin(time*8)):0,t,.12);
+ tvSound.gain.setTargetAtTime(inside&&!flat&&!buildingServices().power?.026*sat((Math.abs(player.x)-.84)*.5)*(.6+.4*Math.sin(time*8)):0,t,.12);
  tvSound.n.frequency.setTargetAtTime(138+Math.sin(time*14)*18,t,.04);
  if(time>nextDog){
   nextDog=time+25+soundR()*41;

@@ -44,7 +44,6 @@ const steps={
    },4700);
   }},
  sleep:{title:'Вернуться домой',door:OWN_DOOR,flat:OWN_FLAT,action:'rest',next:'dress',
-  available:bedtime,wait:()=>tr('Лечь спать можно с 19:00'),
   valid:()=>flat?.id===OWN_FLAT,
   apply(){say('06:00 · Первая смена','Первый день на АЭС. Пальто и пропуск у двери.',9)}},
  dress:{shift:true,door:OWN_DOOR,flat:OWN_FLAT,next:'check'},
@@ -91,16 +90,20 @@ function granRouteFloor(){if(story.step==='planned'&&inside&&!flat&&liftWorks(cu
  return steps[story.step]?.flat===GRAN?registry.get(GRAN).floor:1;
 }
 function granLiftFloor(){
+ if(inside?.cellarH&&player.y<-.5||currentBlock&&!liftWorks(currentBlock))return 0;
  const goal=granRouteFloor();
  return goal&&goal!==floorHere()?goal:0;
 }
 function granLiftText(floor){if(searching())return bi('На лифте на этаж ','Elevator to Floor ')+floor;
  return floor===1?bi('На лифте на 1-й этаж','Take the elevator to Floor 1'):bi('На лифте на 9-й этаж','Take the elevator to Floor 9');
 }
-function guide(){if(searching())return searchGuide();
+function guide(){
+ if(inside?.cellarH&&player.y<-.5)return [{x:-1,y:Math.round(player.y/currentBlock.level)*currentBlock.level,z:1.55},bi('Наверх','Upstairs')];
+ if(searching())return searchGuide();
  const goal=granRouteFloor();
  if(goal){
   const level=floorHere();
+  if(level!==goal&&!liftWorks(currentBlock))return [null,bi('Лестница · Этаж ','Stairs · Floor ')+goal];
   if(level!==goal)return [inside.doors.find(d=>d.type==='lift'&&d.id===level),bi('Лифт','Elevator')];
   if(goal===1)return [inside.doors.find(d=>d.type==='exit'),tr('Выйти во двор')];
   return [inside.doors.find(d=>d.id===GRAN),bi('Квартира № 17 · Бабушка','Apartment 17 · Grandma')];
@@ -138,11 +141,12 @@ function storyUI(dt){
  if(active&&intro){
   $('caption').style.opacity=filmTime>13&&filmTime<17.5?1:0;
  }
- const visible=active&&!intro&&!tool&&!lift;
- workHUD(dt,visible);
+ const visible=active&&!intro&&lookAllowed()&&!lift;
+ // Keep scan timers and range checks live behind the map.
+ workHUD(dt,active&&!intro&&!lift&&travelAllowed());
  $('speech').hidden=!visible||speechTime<=0;
  if(visible)speechTime=Math.max(0,speechTime-dt);if(visible&&shiftTalking&&!speechTime)nextShiftLine();
- $('quest').hidden=!visible||!!tool||fading;
+ $('quest').hidden=!visible||fading;
  if($('quest').hidden)return;
  $('bearing').style.display='';
  const [d,rawName]=guide(),name=tr(rawName);

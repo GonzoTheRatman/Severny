@@ -53,6 +53,7 @@ function storyPrompt(near){
   target={type:'six'};$('hint').textContent=bi(...sixText[story.step]);return true
  }
  const extra=fifthFocus();
+ if(extra?.id==='regroup'&&buildingServices().power){target=extra;$('hint').textContent=serviceFault({needsPower:true});return true}
  if(extra||army&&near?.type==='car'&&near.id===army.id){
   target=extra||near;$('hint').textContent=bi(...(extra?labelsV[extra.id]:labelsV.steal));return true
  }

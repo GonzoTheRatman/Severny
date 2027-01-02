@@ -2,7 +2,7 @@
 const atGrandma=()=>['townComplete','proof','promise'].includes(story.step);
 const detained=()=>story.step==='custody'||story.step==='prison';
 const fourth=()=>atGrandma()||story.step==='council'||detained();
-const fourthName=()=>bi('IV　/　Последний автобус','IV　/　The last bus');
+
 const visitActions={
  townComplete:['Предупредить бабушку о радиации','Warn Grandma about the radiation'],
  proof:['Показать дозиметр','Let Grandma hear the dosimeter'],
@@ -29,7 +29,7 @@ function persuade(){
  story.step=next;target=null;$('hint').textContent='';saveWalk();
 }
 function updateConversation(dt){
- if(!active||tool||fading)return;
+ if(!active||!lookAllowed()||fading)return;
  talkDelay=Math.max(0,talkDelay-dt);
  if(reply&&(reply.in-=dt)<=0){say('Бабушка',reply.line,6);reflectOn(story.step);reply=null;delete story.reply;saveWalk()}
 }
@@ -74,7 +74,7 @@ function captiveSound(t,dt){
  }
 }
 function cellMove(dt){
- const dx=(keys.KeyD?1:0)-(keys.KeyA?1:0)+padIn.lx,dz=(keys.KeyS?1:0)-(keys.KeyW?1:0)+padIn.ly;
+ const dx=(keys.KeyD?1:0)-(keys.KeyA?1:0),dz=(keys.KeyS?1:0)-(keys.KeyW?1:0);
  const f=dt*1.28/Math.max(1,Math.hypot(dx,dz)),c=Math.cos(yaw),s=Math.sin(yaw);
  const x=player.x,z=player.z;
  const clear=(u,v)=>u> -1.34&&u<1.22&&v> -1.82&&v<1.71&&
@@ -237,9 +237,9 @@ Object.assign(thoughts,{
  ['Дышит. Я говорил себе, что надо помешать ему позвонить. А ударил за неё.','He’s breathing. I told myself I had to stop the call. That punch was for her.'],
  ['Пропуск у меня. На проходной меня узнают. У служебного входа проволока. За магазином я видел кусачки.','The pass is still in my pocket. They’ll know me at the gate. I can cut the wire on the side door with the cutters behind the store.']]
 });
-const sixSteps=['search','planned','card','tools','seal','service','access','shutdown','meltdown','ashes'];
+
 const chapterSix=()=>sixSteps.includes(story.step);
-const sixthName=()=>bi('VI　/　Последний рубильник','VI　/　The last switch');
+
 const hallJob=()=>story.step==='planned';
 const finale=()=>['meltdown','ashes'].includes(story.step);
 const chief={x:39,z:119,type:'chief'},consoleVI={x:-57.1,z:-265.05,type:'control'};
@@ -299,13 +299,14 @@ function sixUse(){
 }
 function sixUpdate(dt){
  if(!chapterSix())return;
- if(active&&!tool&&!fading){
+ if(active&&travelAllowed()&&!fading){
   noticed=Math.max(0,noticed-dt);if(!atHall()){overhearing=false;listenAge=0}
   if(story.step==='planned'&&atHall()&&!blow&&!noticed){
    const dx=chief.x-player.x,r=Math.hypot(dx,chief.z-player.z);
-   const noisy=(keys.ShiftLeft||keys.ShiftRight)&&(keys.KeyW||keys.KeyS||keys.KeyD||keys.KeyA||Math.hypot(padIn.lx,padIn.ly)>.3);
+   const noisy=(keys.ShiftLeft||keys.ShiftRight)&&(keys.KeyW||keys.KeyS||keys.KeyD||keys.KeyA);
    if(listening())hush(dt,r,dx,noisy);
    if((r<7.3&&noisy)||(r<4&&dx<.28)||(listening()&&r<=3.1)){
+    if(tool==='map')dismissEquipment();
     resetKeys();target=null;noticed=2.2;spawn(28.7,.45,119,-Q);gateClank();
     say(['Начальник','Chief'],['Кто там? Я же велел закрыть зал!','Who’s there? I told them to lock those doors!'],3);saveWalk();
    }
@@ -530,9 +531,9 @@ function disasterFrame(dt){
 
 // V · The way back (returnSteps includes the Chapter VI steps defined above).
 let army=null,yard=null,landing=0;
-const returnSteps=['release','steal','returnDrive','regroup','notes','route',...sixSteps];
+
 const returning=()=>returnSteps.includes(story.step);
-const fifthName=()=>bi('V　/　Обратный путь','V　/　The way back');
+
 const backObjectives={
  release:['Открыть ворота тюрьмы','Open the prison gate'],
  steal:['Угнать военный грузовик','Steal the military truck'],
@@ -680,7 +681,7 @@ function fifthTarget(){
 }
 function homePoint(){
  const t=homeTargets[story.step];
- return t==='coat'?dutyPoint('coat'):inside.doors.find(d=>d.type===t);
+ return t==='tv'?inside.screen:t==='coat'?dutyPoint('coat'):inside.doors.find(d=>d.type===t);
 }
 function fifthGuide(){
   
@@ -711,6 +712,7 @@ const decisions=[
 function fifthUse(){
  const k=story.step;
  if(!fifthFocus())return;
+ if(k==='regroup'&&buildingServices().power){decorNotice(serviceFault({needsPower:true}));return}
  target=null;$('hint').textContent='';
  if(k==='release'){
   story.step='steal';gateClank();

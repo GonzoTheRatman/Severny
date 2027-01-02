@@ -1,10 +1,8 @@
 // The last shot fades to black before the player wakes on Gagarina Street.
-const afterlifeKey=campaignKey+'.explore';
 let awakened=false;
 function driftGhost(dt){
- padLook(dt);
- const dx=Number(!!keys.KeyD)-Number(!!keys.KeyA)+padIn.lx;
- const dz=Number(!!keys.KeyS)-Number(!!keys.KeyW)+padIn.ly;
+ const dx=Number(!!keys.KeyD)-Number(!!keys.KeyA);
+ const dz=Number(!!keys.KeyS)-Number(!!keys.KeyW);
  const speed=dt*(keys.ShiftLeft||keys.ShiftRight?24:9)/Math.max(1,Math.hypot(dx,dz));
  const c=Math.cos(yaw),q=Math.sin(yaw),x=player.x+(dx*c+dz*q)*speed,z=player.z+(dz*c-dx*q)*speed;
  function clear(x,z){
@@ -43,7 +41,7 @@ function ghostFrame(dt){
    note.textContent=line+'\n'+n+' / '+total+'    ·    '+(near?arrow+'  '+rebuildHint():arrow+'  '+Math.ceil(range)+bi(' м до руин',' m to rubble')+'    ·    '+bi('Shift — лететь быстрее','Shift to glide faster'));
   }else{
    note.textContent=bi('В окнах горит свет. Северный снова жив.','Lights in every window. Severny lives again.')+'\n'+
-    (usingPad?'X':'F')+'  ·  '+bi('Исследовать город в свободном режиме','Explore in Freeplay');
+    'F  ·  '+bi('Исследовать город в свободном режиме','Explore in Freeplay');
    if(keys.KeyF){
     saveWalk();
     try{sessionStorage.setItem(afterlifeKey,'1')}catch{}

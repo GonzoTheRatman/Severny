@@ -41,7 +41,7 @@ document.addEventListener('wheel',e=>{
  if(active&&tool==='workshop'&&e.deltaY)orderKey(e.deltaY>0?'ArrowDown':'ArrowUp');
 },{passive:true});
 function drawOrder(){
- const t=bi,el=$('workOrder'),atShop=order.page==='garage',enter=usingPad?'A':'E',exit=usingPad?'B':'Esc';
+ const t=bi,el=$('workOrder'),atShop=order.page==='garage',enter='E',exit='Esc';
  const header='<div class="woHead"><strong>'+t('Гараж Ивана','Ivan’s garage')+'</strong><span>№ 23 &nbsp; / &nbsp; '+t('Речной посёлок','Riverside')+'</span></div>';
  if(order.page==='intro'){
   el.innerHTML=header+'<blockquote>'+t(
@@ -65,11 +65,11 @@ function drawOrder(){
  if(order.page==='estimate')action=t('Загоните машину в открытый бокс','Park inside the open service bay');
  else if(!cost)action=t('Максимум','Fully upgraded');
  else if(opts&&level===order.option)action=t('Установлено','Equipped');
- else if(!atShop)action=t('За установкой к Ивану · № 23','Visit Ivan at № 23 to install');
+ else if(!atShop)action=t('Загоните машину в гараж № 23','Park in garage № 23 to install');
  else if(!can)action=t('Не хватает материалов','Missing materials');
  else action=enter+' &nbsp; '+(opts&&!cost[0]?t('Выбрать','Equip'):t('Установить','Install'));
- const status=atShop?t('Заправка и ремонт выполнены','Fuel and repairs on the house'):
-  order.page==='estimate'?t('Затем вернитесь к стойке','Then return to the counter'):
+ const status=atShop?t('Бак полон · Кузов и фары восстановлены','Tank full · Bodywork and lights restored'):
+  order.page==='estimate'?t('Остановитесь в боксе','Stop inside the service bay'):
   '';
  el.innerHTML=header+'<div class="woBody"><div class="woList">'+list+'</div>'+
  '<div class="woInfo"><small>'+detail+'</small><strong>'+t(ru,en)+'</strong><p>'+t(descRU,descEN)+'</p>'+
@@ -79,21 +79,22 @@ function drawOrder(){
 }
 
 function freeplayHUD(dt){
- const note=$('salvageNote'),motor=$('motorPanel'),visible=active&&!fading&&!tool&&!lift;
+ const note=$('salvageNote'),motor=$('motorPanel'),visible=active&&!fading&&lookAllowed()&&!lift;
  const tune=tuning();
  blinkSalvage();
  if(visible&&order.remaining>0)order.remaining-=dt;
  let message='';
- if(order.remaining>0)message=order.notice;
- else if(tune&&(!workshop.fuel||workshop.condition<45))message=bi('К Ивану или домой на ночлег для обслуживания','Visit Ivan or sleep at home for free service');
+ if(tune&&atPump())message=pumpHint();
+ else if(order.remaining>0)message=order.notice;
+ else if(tune&&workshop.fuel<10)message=bi('Мало топлива · АЗС между АЭС и почтой','Low fuel · Gas station between the power plant and post office');
  note.hidden=!visible||!message;
  if(note.textContent!==message)note.textContent=message;
  motor.hidden=!visible||!tune;
  if(motor.hidden)return;
- const km=Math.round(Math.abs(speed)*3.6),fuel=Math.ceil(workshop.fuel),condition=Math.ceil(workshop.condition),nitro=Math.ceil(workshop.nitro);
- const signature=[km,fuel,condition,nitro,tune.nitro,workshop.boost,language,usingPad].join('/');
+ const km=Math.round(Math.abs(speed)*3.6),fuel=Math.floor(workshop.fuel),nitro=Math.ceil(workshop.nitro);
+ const signature=[km,fuel,nitro,tune.nitro,workshop.boost,language,usingPad].join('/');
  if(motor.dataset.state===signature)return;
  motor.dataset.state=signature;
- motor.innerHTML='<strong class="'+(km>80?'over':'')+'">'+km+' <small>'+bi('км/ч','km/h')+'</small></strong>'+bi('Бак','Fuel')+' '+fuel+'% &nbsp; · &nbsp; '+bi('Кузов','Body')+' '+condition+'%'+
+ motor.innerHTML='<strong class="'+(km>80?'over':'')+'">'+km+' <small>'+bi('км/ч','km/h')+'</small></strong>'+bi('Бак','Fuel')+' '+fuel+'%'+
  (tune.nitro?'<div class="'+(workshop.boost?'boost':'')+'">N₂O &nbsp; '+(usingPad?'B':'Shift')+' <meter min="0" max="100" value="'+nitro+'"></meter></div>':'');
 }

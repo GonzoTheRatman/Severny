@@ -2,7 +2,11 @@
 // so it can move without rebuilding the other parked vehicles.
 const cars=[],passingCars=[];
 let ownCar=null; // the player's own parked car, set by parkCars()
+let recentCar=null; // Last driven vehicle in Freeplay.
+let headlights=false;
 let driving=null,speed=0,steer=0,glance=0,engine=null,tireNoise=null,drivingTip=0;
+const crashSlip=new V();
+let crashJolt=0,crashSoundAt=-Infinity;
 function parkCars(){
  function park(s,side,t,model){
   if(t<s.start+7||t>s.end-7)return false;
@@ -28,7 +32,7 @@ function parkCars(){
  const arrival=streets.find(a=>!a.horizontal&&a.axis===-104);
  for(const [side,t,model] of [[-1,-37,0],[1,-48,1],[-1,-64,2],[1,-86,0],[-1,-114,1],[1,-133,2],[-1,-155,0],[1,-180,0]])if(thin()<.45)park(arrival,side,t,model);
  for(const s of streets){
-  if(s===arrival||s.width>=12)continue;
+  if(s===arrival||s.width>=12||s.connector)continue;
   const r=rng('parking bays',s.axis,s.start,s.end);
   for(let t=s.start+14+r()*18;t<s.end-8;t+=63+r()*36){
    if(thin()>=.45)continue;
@@ -59,6 +63,36 @@ function parkCars(){
  }
 }
 const carMatrix=new T.Matrix4(),oldInverse=new T.Matrix4(),piecePose=new T.Matrix4();
+// NPC traffic is drawn separately from the player's persistent vehicles.
+function createNpcCar(npcId,x,z,a,col){
+ const saved={build,group,detail,ox,oz,angle};
+ const model=build=world(town.scene);
+ zone(x,z,5,1);origin();
+ car(rng('taken car',npcId),x,z,a+PI,1,col);
+ const id=cars.length,v={id,npcId,col,x,z,a,w:1.73,l:3.9,model:1,moved:true,
+  bounds:model.boxes[0],group,door:{type:'car',id,x,z,y:0}};
+ group.vehicle=v;
+ seal(model);
+ town.groups.push(...model.groups);town.list.push(...model.list);town.boxes.push(v.bounds);
+ town.doors.push(v.door);cars.push(v);
+ ({build,group,detail}=saved);origin(saved.ox,saved.oz,saved.angle);
+ relocate(v,x,z,a);
+ if(!inside)interactables.push(v.door);
+ return v;
+}
+function takeNpcCar(npc){
+ if(selectedMode!=='free'||inside||npc.moving||!passingCars.includes(npc))return;
+ const state=carState(npc);
+ const v=createNpcCar(npc.id,npc.x,npc.z,npc.a+PI,npc.col);
+ v.tune=state;v.factoryCol=npc.factoryCol;v.tuneCycle=inventory.cycle;npc.tune=null;
+ setDents(v,npc.dents||0);
+ passingCars.splice(passingCars.indexOf(npc),1);
+ startCar(v);
+}
+function npcCarReplaced(npc){
+ return selectedMode==='free'&&cars.some(v=>v.npcId===npc.id&&
+  Math.hypot((v===driving?player.x:v.x)-npc.x,(v===driving?player.z:v.z)-npc.z)<4.5);
+}
 function relocate(v,x,z,a){
  if(v===army)return positionTruck(x,z,a);
  v.revision=(v.revision||0)+1;
@@ -79,30 +113,103 @@ function relocate(v,x,z,a){
  Object.assign(v.bounds,{l:x-w,r:x+w,b:z-d,f:z+d,y:h-.02,top:h+1.91});
 }
 // Separating axes for the oriented body and any nearby world-space collision box.
-function carFits(v,x,z,a){
+function carContact(hit,v,x,z,a,X,Z,hw,hl,A,other=null){
+ if(!hit)return;
+ const c=Math.cos(a),s=Math.sin(a),C=Math.cos(A),S=Math.sin(A);
+ let best=Infinity;
+ for(const [nx,nz] of [[c,-s],[s,c],[C,-S],[S,C]]){
+  const delta=(x-X)*nx+(z-Z)*nz;
+  const extent=(v.w*.5+.047)*Math.abs(nx*c-nz*s)+(v.l*.5+.083)*Math.abs(nx*s+nz*c)+
+   hw*Math.abs(nx*C-nz*S)+hl*Math.abs(nx*S+nz*C);
+  const depth=extent-Math.abs(delta);
+  if(depth<best){best=depth;hit.x=nx*Math.sign(delta||1);hit.z=nz*Math.sign(delta||1)}
+ }
+ hit.other=other;
+ // Estimate where the obstacle overlaps the bumper, in car-local space.
+ const span=hw*Math.abs(c*C+s*S)+hl*Math.abs(c*S-s*C);
+ const offset=(x-X)*c-(z-Z)*s;
+ hit.offset=(Math.max(-v.w/2,offset-span)+Math.min(v.w/2,offset+span))*.5;
+}
+function carFits(v,x,z,a,hit=null){
  const c=Math.cos(a),s=Math.sin(a),C=Math.abs(c),S=Math.abs(s);
  const w=v.w*.5+.047,d=v.l*.5+.083,W=w*C+d*S,D=w*S+d*C;
  for(const o of passingCars){
+  if(o===v||transit.fleet.includes(o))continue;
   const u=x-o.x,t=z-o.z;
   const hw=o.halfWidth||.857,hl=o.halfLength||2.14;
   if(Math.abs(u)>9||Math.abs(t)>9)continue;
   const ca=Math.abs(c*o.c+s*o.s),sa=Math.abs(s*o.c-c*o.s);
   if(Math.abs(u*c-t*s)<w+hw*ca+hl*sa&&Math.abs(u*s+t*c)<d+hl*ca+hw*sa&&
-     Math.abs(u*o.c-t*o.s)<hw+w*ca+d*sa&&Math.abs(u*o.s+t*o.c)<hl+d*ca+w*sa)return false;
+     Math.abs(u*o.c-t*o.s)<hw+w*ca+d*sa&&Math.abs(u*o.s+t*o.c)<hl+d*ca+w*sa){
+   carContact(hit,v,x,z,a,o.x,o.z,hw,hl,o.a,o);return false;
+  }
  }
  if((x>12-W&&x<59+W&&z>285-D&&z<303+D)||(x>12-W&&x<48+W&&z>258-D&&z<285+D)||(Math.abs(x+213)<12+W&&Math.abs(z+250)<8+D)||(Math.abs(x+73)<60+W&&Math.abs(z+266)<16+D)||(Math.abs(x-121)<22.5+W&&Math.abs(z+263)<8.5+D)||(Math.abs(x-35)<11.5+W&&Math.abs(z+91)<5.5+D)||(Math.abs(x-35)<15+W&&Math.abs(z-119)<17+D)||(Math.abs(x+29)<7+W&&Math.abs(z-75)<10.5+D)||(Math.abs(x+38)<19+W&&Math.abs(z-153)<7+D)||Math.abs(x)+W>=443||Math.abs(z)+D>=342)return false;
  for(let j=0;j<town.boxes.length;j++){
   const o=town.boxes[j];
-  if(o===v.bounds||x+W<=o.l||x-W>=o.r||z+D<=o.b||z-D>=o.f)continue;
+  if(o===v.bounds||v!==driving&&o===driving?.bounds||x+W<=o.l||x-W>=o.r||z+D<=o.b||z-D>=o.f)continue;
   const dx=x-(o.l+o.r)/2,dz=z-(o.f+o.b)/2,hx=(o.r-o.l)/2,hz=(o.f-o.b)/2;
-  if(Math.abs(c*dx-s*dz)<w+C*hx+S*hz&&Math.abs(s*dx+c*dz)<d+S*hx+C*hz)return false;
+  if(Math.abs(c*dx-s*dz)<w+C*hx+S*hz&&Math.abs(s*dx+c*dz)<d+S*hx+C*hz){
+   carContact(hit,v,x,z,a,(o.l+o.r)/2,(o.b+o.f)/2,hx,hz,0,cars.find(c=>c!==v&&c.bounds===o));return false;
+  }
  }
  return true;
 }
+function crashImpact(v,vx,vz,hit){
+ const length=Math.hypot(vx,vz)||1;
+ const nx=hit.x??-vx/length,nz=hit.z??-vz/length;
+ const impact=Math.max(0,-(vx*nx+vz*nz));
+ if(impact>.65){
+  const power=Math.min(1,impact/13);
+  crashJolt=Math.max(crashJolt,.17*Math.min(1,impact/10));
+  if(time-crashSoundAt>.18){
+   crashSoundAt=time;
+   pulse('triangle',115,39,480,.11+.24*power,.24);
+   pulse('noise',0,0,1800,.07+.22*power,.11);
+   pulse('noise',0,0,460,.11+.25*power,.29,.025);
+   pulse('triangle',430,152,1250,.05+.08*power,.14,.035);
+  }
+  dentCar(v,yaw,nx,nz,impact,hit.offset);
+  const other=hit.other;
+  if(other){
+   dentCar(other,other.npcCar?other.a+PI:other.a,-nx,-nz,impact);
+   const push=Math.min(8,impact*.55);
+   (other.crashV??=new V()).add(new V(-nx*push,0,-nz*push));
+  }
+ }
+ const rebound=impact>.65?impact*(hit.other?1.12:1.24):impact;
+ vx=(vx+nx*rebound)*.82;vz=(vz+nz*rebound)*.82;
+ const fx=-Math.sin(yaw),fz=-Math.cos(yaw);
+ speed=vx*fx+vz*fz;crashSlip.set(vx-fx*speed,0,vz-fz*speed);
+ if(Math.abs(speed)<.12)speed=0;
+}
+function updateCrashCars(dt){
+ for(const v of cars){
+  const velocity=v.crashV;
+  if(!velocity||v===driving)continue;
+  const distance=velocity.length()*dt,steps=Math.max(1,Math.ceil(distance/.16));
+  for(let i=0;i<steps;i++){
+   const x=v.x+velocity.x*dt/steps,z=v.z+velocity.z*dt/steps;
+   if(!carFits(v,x,z,v.a)){velocity.setScalar(0);break}
+   relocate(v,x,z,v.a);
+  }
+  velocity.multiplyScalar(Math.exp(-dt*3.4));
+  if(velocity.lengthSq()<.025)v.crashV=null;
+ }
+}
+function busCarOverlap(v,b){
+ const c=Math.cos(yaw),s=Math.sin(yaw),dx=player.x-b.x,dz=player.z-b.z;
+ const ca=Math.abs(c*b.c+s*b.s),sa=Math.abs(s*b.c-c*b.s),w=v.w/2,l=v.l/2;
+ return Math.abs(dx*c-dz*s)<w+b.halfWidth*ca+b.halfLength*sa&&Math.abs(dx*s+dz*c)<l+b.halfLength*ca+b.halfWidth*sa&&
+  Math.abs(dx*b.c-dz*b.s)<b.halfWidth+w*ca+l*sa&&Math.abs(dx*b.s+dz*b.c)<b.halfLength+l*ca+w*sa;
+}
 function startCar(v,resume=false){
+ if(selectedMode==='free'){recentCar=v;carState(v)}
  driving=v;speed=steer=glance=0;drivingTip=6;target=null;resetKeys();
+ crashSlip.setScalar(0);crashJolt=0;v.crashV=null;
  $('hint').textContent='';$('hint').className='motor';
  if(!resume){spawn(v.x,groundLevel(v.x,v.z),v.z,v.a);pitch=-.081}
+ drivingCamera(chase.enabled);chase.travel=0;
  if(!resume){pulse('noise',0,0,320,.31,.29);pulse('triangle',47,118,270,.14,.53)}
  if(!cockpit)makeCockpit();
  cockpit.paint.color.setHex(v.col);
@@ -110,7 +217,7 @@ function startCar(v,resume=false){
  saveWalk();
 }
 function exitCar(){
- if(Math.abs(speed)>.48){$('hint').textContent=tr('Остановитесь, чтобы выйти');drivingTip=1.6;return}
+ if(Math.abs(speed)>.48||crashSlip.length()>.48){$('hint').textContent=tr('Остановитесь, чтобы выйти');drivingTip=1.6;return}
  const v=driving,a=yaw,X=player.x,Z=player.z,c=Math.cos(a),s=Math.sin(a);
  let clear=false,x,z;
  // Allow room for the conservative walking AABB even when parked diagonally.
@@ -126,13 +233,17 @@ function exitCar(){
  }
  if(!clear){$('hint').textContent=tr('Переставьте машину на свободное место');drivingTip=2;return}
  relocate(v,X,Z,a);driving=null;speed=0;resetKeys();target=null;cockpit.root.visible=false;$('hint').className='';
- if(v===ownCar&&garageParked())workNotice(bi('Машина в боксе · Поговорите с Иваном у стойки','Car parked · Talk to Ivan at the counter'));
+ if(selectedMode==='free'&&garageParked()){
+  setDents(v,0);
+  workNotice(bi('Машина в боксе','Car parked in service bay'));
+ }
  spawn(x,0,z,Math.atan2(x-X,z-Z));pitch=-.111;$('hint').textContent='';
  pulse('noise',0,0,310,.27,.15);pulse('sine',91,48,140,.19,.19);
  saveWalk();
 }
 function drive(dt){
  const v=driving,asphalt=onLot(player.x,player.z)||roadAt(player.x,player.z),brake=keys.Space;
+ const oldX=player.x,oldZ=player.z;
  const targetSteer=Math.max(-1,Math.min(1,(keys.KeyA?1:0)-(keys.KeyD?1:0)-padIn.lx));
  const throttle=(keys.KeyW?1:0)-(keys.KeyS?1:0);
  const tune=tuning(),power=tune?updateMotor(dt,throttle,brake,tune):1;
@@ -152,19 +263,26 @@ function drive(dt){
  }
  if(speed>maxSpeed)speed=Math.max(maxSpeed,speed-dt*(tune?21:10));
  speed=Math.max(-6.3,speed);
- const distance=speed*dt,n=Math.max(1,Math.ceil(Math.abs(distance)/.18)),step=distance/n;
+ crashSlip.multiplyScalar(Math.exp(-dt*3.8));crashJolt*=Math.exp(-dt*7);
+ const distance=speed*dt,n=Math.max(1,Math.ceil((Math.abs(distance)+crashSlip.length()*dt)/.18)),step=distance/n;
  const curvature=Math.tan(steer*.555/(1+.0073*speed*speed/(1+.18*grip)))/(v.l*(v===army?.43:.579));
  for(let i=0;i<n;i++){
   const next=yaw+curvature*step;
-  const x=player.x-Math.sin(next)*step,z=player.z-Math.cos(next)*step;
-  if(!carFits(v,x,z,next)){
-   if(tune&&Math.abs(speed)>3)workshop.condition=Math.max(0,workshop.condition-(Math.abs(speed)-3)*1.3*(1-.15*tune.armor));
-   if(Math.abs(speed)>2)pulse('noise',0,0,216,.34,.23);
-   speed=0;break;
+  const vx=-Math.sin(next)*speed+crashSlip.x,vz=-Math.cos(next)*speed+crashSlip.z;
+  const x=player.x+vx*dt/n,z=player.z+vz*dt/n,hit={};
+  if(!carFits(v,x,z,next,hit)){
+   crashImpact(v,vx,vz,hit);break;
   }
   player.x=x;player.z=z;yaw=next;
+  movingBodyHit(x,z,next,v.w*.5,v.l*.5,speed,true);
  }
  player.y=mix(player.y,groundLevel(player.x,player.z),1-Math.exp(-dt*11));
+ chase.travel-=(player.x-oldX)*Math.sin(yaw)+(player.z-oldZ)*Math.cos(yaw);
+ carSnowTracks(v,oldX,oldZ);
+ if(selectedMode==='free'){
+  updateGarageParking(dt);
+  updatePump(dt);
+ }
  if(!keys.KeyR)glance*=Math.exp(-dt*1.17);
  if(drivingTip>0&&(drivingTip-=dt)<=0)$('hint').textContent='';
 }
@@ -192,7 +310,6 @@ function makeCockpit(){
  const trim=new T.MeshStandardMaterial({color:0x777874,metalness:.45,roughness:.47});
  const vinyl=new T.MeshStandardMaterial({color:0x574b3f,roughness:.73,map:textile.uniforms.tex.value});
  const paintwork=new T.MeshStandardMaterial({color:0x842f2a,metalness:.35,roughness:.41});
- const needleMat=new T.MeshBasicMaterial({color:0xff9f41});
  function part(parent,geo,mat,x,y,z,w,h,d){
   const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(w,h,d);parent.add(m);return m;
  }
@@ -270,62 +387,11 @@ function makeCockpit(){
  }
  const footLight=new T.PointLight(0xffe6c6,.31,1.24,2);
  footLight.position.set(-.315,-.608,-.074);root.add(footLight);
- const drawGauges=(g,w,h)=>{
-  rect(g,'#101415',0,0,w,h);
-  for(let i=0;i<3;i++){
-   const X=143+241*i,Y=136,R=i===1?125:98;
-   dot(g,'#a4a8a0',X,Y,R);dot(g,'#111313',X,Y,R-5);
-   g.textAlign='center';g.textBaseline='middle';
-   for(let j=0;j<=40;j++){
-    const a=PI*(.8+1.4*j/40),c=Math.cos(a),s=Math.sin(a);
-    line(g,j>34?'#e26f32':'#f1deb3',j%5?2:4,X+c*(R-12),Y+s*(R-12),X+c*(R-(j%5?19:29)),Y+s*(R-(j%5?19:29)));
-    if(j%5===0){
-     g.font='bold '+(i===1?21:17)+'px Arial';
-     g.fillStyle='#ffdb94';g.fillText(i===1?j*2:i===0?j/5:j*3,X+c*(R-46),Y+s*(R-46));
-    }
-   }
-   if(i!==1){
-    const a=i?.21:2.81;
-    line(g,'#f77f42',5,X,Y,X+R*.71*Math.cos(a),Y-R*.71*Math.sin(a));
-   }
-   dot(g,'#86857a',X,Y,10);
-   g.font='bold 17px Arial';g.fillStyle='#f9c77f';g.fillText(['×1000',tr('км/ч'),'°C'][i],X,Y+36);
-  }
-  g.font='17px monospace';g.fillText('1 7 3 8 4 2',384,216);
- };
- const gauges=paint(768,270,drawGauges,false);
- redrawGauges=()=>{drawGauges(gauges.image.getContext('2d'),768,270);gauges.needsUpdate=true};
- gauges.colorSpace=T.SRGBColorSpace;
- const face=new T.MeshBasicMaterial({map:gauges});
- const dialX=-.34;
- piece(dark,0,-.377,-.714,1.835,.328,.553);
- piece(vinyl,0,-.377,-.447,1.814,.169,.069);
- piece(dark,dialX,-.201,-.638,.535,.237,.153);
- piece(face,dialX,-.198,-.559,.492,.168,1,quad);
- const pointer=new T.Group();root.add(pointer);pointer.position.set(dialX,-.198,-.556);
- part(pointer,cube,needleMat,.029,0,0,.065,.003,.003);
- piece(dark,dialX,-.198,-.551,.019,.019,.011,round);
- for(const x of [.018,.207]){
-  piece(trim,x,-.276,-.423,.164,.099,.037);
-  piece(dark,x,-.276,-.401,.154,.087,.013);
-  for(let j=0;j<5;j++)piece(trim,x,-.31+.016*j,-.39,.141,.003,.009,cube);
- }
- piece(dark,.117,-.407,-.383,.362,.107,.081);
- piece(needleMat,.119,-.386,-.341,.143,.011,.003,cube);
- for(let i=0;i<6;i++)piece(trim,.014+i*.038,-.419,-.34,.031,.017,.019,cube);
- const steering=new T.Group();root.add(steering);steering.position.set(dialX,-.369,-.286);
- const wheel=new T.Group();steering.add(wheel);steering.rotation.x=-.28;
- part(wheel,new T.TorusGeometry(.193,.016,9,64),dark,0,0,0,1,1,1);
- for(let i=0;i<3;i++){
-  const a=i===2?-Q:i?PI:0;
-  part(wheel,bevel,dark,.104*Math.cos(a),.104*Math.sin(a),0,.172,.037,.021).rotation.z=a;
- }
- part(wheel,bevel,dark,0,0,.011,.164,.092,.057);
- part(wheel,bevel,trim,0,0,.043,.039,.025,.004);
+ const panel=fitDashboard(root,part,piece,dark,trim,vinyl,paintwork);
+ const {wheel}=panel;
  piece(vinyl,0,.365,.458,1.886,.112,2.15);
  piece(dark,0,.301,-.528,1.81,.069,.156);
  piece(dark,0,-.226,-.989,1.77,.046,.09);
- piece(paintwork,0,-.318,-1.521,1.727,.102,1.016).rotation.x=-.045;
  for(const s of [-1,1]){
   const X=s*.876;
   piece(dark,X,.034,-.731,.093,.751,.106).rotation.x=.668;
@@ -361,7 +427,8 @@ function makeCockpit(){
  }
  const light=new T.HemisphereLight(0xffeddb,0x939ab4,1.51);
  root.add(light);
- cockpit={root,wheel,pointer,blades,light,pedals,paint:paintwork,rearCam,rearTarget,rearScene:makeRearScene()};
+ const grips=[wheelGrip(wheel,-1),wheelGrip(wheel,1)];
+ cockpit={root,...panel,grips,blades,light,pedals,paint:paintwork,rearCam,rearTarget,rearScene:makeRearScene()};
 }
 // Separate instance lists keep the main view intact while rendering the mirrors.
 function makeRearScene(){
@@ -394,8 +461,11 @@ function makeRearScene(){
  }).filter(Boolean);
  return w;
 }
+let lastMirrorTime=-Infinity;
 function rearView(){
- if(!driving||keys.KeyR)return;
+ if(!driving||chase.enabled||keys.KeyR)return;
+ if(!first&&time-lastMirrorTime<1/60)return;
+ lastMirrorTime=time;
  const {root,rearCam,rearTarget,rearScene:w}=cockpit;
  rearCam.position.set(player.x+.74*Math.sin(yaw),root.position.y+.1,player.z+.74*Math.cos(yaw));
  rearCam.rotation.set(-.087,yaw+PI,0,'YXZ');
@@ -404,18 +474,20 @@ function rearView(){
  renderer.setRenderTarget(rearTarget);renderer.render(w.scene,rearCam);
 }
 function drivingPose(){
+ if(chase.enabled){chasePose();return}
+ if(driving===army)army.mesh.visible=false;
  const tune=tuning(),damping=tune?1-.13*tune.handling:1;
  const bob=Math.sin(time*17)*.002*Math.abs(speed)/10*damping;
  const eye=driving===army?2.23:driving.model===2?1.586:driving.model?1.32:1.168;
  const c=Math.cos(yaw),s=Math.sin(yaw);
  cockpit.root.visible=true;cockpit.root.position.set(player.x,player.y+eye+bob,player.z);
- cockpit.root.rotation.y=yaw;cockpit.wheel.rotation.z=steer*1.41;
+ cockpit.root.rotation.y=yaw;cockpit.wheel.rotation.z=steer*.72;
+ drivingGloves(cockpit.wheel,cockpit.grips);
  cockpit.light.intensity=.71+U.day.value*1.11;
  const braking=keys.Space||(keys.KeyS&&speed>0)||(keys.KeyW&&speed<0);
  cockpit.pedals[1].rotation.x=braking?.19:0;
  cockpit.pedals[2].rotation.x=!braking&&(keys.KeyW||keys.KeyS)?.16:0;
- const dial=3.6*Math.abs(speed)/80;
- cockpit.pointer.rotation.z=-PI*(.8+1.4*(tune&&dial>1?1-.005*Math.abs(Math.sin(time*38)):dial));
+ dashReadings(cockpit,tune);
  const t=wx.snow>.5?time*4.68:time*1.65;
  const a=.051+(wx.snow>.13?Math.max(0,Math.sin(t))*1.36:0);
  cockpit.blades[0].rotation.order=cockpit.blades[1].rotation.order='XYZ';
@@ -425,7 +497,7 @@ function drivingPose(){
   camera.rotation.set(-.092,yaw+PI,0,'YXZ');
  }else{
   camera.position.set(player.x-.34*c+.177*s,player.y+eye+bob,player.z+.177*c+.34*s);
-  camera.rotation.set(pitch,yaw+glance,-steer*speed*.001*damping,'YXZ');
+  camera.rotation.set(pitch+Math.sin(time*38)*crashJolt,yaw+glance,-steer*speed*.001*damping+Math.cos(time*31)*crashJolt*.42,'YXZ');
  }
  camera.updateMatrixWorld();
 }

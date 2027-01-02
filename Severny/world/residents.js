@@ -1,5 +1,5 @@
 // 13a · Residents. One dynamic instance stream per silhouette, shared by both cameras.
-// Coordinates are metres, local +Z is forward. Motions never use the player's bearing.
+// Coordinates are metres, local +Z is forward. Reactions briefly override the timetable.
 const life=(()=>{
  const cos=Math.cos,sin=Math.sin,abs=Math.abs,black=0x262529,cream=0xe6d9bd;
  const wool=[0x444854,0x765040,0x35616a,0x824138,0x777960,0x385177,0x95402e,0x615566,0x3f584c,0x997044,0x46525b,0x403634];
@@ -99,12 +99,22 @@ const life=(()=>{
   profile([[-.5,0],[-.484,.99],[-.25,1.01],[.044,.98],[.27,.85],[.415,.558],[.5,0]],14),
   new T.PlaneGeometry(),carPane()
  ];
- const sizes=[3400,2900,2600,450,230,260,450,1450,2600,220,260,260,520,480,220,220];
- function stream(holder,outdoor){
-  return forms.map((src,i)=>{
-   const geo=src.clone(),cap=outdoor?sizes[i]:Math.max(32,sizes[i]>>4);
+ const sizes=[3400,2900,2600,450,230,260,450,1450,2600,220,260,260,520,480,220,220,3600,1480,80,80,80,260,120,120,2];
+ const trafficForms=forms.concat(zhiguli.shapes,cube,zhiguli.shapes[1],quad);
+ const ghostMaterials=new Map();
+ function ghostMaterial(mat){
+  if(ghostMaterials.has(mat))return ghostMaterials.get(mat);
+  const m=mat.clone();m.uniforms=mat.uniforms;m.transparent=true;m.depthWrite=false;
+  m.fragmentShader=mat.fragmentShader.replace('void main(){','void busSurface(){')+
+   '\nvoid main(){busSurface();gl_FragColor.a='+ (mat.transparent?'gl_FragColor.a*.5':'.5') +';}';
+  ghostMaterials.set(mat,m);return m;
+ }
+ function stream(holder,outdoor,ghost=false){
+  return (outdoor&&!ghost?trafficForms:forms).map((src,i)=>{
+   const geo=src.clone(),cap=ghost?Math.max(64,sizes[i]>>3):outdoor?sizes[i]:Math.max(32,sizes[i]>>4);
    const info=new T.InstancedBufferAttribute(new Float32Array(cap*4).fill(1),4);info.setUsage(T.DynamicDrawUsage);geo.setAttribute('info',info);
-   const m=new T.InstancedMesh(geo,i===6?shade:i===9?bulb:i>=14?pane:cloth,cap);
+   const mat=i===24?zhiguli.label:i===6?shade:i===9||i>=22?bulb:i>=16?plain:i>=14?pane:cloth;
+   const m=new T.InstancedMesh(geo,ghost?ghostMaterial(mat):mat,cap);
    m.instanceMatrix.setUsage(T.DynamicDrawUsage);
    m.instanceColor=new T.InstancedBufferAttribute(new Float32Array(cap*3),3).setUsage(T.DynamicDrawUsage);
    m.count=0;m.frustumCulled=false;holder.add(m);
@@ -116,7 +126,7 @@ const life=(()=>{
    return m;
   });
  }
- const street=stream(people,true),room=stream(rooms,false);
+ const street=stream(people,true),room=stream(rooms,false),ghostStreet=stream(people,true,true);
  let batch=street,near=true,mid=true;
  const neck=new T.Matrix4(),root=new T.Matrix4(),piece=new T.Object3D(),point=new V(),Y=new V(0,1,0),spin=new T.Euler(),quat=new T.Quaternion(),scale=new V();
  function base(x,y,z,a,k=1,tilt=0,roll=0){
@@ -174,26 +184,59 @@ const life=(()=>{
   }
  }
  const attire=createWardrobe({part,box,limb,dye,cream,black});
- function person(id,x,y,z,a,job='',pose='',dist=0,k=1,prop='',motion=null){
+ function person(id,x,y,z,a,job='',pose='',dist=0,k=1,prop='',motion=null,finalBody=false){
+  if(!finalBody&&residentDowned(id,!!inside&&eye===player))return;
+  if(!finalBody&&eye===player&&!onBus&&(reactions.people.size||reactions.absent.size||reactions.witnesses.size)){
+   if(reactions.absent.has(id))return;
+   const r=reactions.people.get(id);
+   if(r&&motion!==r){
+    r.home.x=x;r.home.z=z;r.home.y=y;return;
+   }
+   const w=reactions.witnesses.get(id);
+   if(w){
+    const t=smooth(0,.27,w.age)*(1-smooth(w.duration-.5,w.duration,w.age));
+    const turn=Math.atan2(w.x-x,w.z-z)-a;
+    const angle=Math.atan2(sin(turn),cos(turn))*t;
+    if(!pose||pose==='walk')a+=angle*.68;
+    motion={...motion,look:Math.max(-.85,Math.min(.85,angle*.45)),signal:t,nod:.17*t};
+   }
+  }
   if(!inside&&ruins.size)for(const s of ruins)if(!siteRange(s,x,z))return;
-  if(inside?.actions&&eye===player&&['eat','book','study','tv','sit'].includes(pose)){
+  if(!finalBody&&inside?.actions&&eye===player&&['eat','book','study','tv','sit'].includes(pose)){
    for(const seat of inside.actions)if(seat.seat&&Math.hypot(x-seat.point.x,z-seat.point.z)<.51){
     seat.occupied=true;
     if(inside.seated===seat)standUp();
    }
   }
   const dx=x-eye.x,dz=z-eye.z,d=dx*dx+dz*dz;
-  if(d>92*92||abs(y-eye.y)>14||offscreen(x,y,z,prop==='dog'?5:2.6))return;
+  const fall=eye===player&&!onBus&&contacts.falls.size?contacts.falls.get(id):null;
+  if(d>92*92||abs(y-eye.y)>14||!fall&&offscreen(x,y,z,prop==='dog'?5:2.6))return;
   near=d<19*19;mid=d<42*42;
   const {kid,old,look,size:bodyScale,length:pace}=walkingCycle(id,job,k);
   const outside=job==='coat'||job==='child'||job==='shift';
   const girl=(id>=30000?id+1:id)%2===1,white=job==='chemist'||job==='chef';
   const military=job==='escort',worker=job==='worker'||job==='shift'||job==='mechanic';
-  const sitting=pose==='eat'||pose==='book'||pose==='sit'||pose==='study'||pose==='tv',asleep=pose==='sleep',walking=pose==='walk';
+  const sitting=pose==='eat'||pose==='book'||pose==='sit'||pose==='study'||pose==='tv',asleep=pose==='sleep';let walking=pose==='walk';
   const winter=outside&&!inside&&!(inShop(x,z)||inPharmacy(x,z)||inPost(x,z));
   const chill=winter?sat(wx.snow*.58+wx.wind*.62)*(.72+.28*sin(time*1.1+id)):0;
   const talking=motion?.talk||0,signal=motion?.signal||0,glance=motion?.look||0;
   const cut=(look>>>7)%6,size=asleep?k:bodyScale;
+  if(fall){
+   const landing=fall.nodes[0].pos;
+   if(fall.final||fall.age<2.96){motion=null;prop=prop==='pack'?prop:''}
+   if(!fall.final&&!sitting&&fall.age>2.25&&fall.age<5.52&&Math.hypot(x-landing.x,z-landing.z)>.4){
+    const turnBack=Math.atan2(x-landing.x,z-landing.z)-a;
+    a+=Math.atan2(sin(turnBack),cos(turnBack))*smooth(2.25,3,fall.age)*(1-smooth(4.8,5.52,fall.age));
+    if(!walking&&fall.age>2.8){walking=true;dist=fall.age*1.52}
+   }
+  }
+  let joints;
+  if(!finalBody&&eye===player&&!onBus&&!asleep&&!motion?.fall&&d<14*14&&abs(y-eye.y)<3&&(!fall||fall.age>=2.96)){
+   if(fall){
+    const landing=fall.nodes[0].pos,t=fallFollow(fall);
+    joints=registerResident(id,mix(landing.x,x,t),y,mix(landing.z,z,t),a,size,sitting,job,k,prop);
+   }else joints=registerResident(id,x,y,z,a,size,sitting,job,k,prop);
+  }
   const padded=outside&&(worker||kid||!old&&cut<3);
   const longCoat=(military||outside&&!padded)&&!sitting;
   const locks=old?0xa29886:hair[(id*7+Math.floor(id/8)+(id>=30000?2:0))%6],scarf=scarves[id%7];
@@ -205,22 +248,46 @@ const life=(()=>{
   const hip=sitting?mix(.87,.115,seat):asleep?.842:mix(.87,.872-.031*cos(2*t+.45),stride);
   const sway=walking?.019*sin(t-.11)*stride:.005*pulse;
   base(x,y,z,a,size,motion?.fall?Q*motion.fall:asleep?-Q:0);
-  if(!sitting&&!asleep&&!motion?.fall)part(6,black,0,.017,0,.96,1.14,1,-Q);
+  if(fall)fallenPose(fall,root,hip,sway,x,y,z);
+  if(!sitting&&!asleep&&!motion?.fall&&!fall?.weight)part(6,black,0,.017,0,.96,1.14,1,-Q);
   const W=((outside||military)?.488:.444)+((look>>>3)%6)*.014-(girl?.025:0);
   const trim=dye(coat,.65),leather=[0x56372b,0x684936,0x44332f][cut%3];
   const hem=longCoat?(old||girl?.346:.247):padded?.117:white&&!sitting?.194:.036;
   const shoulders=hip+.509+.005*pulse;
+  if(joints){
+   joints[0].set(sway,hip,0).applyMatrix4(root);
+   joints[1].set(sway,shoulders-.05,0).applyMatrix4(root);
+  }
   if(!asleep)for(const s of [-1,1]){
-   const X=s*(.115-.017*stride);
+   let X=s*(.115-.017*stride);
    const foot=walking?walkingFoot(cycle,s,pace,stride):null;
    let Z=foot?.z??.039*s,H=foot?.y??.094;
    if(sitting){Z=mix(.039*s,.437,seat);H=.091-seat*(job==='pupil'?.48:pose==='eat'?.49:pose==='tv'?.51:job==='worker'?.70:.54)/size}
    if(sitting&&pose==='tv'){Z+=.081+.044*sin(id+s*1.1);H=.097-.515/size}
    const knee=walking?walkingKnee(hip,H,Z):null;
-   const kneeY=knee?.y??(sitting?mix((hip+H)/2,hip-.015,seat):(hip+H)/2);
-   const kneeZ=knee?mix(.057,knee.z,stride):sitting?mix(.057,.411,seat):.057;
-   const kneeX=X+sway*.5;
-   limb(trousers,kneeX,kneeY,kneeZ,X+sway,hip,0,.183,.196);
+   let kneeY=knee?.y??(sitting?mix((hip+H)/2,hip-.015,seat):(hip+H)/2);
+   let kneeZ=knee?mix(.057,knee.z,stride):sitting?mix(.057,.411,seat):.057;
+   let kneeX=X+sway*.5;
+   const hipX=X+sway;
+   if(fall?.weight){
+    const j=s<0?5:9,k=fall.nodes[j].local,f=fall.nodes[j+1].local,u=fall.weight;
+    kneeX=mix(kneeX,k.x,u);kneeY=mix(kneeY,k.y,u);kneeZ=mix(kneeZ,k.z,u);
+    X=mix(X,f.x,u);H=mix(H,f.y,u);Z=mix(Z,f.z,u);
+    kneeZ+=fall.brace*(s>0?.25:.14);Z+=s*.18*fall.brace;
+    H+=.19*fall.brace;
+   }
+   const leg=s<0?5:9;
+   if(joints){
+    joints[s<0?13:14].set(hipX,hip,0).applyMatrix4(root);
+    joints[leg].set(kneeX,kneeY,kneeZ).applyMatrix4(root);
+    joints[leg+1].set(X,H,Z).applyMatrix4(root);
+   }
+   if(fall?.cut===leg){
+    const end=fall.nodes[13].local;
+    limb(trousers,kneeX,kneeY,kneeZ,end.x,end.y,end.z,.183,.196);
+    oval(0x751d1b,end.x,end.y,end.z,.172,.143,.175);
+    oval(0x751d1b,hipX,hip,0,.18,.146,.18);
+   }else limb(trousers,kneeX,kneeY,kneeZ,hipX,hip,0,.183,.196);
    limb(trousers,X,H,Z,kneeX,kneeY,kneeZ,.151,.165);
    const pitch=foot?.pitch??0;
    const boot=military||worker||outside&&(girl||cut===2||old),hide=military||worker?black:boot?leather:inside?dye(coat,.6):shoe;
@@ -233,7 +300,7 @@ const life=(()=>{
    part(mid?0:8,hide,X,H-.009*cp-.064*sp,Z+.064*cp-.009*sp,.175,.146,.325,pitch,0,0,7);
    if(near){
     part(0,0x242127,X,H-.066*cp-.065*sp,Z+.065*cp-.066*sp,.177,.056,.32,pitch);
-    if(!sitting)part(6,black,X,.009,Z+.047,.385,.487,1,-Q,0,0,1-(foot?.lift??0)*8);
+    if(!sitting&&!fall?.weight)part(6,black,X,.009,Z+.047,.385,.487,1,-Q,0,0,1-(foot?.lift??0)*8);
    }
   }
   const fabric=padded?3:longCoat?5:white||job==='pupil'||worker||job==='clerk'||job==='postal'?10:girl&&old?11:[0,8,4,6,5,10][cut];
@@ -380,8 +447,31 @@ const life=(()=>{
     }
     for(const l of [-1,1])limb(shoe,hx,hy,hz,hx,hy-.137,hz+l*.097,.016);
    }
-   limb(coat,ex,ey,ez,X,shoulders-.042,-s*turn*.23,outside?.185:.159,outside?.201:.172,2,fabric);
-   part(mid?0:8,coat,X,shoulders-.063,-s*turn*.23,.188,.207,.201,0,0,0,fabric);
+   if(s>0&&motion?.punch){
+    const u=motion.punch;
+    ex=mix(ex,.235,u);ey=mix(ey,shoulders-.04,u);ez=mix(ez,.305,u);
+    hx=mix(hx,.112,u);hy=mix(hy,shoulders+.065,u);hz=mix(hz,.615,u);
+   }
+   if(fall?.weight){
+    const j=s<0?7:11,e=fall.nodes[j].local,h=fall.nodes[j+1].local,u=fall.weight;
+    ex=mix(ex,e.x,u);ey=mix(ey,e.y,u);ez=mix(ez,e.z,u);
+    hx=mix(hx,h.x,u);hy=mix(hy,h.y,u);hz=mix(hz,h.z,u)+.21*fall.brace;
+   }
+   const arm=s<0?7:11;
+   if(joints){
+    joints[s<0?2:3].set(X,shoulders-.042,-s*turn*.23).applyMatrix4(root);
+    joints[arm].set(ex,ey,ez).applyMatrix4(root);
+    joints[arm+1].set(hx,hy,hz).applyMatrix4(root);
+   }
+   if(fall?.cut===arm){
+    const end=fall.nodes[13].local;
+    limb(coat,ex,ey,ez,end.x,end.y,end.z,outside?.185:.159,outside?.201:.172,2,fabric);
+    oval(0x751d1b,end.x,end.y,end.z,.153,.133,.154);
+    oval(0x751d1b,X,shoulders-.054,-s*turn*.23,.165,.172,.163);
+   }else{
+    limb(coat,ex,ey,ez,X,shoulders-.042,-s*turn*.23,outside?.185:.159,outside?.201:.172,2,fabric);
+    part(mid?0:8,coat,X,shoulders-.063,-s*turn*.23,.188,.207,.201,0,0,0,fabric);
+   }
    limb(coat,mix(hx,ex,.197),mix(hy,ey,.197),mix(hz,ez,.197),ex,ey,ez,outside?.161:.137,outside?.17:.151,2,fabric);
    if(near&&!asleep){
     const c=outside||military||worker?shoe:porcelain;
@@ -407,6 +497,7 @@ const life=(()=>{
   point.set(0,.15,0).applyMatrix4(neck);
   neck.setPosition(Xh+point.x,Yh-.15+point.y,Zh+point.z);
   root.multiply(neck);
+  if(joints)joints[4].set(0,0,0).applyMatrix4(root);
   if(kid)root.scale(scale.setScalar(1.075));
   part(4,porcelain,0,0,0,.298,.378,.313);
   attire.head(job,id,look,old,girl,kid,asleep,locks,coat,scarf,near,mid);
@@ -616,9 +707,34 @@ const life=(()=>{
   }
   pts.push(...q.slice(0,-1).reverse());return pts;
  }
+ // Join the closest reachable pavement, then follow the existing clinic
+ // directions. This search happens once when a patient gets to their feet.
+ let clinicDirections;
+ function clinicRoute(r){
+  const {x,z}=r;
+  const walls=town.boxes.filter(o=>o.y<1.55&&o.top>.48&&o.l<x+65&&o.r>x-65&&o.b<z+65&&o.f>z-65&&!contains(o,x,z));
+  const clear=(X,Z)=>reactionClear(walls,x,z,X,Z);
+  if(Math.hypot(x-35,z+85.24)<22&&clear(35,-85.24))return [stops.clinic[0]];
+  let best=65,via,entry;
+  for(const [n,route] of clinicDirections){
+   for(const [m,len] of n.links){
+    if(n.index>m.index||len<.01)continue;
+    const dx=m.x-n.x,dz=m.z-n.z;
+    const t=sat(((x-n.x)*dx+(z-n.z)*dz)/(len*len));
+    const X=n.x+t*dx,Z=n.z+t*dz,d=Math.hypot(X-x,Z-z);
+    if(d>=best||!clear(X,Z))continue;
+    best=d;entry=[X,Z];
+    via=route.d+t*len<clinicDirections.get(m).d+(1-t)*len?n:m;
+   }
+  }
+  if(!via)return [];
+  const start=[entry,[via.x,via.z]];start.node=via;
+  return join(start,stops.clinic,clinicDirections)||[];
+ }
  const lists={};
  for(const [key,p] of Object.entries(stops)){
   const map=directions(p.node);
+  if(key==='clinic')clinicDirections=map;
   lists[key]=paths.map((h,i)=>{
    const pts=join(h,p,map);if(!pts)return null;
    const out=path(pts,doorBlocks[i]);
@@ -1151,7 +1267,7 @@ const life=(()=>{
   const route=bends(pts),times=[0];
   let dt=0,prev;
   for(const s of route.steps){
-   const bend=prev&&abs(s.a-prev.a)>.04,lot=s.z< -215&&s.z>-248&&s.x>-137&&s.x< -80;
+   const bend=prev&&abs(s.a-prev.a)>.04,lot=onLot(s.x,s.z);
    const v=Math.min(speed,lot?3.6:bend&&s.l<6?5.4:speed,Math.sqrt(4+4.8*Math.min(s.start+s.l,route.len-s.start)));
    s.v=v;dt+=s.l/v;times.push(dt);prev=s;
   }
@@ -1159,7 +1275,7 @@ const life=(()=>{
   return start+dt;
  }
  function vehicle(id,run){
-  fleet.push({id,run,key:null,delay:0,x:0,z:0,s:0,c:1,a:0});
+  fleet.push({id,run,key:null,delay:0,x:0,z:0,s:0,c:1,a:0,npcCar:true,col:paints[id%8]});
  }
  const available=homes.filter(h=>!events.has(resident(h))&&!h.storyId);
  function driver(x,z){
@@ -1216,39 +1332,42 @@ const life=(()=>{
   }
   vehicle(id,run);
  }
- // Moving cars use the same body as the player's car (the parked model 1), with paint as
- // the only variation. Proportions: 1.73 m wide, 3.9 m long, 1.64 m high, cabin centred at z = -.18.
+ // Two customers circulate on the northern block, each returning to its
+ // own pump. The third bay is never on a traffic route.
+ for(let i=0;i<2;i++){
+  const x=pumpLanes[i],run=[];
+  const duration=journey(run,0,[[x,pumpZ],[x,-268],[1.72,-268],[1.72,-315.55],
+   [74.6,-315.55],[74.6,-212.72],[1.72,-212.72],[1.72,-235],[x,-235],[x,pumpZ]],9.6);
+  vehicle(52010+i,run);
+  const v=fleet.at(-1);
+  v.period=duration+16;v.offset=i*v.period*.5;
+ }
+ // Reuse the parked body parts, including bent panels. Skip small hardware
+ // on distant traffic and upload only the transforms visible this frame.
  function sedan(v,moving){
-  const x=v.x,z=v.z,id=v.id,col=paints[id%8],alloy=0x9ea0a0,rubber=0x27282b,glass=0x233440;
-  const d2=(x-eye.x)**2+(z-eye.z)**2;if(d2>124*124||offscreen(x,0,z,4.6))return;
-  mid=d2<39*39;
-  const h=1.64,front=1.95,back=-1.95,lit=moving&&(U.night.value>.09||wx.snow>.54);
-  base(x,.023,z,v.a);
+  const driven=v===driving,d2=driven?0:(v.x-eye.x)**2+(v.z-eye.z)**2;
+  if(!driven&&(d2>124*124||offscreen(v.x,0,v.z,4.6)))return;
+  const tier=d2<21*21?2:d2<46*46?1:0;
+  const lit=driven?headlights:moving&&(U.night.value>.09||wx.snow>.54);
+  const braking=driven?keys.Space||keys.KeyS&&speed>0||keys.KeyW&&speed<0:moving&&v.braking;
+  if(driven)base(player.x,player.y,player.z,yaw+PI);
+  else base(v.x,.023,v.z,v.a);
   part(6,black,0,.026,0,3.54,6.17,1,-Q);
-  box(col,0,.62,0,1.73,.63,3.9);
-  box(glass,0,(h+.9)/2,-.18,1.61,h-.9,2.76);
-  box(col,0,h,-.18,1.65,.09,2.87);
-  const glassH=h-.9,glassY=.9+glassH*.5;
-  // Windscreens use the body material so they fade with fog like the rest of the car.
-  box(0x354854,0,glassY,-.18+1.495,1.6,glassH,.06);
-  box(0x354854,0,glassY,-.18-1.495,1.6,glassH,.06);
-  for(const s of [-1,1]){
-   box(rubber,s*.865,.67,0,.026,.046,3.85);
-   box(0xb4b3ad,0,.41,s*front,1.8,.11,.14);
-   box(0xb4b3ad,0,.41,s*back,1.8,.11,.14);
-   box(0x242323,0,.71,front+.011,1.0,.23,.04);
-   box(0x242323,0,.71,back-.011,1.0,.23,.04);
-   box(alloy,s*.915,1.07,.83,.21,.115,.11);
-   part(lit?9:1,0xffefc6,s*.623,.73,front+.02,.32,.19,.05);
-   part(lit||moving&&v.braking?9:1,0xa32215,s*.623,.73,back-.02,.32,.19,.05);
-   for(const zz of [-1.23,1.23]){
-    part(7,rubber,s*.84,.317,zz,.627,.196,.627,0,0,Q);
-    part(7,alloy,s*.93,.317,zz,.353,.028,.353,0,0,Q);
-    if(mid&&d2<21*21)for(let k=0;k<4;k++){
-     const spin=v.dist/.311+Q*k;
-     dot(0x39383a,s*.95,.317+.125*cos(spin),zz+.125*sin(spin),.031,.057,.057);
-    }
-   }
+  const roll=tier===2?(driven?chase.travel:v.dist)/.314:0,turn=sin(roll),phase=cos(roll);
+  for(const ref of zhiguli.parts){
+   if(ref.tier>tier||ref.shape===6&&!driven)continue;
+   const p=v.dents&ref.zone?ref.bent:ref;
+   const lamp=p.light&&(lit||p.light===2&&braking);
+   const m=batch[p.shape===6?24:(lamp?22:16)+p.shape],i=m.count;
+   if(i>=m.instanceMatrix.count)continue;
+   if(p.hub){
+    const a=p.matrix.elements,h=a[13]-.318,z=a[14]-p.hub;
+    piece.matrix.copy(p.matrix).setPosition(a[12],.318+h*phase+z*turn,p.hub+z*phase-h*turn).premultiply(root);
+   }else piece.matrix.multiplyMatrices(root,p.matrix);
+   m.setMatrixAt(i,piece.matrix);
+   const c=p.c===-1?v.col:p.c;
+   m.instanceColor.setXYZ(i,(c>>16)/255,(c>>8&255)/255,(c&255)/255);
+   m.count++;
   }
  }
 
@@ -1262,19 +1381,33 @@ const life=(()=>{
    let leg=v.run[0];
    for(const l of v.run)if(t>=l.start)leg=l;
    if(reset||leg!==v.key){v.delay=0;v.key=leg;v.braking=false;v.flow=1}
-   const T=t-v.delay-leg.start,moving=T>=0&&T<leg.end-leg.start;
+   let T=t-v.delay-leg.start;
+   if(v.period){
+    if(sitesById.get('petrol').down){v.replaced=true;continue}
+    T=(T+v.offset)%v.period;
+   }
+   const moving=T>=0&&T<leg.end-leg.start;
    const steps=leg.route.steps;
    let j=0;
    while(j<steps.length-1&&leg.times[j+1]<T)j++;
    const b=steps[j],dist=b.start+Math.max(0,Math.min(b.l,(T-leg.times[j])*b.v));
    const [x,z,a]=sample(leg.route,dist,true);
    v.x=x;v.z=z;v.dist=leg.reverse?-dist:dist;v.moving=moving;v.v=moving?b.v:0;
+   if(v.crashV||v.crashOffset){
+    const offset=v.crashOffset??=new V(),seconds=active?frameDelta:0;
+    if(v.crashV){offset.addScaledVector(v.crashV,seconds);v.crashV.multiplyScalar(Math.exp(-seconds*4));if(v.crashV.lengthSq()<.025)v.crashV=null}
+    offset.clampLength(0,2.4).multiplyScalar(Math.exp(-seconds*.8));
+    v.x+=offset.x;v.z+=offset.z;
+    if(offset.lengthSq()<.0004&&!v.crashV)v.crashOffset=null;
+   }
    v.a=leg.reverse?PI+a:a;
    v.s=sin(v.a);v.c=cos(v.a);v.reverse=leg.reverse;
-   if(abs(x-eye.x)<12&&abs(z-eye.z)<12&&!inside)passingCars.push(v);
+   v.replaced=npcCarReplaced(v);
+   if(!v.replaced&&abs(v.x-eye.x)<12&&abs(v.z-eye.z)<12&&!inside)passingCars.push(v);
   }
   for(const v of fleet){
    const {x,z,moving}=v;
+   if(v.replaced)continue;
    if(abs(x-eye.x)>136||abs(z-eye.z)>136)continue;
    if(moving&&dt>0&&!reset){
     let limit=1;
@@ -1285,7 +1418,7 @@ const life=(()=>{
     }
     if(!inside&&!inSchool(player.x,player.z))obstacle(player.x,player.z,driving?1.95:1.28,driving?5:3.34);
     for(const o of fleet){
-     if(v===o||abs(o.x-x)>18||abs(o.z-z)>18)continue;
+     if(v===o||o.replaced||abs(o.x-x)>18||abs(o.z-z)>18)continue;
      const dot=s*o.s+c*o.c;
      if(dot>.77||!o.moving)obstacle(o.x,o.z,1.81,4.92);
      else if(dot>-.77&&o.id<v.id)obstacle(o.x+o.s*o.v*.38,o.z+o.c*o.v*.38,3.98,5.6);
@@ -1438,7 +1571,7 @@ const life=(()=>{
   }
  }
 
- let eye=player;
+ let eye=player,onBus=false;
  function draw(b,fn){
   batch=b;
   for(const m of b)m.count=0;
@@ -1461,15 +1594,20 @@ const life=(()=>{
  };
  const exteriorEye=new V(),actorView=new T.Frustum(),actorMatrix=new T.Matrix4(),bounds=new T.Sphere();
  function offscreen(x,y,z,r){
-  if(inside||driving&&!keys.KeyR)return false;
+  if(inside||driving&&!chase.enabled&&!keys.KeyR)return false;
   bounds.center.set(x,y+.9,z);bounds.radius=r;
   return !actorView.intersectsSphere(bounds);
  }
- return function update(){
+ function drawInterruptedResidents(){
+  drawReactions(person,clinicRoute);
+  for(const f of contacts.falls.values())if(f.final&&f.visual)person(...f.visual,true);
+ }
+ function update(){
   if(!inside||flat){
    if(!inside)actorView.setFromProjectionMatrix(actorMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
    eye=inside?exteriorEye.set(currentBlock.x,0,currentBlock.z):player;
    draw(street,()=>{
+    if(!inside&&driving&&chase.enabled&&driving!==army)sedan(driving,true);
     if(story.step==='custody'){
      const t=story.transfer;
      for(const side of [-1,1]){
@@ -1477,17 +1615,40 @@ const life=(()=>{
       person(side<0?27002:27004,33.44-k*3.23,.45,119+side*(1.51-1.19*k),-Q-side*.353,'escort','walk',k*3.442,1.045,'',{stride:smooth(0,.084,Math.min(k,1-k)),talk:side<0&&t>2.9?1:0,signal:smooth(2.94,4.3,t)});
      }
     }else{
-     for(const v of transit.fleet)if(abs(v.x-eye.x)<157&&abs(v.z-eye.z)<157&&!offscreen(v.x,0,v.z,6))drawBus(v,base,box,part,person);
-     drawStopPassengers(eye,person);
+     onBus=true;
+     for(const v of transit.fleet)if(!(driving&&busCarOverlap(driving,v))&&abs(v.x-eye.x)<157&&abs(v.z-eye.z)<157&&!offscreen(v.x,0,v.z,6))drawBus(v,base,box,part,person);
+     onBus=false;drawStopPassengers(eye,person);
      streetLife();neighbours(now());civicLife();motorists();
+     person(28026,gymTrainer.x,gymTrainer.y,gymTrainer.z,gymTrainer.a,'escort','',0,1.04);
      if(selectedMode==='free'&&!sitesById.get(GARAGE_BLOCK).down)person(28024,ivanDoor.x,.17,ivanDoor.z+1.57,PI,'mechanic','work',0,1.04,'spanner',{talk:tool==='workshop'?.8:0});
     }
+    if(!inside)drawInterruptedResidents();
+   });
+   draw(ghostStreet,()=>{
+    if(!driving||inside)return;
+    onBus=true;
+    for(const v of transit.fleet)if(busCarOverlap(driving,v))drawBus(v,base,box,part,person);
+    onBus=false;
    });
   }
   if(inside){
    if(rooms.parent!==inside.scene)inside.scene.add(rooms);
    eye=player;
-   draw(room,()=>{residence();});
+   draw(room,()=>{residence();drawInterruptedResidents()});
   }
+ }
+ update.prepareGraphics=async target=>{
+  const warmRoom=new T.Scene();warmRoom.add(rooms);
+  try{
+   for(const [b,w] of [[street,scene],[ghostStreet,scene],[room,warmRoom]]){
+    await loading('Жители и транспорт',.94);
+    for(const m of b){m.count=1;m.visible=true}
+    renderer.setRenderTarget(target);
+    if(renderer.compileAsync)await renderer.compileAsync(w,camera);
+    renderer.render(w,camera);
+    for(const m of b){m.count=0;m.visible=false}
+   }
+  }finally{rooms.removeFromParent()}
  };
+ return update;
 })();

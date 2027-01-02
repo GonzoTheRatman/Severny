@@ -118,6 +118,7 @@ function powerStation(){
  plaque(-27,24.5,17.44,17.91,6.43,'БЛОК  01','#883728');
  // Continuous interior with one high bay and a glazed control wing.
  zone(-73,-266,70,15);group.station=true;
+ local(5,14.93,PI,()=>dismantlingBench(.253));
  const floorTile=material(fineSurface(384,(g,w,h)=>{
   rect(g,'#343c40',0,0,w,h);
   for(let j=0;j<4;j++)for(let i=0;i<4;i++){
@@ -287,7 +288,7 @@ function powerStation(){
  }),'KEYBANK',2);
  function consoleBank(x,z,a,count){
   local(x,z,a,()=>{
-   solid(0,.01,count*1.51-.02,1.42,.25,1.74);
+   solid(0,.01,count*1.51-.02,1.42,.25,1.74);counterTop(1.317);
    for(let i=0;i<count;i++){
     const X=(i-(count-1)*.5)*1.51;
     enamelBox(X,.779,0,1.49,1.046,1.39,steelBlue);
@@ -297,6 +298,11 @@ function powerStation(){
     face(X-.297,1.595,-.049,.621,.505,whiteC,screenMat);
     face(X+.315,1.595,-.048,.543,.573,whiteC,panelAtlas,0,(i+4)%16);
     put(quad,controls,whiteC,X,1.316,.289,1.38,.736,1,0,-Q,i%4);
+    if(i%4===0)publicItem('mug',()=>chinaCup(X-.51,1.319,.389,0xede0c6,0x3c2718,0x325582));
+    if(i%4===2){
+     publicItem('book',()=>hardback(X+.38,1.319,.334,.291,.045,.194,0x663425),['Журнал смены','Shift ledger']);
+     publicItem('pen',()=>deskPen(X+.58,1.326,.337,0x273b4e));
+    }
     for(let k=0;k<5;k++){
      cyl(X-.53+k*.265,1.36,.588,.105,.087,k===0?oxide:coal);
      lit(X-.49+k*.23,1.934,-.089,.116,.044,.048,k===3?0xffbe38:0x39e896);

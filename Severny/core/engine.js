@@ -64,6 +64,7 @@ const panelTex=atlas(4,256,function panel(g,r,i,s){
  g.strokeStyle='#696660';g.lineWidth=5;g.strokeRect(0,0,s,s);
  g.strokeStyle='#ffffff88';g.lineWidth=2;g.strokeRect(4,4,s-8,s-8);grain(g,r,42);
 });
+await loading('Текстуры',.19);
 const glassTex=atlas(4,192,function glass(g,r,i,s){
  rect(g,'#282625',0,0,s,s);
  let col=pick(r,['#c2b9a2','#f0efea','#c1c0b9','#776050']);
@@ -109,7 +110,10 @@ function groundTexture(road){
   grain(g,r,road?47:23);
  });
 }
-const snowTex=groundTexture(false),roadTex=groundTexture(true);
+await loading('Текстуры',.215);
+const snowTex=groundTexture(false);
+await loading('Текстуры',.25);
+const roadTex=groundTexture(true);
 const birchTex=paint(256,1024,(g,w,h)=>{
  let r=rng('bark');rect(g,'#d7d4ca',0,0,w,h);
  for(let i=0;i<730;i++)rect(g,r()<.35?'#25252a':'#564f4955',r()*w,r()*h,2+r()*32,1+r()*6);
@@ -138,7 +142,7 @@ const lights=Array.from({length:16},()=>new T.Vector4());
 const uni=v=>({value:v});
 const U={upheaval:uni(-100),clock:uni(0),ambient:uni(new V()),sun:uni(new V()),sunTint:uni(new V()),haze:uni(new V()),
  zenith:uni(new V()),density:uni(.01),night:uni(0),wind:uni(0),cloud:uni(0),
- torch:uni(0),indoor:uni(0),lamps:uni(lights),warmth:uni(new V(1,.72,.44))};
+ blackout:uni(0),torch:uni(0),indoor:uni(0),lamps:uni(lights),warmth:uni(new V(1,.72,.44))};
 // The companion canvas packs tangent normal XY, roughness and mineral height.
 // All derivatives use the source albedo, with wrapped Sobel taps for tile edges.
 const companions=new WeakMap();
@@ -373,7 +377,7 @@ uniform sampler2D tex,finishMap,air,corrosion,rustFinish,env,keyDepth,flashDepth
 uniform vec3 ambient,sun,sunTint,haze,warmth,probeSize;
 uniform mat4 keyVP,flashVP;
 uniform vec2 gust;
-uniform float upheaval,night,density,indoor,torch,clock,invShadow,accumulation,temperature,quality,capture;
+uniform float blackout,upheaval,night,density,indoor,torch,clock,invShadow,accumulation,temperature,quality,capture;
 uniform vec4 lamps[16];
 varying vec3 tint,N,P;
 varying vec2 coord;
@@ -567,6 +571,7 @@ void main(){
   gl_FragColor=vec4(img.rgb*.06,img.a*variant*(1.-fog)*.78);return;
  #endif
  #ifdef GLOW
+ if(blackout>.5||variant==99.)discard;
  gl_FragColor=vec4(img.rgb*vec3(1.,.52,.15)*1.25,img.a*max(indoor,night)*(1.-fog)*variant*.59);return;
  #endif
  vec4 props=texture2D(finishMap,resolved);
@@ -668,6 +673,7 @@ void main(){
   snowColor*=.72+.29*exposed+.095*iceGrain.r+.068*dune;
   snowColor*=1.-min(.41,slopeShade*.87+grit*(.14+.15*exposed));
   snowColor=mix(snowColor,vec3(.39,.344,.302),grit*exposed*.26);
+  snowColor*=tint; // Compacted tracks share the terrain displacement.
   #endif
   #ifdef SNOW
   snowColor*=mix(vec3(1.),albedo,.5);
@@ -689,7 +695,7 @@ void main(){
  if(!schoolRoom&&indoor<.5&&ndl>0.)lit=visibility(keyDepth,keyVP*vec4(P+base*.032,1.),.00015+.00036*(1.-ndl),invShadow);
  vec3 R=reflect(ray,n);
  vec3 fill=ambient*(.72+.28*n.y);
- vec3 radiance=indoor>.5?vec3(.107,.103,.106)+ambient*.075:fill+sunTint*ndl*lit;
+ vec3 radiance=indoor>.5?vec3(.107,.103,.106)*(1.-.86*blackout)+ambient*.075:fill+sunTint*ndl*lit;
  if(generating){
   vec3 q=P-vec3(-73.,0.,-266.);
   float bay=smoothstep(4.,8.,q.x);
@@ -769,12 +775,28 @@ void main(){
    }
   }
  }
- if(headlamps.w>.5&&d<45.){
+ // Two overlapping pools, with a low cut-off and a longer central beam.
+ // Only recover contrast on surfaces inside the beam. Leave the skyline,
+ // mirrors and surrounding fog alone.
+ if(headlamps.w>.5&&d<84.&&capture<.5){
   vec3 beam=P-headlamps.xyz;
-  vec3 forward=vec3(-sin(headlamps.w-8.),-.073,-cos(headlamps.w-8.));
-  float cone=smoothstep(.845,.988,dot(normalize(beam),normalize(forward)));
-  float strike=.16+.84*max(0.,dot(n,-normalize(beam)));
-  radiance+=vec3(1.,.844,.621)*strike*cone*8.*lampPower*(1.-smoothstep(24.,45.,d))/(1.+dot(beam,beam)*.011);
+  vec2 axis=vec2(-sin(headlamps.w-8.),-cos(headlamps.w-8.));
+  float reach=dot(beam.xz,axis);
+  if(reach>0.){
+   float side=abs(dot(beam.xz,vec2(axis.y,-axis.x)));
+   float spread=.48+.215*reach;
+   float focus=abs(side-(.65+.045*reach))/spread;
+   float core=1.-smoothstep(.15,1.3,focus);
+   float shoulder=1.-smoothstep(.38,1.,side/(1.42+.59*reach));
+   float height=1.-smoothstep(.26+.021*reach,.65+.119*reach,beam.y);
+   float lobe=(.66*core+.34*shoulder)*height*smoothstep(.15,2.1,reach)
+               *(1.-smoothstep(38.,80.,reach));
+   float strike=.32+.68*max(0.,dot(n,-normalize(beam)));
+   float mist=smoothstep(.008,.04,density);
+   float intensity=lobe*lampPower*(1.+mist*.27)*mix(.57,1.,smoothstep(6.,31.,reach))/(1.+reach*reach*.0016);
+   radiance+=vec3(1.,.809,.53)*strike*intensity*12.;
+   fog*=1.-lobe*(.29+.42*mist);
+  }
  }
  if(torch>.1){
   float cone=smoothstep(.86,.99,-normalize(mat3(viewMatrix)*ray).z);
@@ -842,7 +864,7 @@ void main(){
  color+=albedo*night*.65;
  #endif
  #ifdef BULB
- luminous=max(indoor,night);
+ luminous=blackout>.5||variant==99.?0.:max(indoor,night);
  color+=tint*tint*luminous*11.;
  luminous*=1.-indoor;
  #endif
@@ -914,10 +936,7 @@ function origin(x=0,z=0,a=0){ox=x;oz=z;angle=a;cs=Math.cos(a);sn=Math.sin(a)}
 function local(x,z,a,fn){
  const X=ox,Z=oz,A=angle;origin(X+x*cs+z*sn,Z+z*cs-x*sn,A+a);fn();origin(X,Z,A);
 }
-function put(geo,mat,c,x,y,z,w,h,d,a=0,b=0,index=0,value=1,u=1,v=1,axis=null){
- if(geo===quad&&mat===panels)geo=slab;
- if(geo===quad&&mat===road)geo=pavingMesh(h);
- if(build===town&&(mat===plain||mat===panels)&&(c===metal||c===rust||c===0x407176||c===0x656261||c===0x292a2a||c===0x743c2e||c===0x506660||c===0x504139||c===0x927969))mat=iron;
+function instancePart(geo,mat,detail){
  const key=geo.id*100000+mat.id*2+detail;
  let part=group.parts.get(key);
  if(!part){
@@ -926,6 +945,13 @@ function put(geo,mat,c,x,y,z,w,h,d,a=0,b=0,index=0,value=1,u=1,v=1,axis=null){
   part={batch,layer:detail,group,matrices:[],colors:[],info:[]};
   batch.parts.push(part);group.parts.set(key,part);
  }
+ return part;
+}
+function put(geo,mat,c,x,y,z,w,h,d,a=0,b=0,index=0,value=1,u=1,v=1,axis=null){
+ if(geo===quad&&mat===panels)geo=slab;
+ if(geo===quad&&mat===road)geo=pavingMesh(h);
+ if(build===town&&(mat===plain||mat===panels)&&(c===metal||c===rust||c===0x407176||c===0x656261||c===0x292a2a||c===0x743c2e||c===0x506660||c===0x504139||c===0x927969))mat=iron;
+ const part=instancePart(geo,mat,detail);
  dummy.position.set(ox+x*cs+z*sn,y+schoolY,oz+z*cs-x*sn);
  dummy.scale.set(w,h,d);
  if(axis)dummy.quaternion.setFromAxisAngle(up,angle).multiply(axis);
@@ -998,7 +1024,7 @@ function cull(w,cam=camera,exclude=0){
  for(let i=0;i<w.groups.length;i++){
   const g=w.groups[i],s=g.sphere;
   const d=Math.max(0,Math.sqrt((eye.x-s.center.x)**2+(eye.z-s.center.z)**2)-g.range);
-  const eligible=(g.renewed===undefined||g.renewed===!!g.site.renewed)&&(!g.site?.down||g.site.assembling)&&(!g.mode||g.mode===(selectedMode||'story'))&&(!g.school||inSchool(eye.x,eye.z))&&(!g.station||inStation(eye.x,eye.z))&&(!g.postHall||inPost(eye.x,eye.z))&&(!g.auditorium||inHall(eye.x,eye.z))&&(!g.vehicle||g.vehicle!==driving)&&g.host!==exclude&&d<(U.upheaval.value> -5.&&U.upheaval.value<20.?430:g.horizon?470:w.rear?156:250);
+  const eligible=(!g.stock||d<14&&(!g.school||Math.abs(eye.y-s.center.y)<4.35))&&(g.renewed===undefined||g.renewed===!!g.site.renewed)&&(!g.site?.down||g.site.assembling)&&(!g.mode||g.mode===(selectedMode||'story'))&&(!g.school||inSchool(eye.x,eye.z))&&(!g.station||inStation(eye.x,eye.z))&&(!g.postHall||inPost(eye.x,eye.z))&&(!g.auditorium||inHall(eye.x,eye.z))&&(!g.vehicle||g.vehicle!==driving)&&g.host!==exclude&&d<(U.upheaval.value> -5.&&U.upheaval.value<20.?430:g.horizon?470:w.rear?156:250);
   const inView=eligible&&frustum.intersectsSphere(s);
   if(w===town){g.nearSun=eligible&&(inView||d<111);g.closeSun=d<80}
   const visible=inView||eligible&&w===town&&d<6;
@@ -1018,6 +1044,7 @@ function cull(w,cam=camera,exclude=0){
    const end=n+p.colors.length/3;
    if(p.slot!==n||p.revision!==p.group.vehicle?.revision){
     m.instanceMatrix.array.set(p.matrices,n*16);m.instanceColor.array.set(p.colors,n*3);b.info.array.set(p.info,n*4);
+    if(p.unpowered)for(let k=n*4+3;k<end*4;k+=4)b.info.array[k]=99;
     p.slot=n;p.revision=p.group.vehicle?.revision;
     firstChanged=Math.min(firstChanged,n);lastChanged=end;
    }

@@ -82,10 +82,11 @@ function placeSalvage(){
   for(let f=0;f<currentBlock.floors;f++){
    if(r()<.32)place(f,2.1+r()*.96,f*currentBlock.level,5.04,.015,f>=currentBlock.floors/2);
   }
+  place("heating",0,-2*currentBlock.level,7.16,.94,true);
  }
 }
 function canCollect(d,distance){
- if(distance>2.16||salvage.taken.has(d.id))return false;
+ if(Math.abs(d.y-player.y)>.82||distance>2.16||salvage.taken.has(d.id))return false;
  if(flat)return (!d.gate||d.gate.on&&d.gate.t>.84)&&clearHouseView(d.aim);
  // Test the horizontal sightline against walls and tall cabinets.
  return !inside.boxes.some(o=>{

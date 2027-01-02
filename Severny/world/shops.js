@@ -152,13 +152,38 @@ function grocery(){
  }
  detail=1;
  // Aged paper labels, printed in one atlas for tins, cartons and price tickets.
+ const words=['ГОРОШЕК','ШПРОТЫ','ТОМАТ','СГУЩЁНКА','МОЛОКО','КЕФИР','МАСЛО','ЛИМОНАД','ЧАЙ','САХАР','МУКА','ГЕРКУЛЕС','СОЛЬ','КАША','КОФЕ','ПЕЧЕНЬЕ'];
  const goods=material(atlas(4,160,function packets(g,R,i,s){
-  const words=['ГОРОШЕК','ШПРОТЫ','ТОМАТ','СГУЩЁНКА','МОЛОКО','КЕФИР','МАСЛО','ЛИМОНАД','ЧАЙ','САХАР','МУКА','ГЕРКУЛЕС','СОЛЬ','КАША','КОФЕ','ПЕЧЕНЬЕ'];
   const c=['#376448','#194360','#b34024','#366d9b','#448ab0','#347453','#bb792a','#c44627','#8c251a','#496a91','#af4f27','#b63522','#487379','#86533d','#763326','#b95d29'][i];
   rect(g,c,0,0,s,s);rect(g,'#f6dfac',6,9,148,142);
   rect(g,c,9,13,142,5);rect(g,c,9,141,142,5);
-  dot(g,c,80,54,30);dot(g,'#f5cb70',80,54,22);
-  for(let j=-1;j<=1;j++)line(g,c,4,80+j*8,71,80+j*13,44);
+  const gold='#efb13e',milk='#fff8e0';
+  if(i===0||i===2||i===7){
+   for(let j=0;j<3;j++){
+    const x=55+j*25,y=j===1?60:49;
+    dot(g,'#34653d',x,y-9,16);dot(g,i===0?'#739d31':i===2?'#c3301d':gold,x,y,17);
+    dot(g,'#fff7',x-6,y-7,4);
+   }
+  }else if(i===1){
+   for(let j=0;j<3;j++){
+    const y=34+j*19;
+    line(g,c,6,40,y-8,56,y,40,y+8);g.beginPath();g.ellipse(87,y,32,8,0,0,TAU);g.fillStyle=c;g.fill();dot(g,milk,108,y-2,2);
+   }
+  }else if(i<=5){
+   for(let j=0;j<3;j++)line(g,c,8,10,75-j*10,49,39-j*7,84,66-j*9,108,43-j*7,150,74-j*9);
+   dot(g,milk,80,55,30);dot(g,c,80,55,25);g.fillStyle=milk;g.font='bold 32px Georgia';g.fillText('М',64,66);
+  }else if(i===8||i===14){
+   dot(g,c,107,53,18);dot(g,milk,107,53,11);rect(g,c,46,43,59,31);
+   rect(g,c,33,77,92,4);for(let j=0;j<3;j++)line(g,c,3,61+14*j,39,67+14*j,32,60+14*j,23);
+  }else{
+   dot(g,gold,80,54,30);
+   for(let j=-1;j<=1;j++){
+    const x=80+j*15;
+    line(g,c,3,x,76,x,34);
+    for(let k=0;k<4;k++)line(g,c,3,x-6,32+k*7,x,39+k*7,x+6,32+k*7);
+   }
+  }
+  g.fillStyle=c;g.font='bold 11px Arial';g.textAlign='center';g.fillText('СЕВЕРНЫЙ   •   СССР',80,138);
   rect(g,c,0,88,s,39);g.fillStyle='#fff4cb';g.font='bold 24px Arial';g.textAlign='center';g.fillText(words[i],80,116,151);
   grain(g,R,29);
  }),'PACKETS',4);
@@ -167,21 +192,13 @@ function grocery(){
   g.textAlign='center';g.fillStyle='#2e2924';g.font='italic bold 40px Georgia';
   g.fillText(['0-48','0-62','0-25','0-55','0-28','0-30','0-90','0-22','0-72','0-78','0-46','0-36','0-10','0-42','1-20','0-40'][i],48,67,89);
  }),'TICKETS',4);
+ const groceryNames=['Peas','Sprats','Tomato paste','Condensed milk','Milk','Kefir','Oil','Lemonade','Tea','Sugar','Flour','Rolled oats','Salt','Porridge','Coffee','Biscuits'];
  function item(x,y,z,i){
-  if(i<4){
-   cyl(x,y+.079,z,.149,.158,steel);
-   face(x,y+.079,z+.074,.132,.128,whiteC,goods,0,i);
-  }else if(i<8){
-   const col=[ivory,0xd9dbc6,0x968330,0x493722][i-4];
-   cyl(x,y+.126,z,.123,.252,col);
-   ball(x,y+.24,z,.121,.09,.121,col);
-   cyl(x,y+.285,z,.062,.105,col);
-   cyl(x,y+.341,z,.071,.019,i%2?wine:steel);
-   face(x,y+.148,z+.062,.102,.127,whiteC,goods,0,i);
-  }else{
-   trim(x,y+.117,z,.156,.234,.104,[wine,cream,oak,teal][i%4]);
-   face(x,y+.117,z+.053,.157,.234,whiteC,goods,0,i);
-  }
+  publicItem(i<4?'tin':i<8?'bottle':'carton',()=>{
+   if(i<4)pantryTin(x,y,z,.149,.158,steel,goods,i);
+   else if(i<8)labelledBottle(x,y,z,.123,.35,[ivory,0xd9dbc6,0x968330,0x493722][i-4],i%2?wine:steel,goods,i);
+   else paperPacket(x,y,z,.104,[wine,cream,oak,teal][i%4],goods,i);
+  },[words[i],groceryNames[i]]);
  }
  function rack(X,Z,A,count,offset){
   local(X,Z,A,()=>{
@@ -213,7 +230,7 @@ function grocery(){
  // Island and perimeter service cases. Enamel bases, rail edging, glass and trays.
  function counter(X,Z,A,count,type){
   local(X,Z,A,()=>{
-   solid(0,0,count*1.84,.93);ao(0,0,count*2.39,1.85,.144,.99);
+   solid(0,0,count*1.84,.93);counterTop(1.342);ao(0,0,count*2.39,1.85,.144,.99);
    for(let j=0;j<count;j++){
     const x=(j-(count-1)/2)*1.84;
     for(const s of [-1,1])for(const t of [-1,1])cyl(x+s*.79,.261,t*.338,.06,.25,black);
@@ -236,7 +253,11 @@ function grocery(){
      if(type===3){for(let k=0;k<3;k++)item(u-.18+k*.18,.882,.042,11+j%3)}else if(type===0){
       for(let k=0;k<3;k++)item(u-.17+k*.17,.882,.042,4+j%2);
      }else{
-      for(let k=0;k<2;k++)ball(u,.956,k*.237-.14,.54,.161,.216,type===1?0xc28744:0x9b503d);
+      for(let k=0;k<2;k++)publicItem(type===1?'loaf':'parcel',()=>{
+       const z=k*.237-.14;
+       ball(u,.956,z,.54,.161,.216,type===1?0xc28744:0x9b503d);
+       for(let j=-1;j<=1;j++)bar(u+j*.105-.021,1.019,z-.052,u+j*.105+.021,1.019,z+.052,.015,type===1?cream:ivory);
+      });
      }
     }
    }
@@ -270,14 +291,17 @@ function grocery(){
  counter(-4.75,-3.46,0,3,2);counter(.85,-3.46,0,3,0);
  counter(-7.49,.78,Q,3,1);counter(7.49,.78,-Q,3,3);
  door(-7.24,.136,.78,0,'bread','loaf');
- scale(-3.74,-3.46);scale(2.42,-3.46);
+ for(const x of [-3.74,2.42])publicItem('scale',()=>scale(x,-3.46));
+ publicItem('register',()=>{
  trim(-.37,1.488,-3.46,.53,.288,.427,mint);
  trim(-.37,1.707,-3.59,.48,.246,.18,cream);
  sign(-.37,1.714,-3.49,.339,.115,'0  0  0','#161c17','#e2d090');
  for(let i=0;i<6;i++)for(let j=0;j<3;j++)cyl(-.558+i*.075,1.651,-3.46+j*.081,.046,.054,i===5?wine:black);
+ for(let j=0;j<4;j++)box(-.37,1.455+j*.029,-3.244,.402,.008,.012,oak);
+ });
  // Produce bins with a few potatoes, red apples and cabbages.
  for(const s of [-1,1])local(s*3.86,1.38,s*.24,()=>{
-  group.grocerBins=true;solid(0,0,2.95,1.34);group.grocerBins=false;ao(0,0,4.59,2.19,.144,1.08);trim(0,.45,0,2.88,.62,1.22,teal);
+  group.grocerBins=true;solid(0,0,2.95,1.34);counterTop(1.05);group.grocerBins=false;ao(0,0,4.59,2.19,.144,1.08);trim(0,.45,0,2.88,.62,1.22,teal);
   for(let j=-1;j<=1;j++){
    const X=j*.939;
    trim(X,.793,0,.88,.066,1.18,oak);
@@ -288,7 +312,15 @@ function grocery(){
    if(j===s)continue;
    for(let i=0;i<4;i++)for(let k=0;k<5;k++)if(r()>.29){
     const c=j===0?0x9b3422:s<0?0x9fa360:0xac8456;
-    ball(X-.305+i*.201+r()*.025,.915,-.41+k*.2,.179,.17,.182,c);
+    const x=X-.305+i*.201+r()*.025,z=-.41+k*.2;
+    publicItem('produce',()=>{
+     ball(x,.915,z,.179,.17,.182,c);
+     if(!j){
+      bar(x,.982,z,x+.018,1.028,z,.009,oak);
+      ball(x+.032,1.009,z,.052,.013,.028,0x537444);
+     }else if(s<0)for(let a=-1;a<=1;a++)ball(x+a*.053,.929,z,.085,.149,.171,0x859858);
+     else for(const a of [-1,1])ball(x+a*.037,.991,z,.016,.009,.014,oak);
+    },!j?['Яблоко','Apple']:s<0?['Капуста','Cabbage']:['Картофель','Potato']);
    }
    face(X,.939,.602,.21,.128,whiteC,prices,0,8+j);
   }
@@ -402,26 +434,24 @@ function pharmacy(){
  box(0,.058,6.551,5.231,.236,2.262,0x8c867c);
  for(let i=-6;i<=6;i++)box(.127*i,.183,5.991,.096,.021,.865,black);
  // Labels share an atlas. Shelves alternate pressed glass, amber bottles and cartons.
+ const medicines=['МЯТА','ЙОД','БИНТ','РОМАШКА','КАПЛИ','ШИПОВНИК','МАРЛЯ','ВИТАМИНЫ','ШАЛФЕЙ','ВАТА','СПИРТ','СОДА','МАЗЬ','СИРОП','КРАХМАЛ','СБОР'];
  const labels=material(atlas(4,128,function chemist(g,R,i,w){
   const c=['#195e52','#8c3424','#2e5273','#b58940'][i%4];
   rect(g,'#f9edcd',0,0,w,w);rect(g,c,2,6,124,14);rect(g,c,2,99,124,22);
   rect(g,c,56,28,16,37);rect(g,c,46,38,36,16);
   g.fillStyle=c;g.textAlign='center';g.font='bold 21px Arial';
-  g.fillText(['МЯТА','ЙОД','БИНТ','РОМАШКА','КАПЛИ','ШИПОВНИК','МАРЛЯ','ВИТАМИНЫ','ШАЛФЕЙ','ВАТА','СПИРТ','СОДА','МАЗЬ','СИРОП','КРАХМАЛ','СБОР'][i],64,89,118);
+  g.fillText(medicines[i],64,89,118);
+  g.fillStyle='#ffefcc';g.font='bold 12px Arial';g.fillText('АПТЕКА № 3',64,17);
+  g.fillText('СЕРИЯ  '+(1832+i*77),64,115);
+  for(const x of [13,90])for(let n=0;n<4;n++)rect(g,c,x,32+n*8,24-n*2,2);
   grain(g,R,18);
  }),'CHEMIST',4);
+ const pharmacyNames=['Mint','Iodine','Bandage','Chamomile','Drops','Rose hips','Gauze','Vitamins','Sage','Cotton wool','Alcohol','Baking soda','Ointment','Syrup','Starch','Herbal tea'];
  function stock(x,y,z,i){
-  if(i<8){
-   const c=[0x4b2b13,0x6a3719,0x245044,0xf2e5cb][i%4];
-   cyl(x,y+.094,z,.123,.188,c,enamel);
-   ball(x,y+.182,z,.123,.062,.123,c);
-   cyl(x,y+.217,z,.069,.061,c);
-   cyl(x,y+.251,z,.077,.034,i%2?black:bone);
-   face(x,y+.102,z+.061,.105,.112,whiteC,labels,0,i);
-  }else{
-   paintwork(x,y+.117,z,.153,.234,.117,bone);
-   face(x,y+.117,z+.061,.152,.229,whiteC,labels,0,i);
-  }
+  publicItem(i<8?'bottle':'carton',()=>{
+   if(i<8)labelledBottle(x,y,z,.123,.268,[0x4b2b13,0x6a3719,0x245044,0xf2e5cb][i%4],i%2?black:bone,labels,i);
+   else paperPacket(x,y,z,.117,bone,labels,i);
+  },[medicines[i],pharmacyNames[i]]);
  }
  function cabinet(x,z,a,n){
   local(x,z,a,()=>{
@@ -475,7 +505,7 @@ function pharmacy(){
  bar(0,2.563,-4.72,.341,2.779,-4.72,.024,black);
  emblem(0,1.235,-4.811,.86);
  // Walnut dispensing counter with inset painted panels and brass trim.
- solid(0,-1.98,15.516,1.024);
+ solid(0,-1.98,15.516,1.024);counterTop(1.483);
  join(0,.793,-1.98,15.36,1.211,.937,green);
  for(let j=-4;j<=4;j++){
   const x=j*1.69;
@@ -500,10 +530,15 @@ function pharmacy(){
   });
  }
  // Mechanical register and a small brass balance.
+ publicItem('register',()=>{
  soft(1.68,1.604,-1.914,.592,.244,.496,0xbac7aa,enamel);
  paintwork(1.68,1.799,-2.047,.461,.219,.172,green);
  sign(1.68,1.809,-1.955,.395,.139,'0  0  0','#192d27','#ead493');
  for(let i=0;i<7;i++)for(let j=0;j<3;j++)cyl(1.47+.069*i,1.739,-1.909+.078*j,.046,.039,i===6?0xa7311c:black);
+ box(1.68,1.564,-1.661,.483,.064,.021,green);
+ box(1.68,1.564,-1.643,.131,.015,.029,brassColor);
+ });
+ publicItem('scale',()=>{
  join(-1.72,1.526,-1.927,.742,.087,.326);
  cyl(-1.72,1.811,-1.927,.047,.521,brassColor);
  bar(-2.01,2.04,-1.927,-1.43,2.04,-1.927,.033,brassColor);
@@ -511,8 +546,12 @@ function pharmacy(){
   for(const s of [-1,1])bar(x,2.043,-1.927,x+s*.108,1.73,-1.927,.009,brassColor);
   cyl(x,1.72,-1.927,.242,.029,brassColor);
  }
- floor(-.42,1.486,-1.822,.467,.329,bone);
- box(-.48,1.492,-1.804,.013,.012,.16,green,plain,.38);
+ });
+ publicItem('journal',()=>{
+  box(-.42,1.49,-1.822,.467,.014,.329,bone);
+  for(let j=0;j<5;j++)box(-.39,1.498,-1.92+j*.043,.236,.001,.004,green);
+ });
+ publicItem('pen',()=>local(-.48,-1.804,.38,()=>deskPen(0,1.506,0,green)));
  detail=0;
  for(const x of [-8,-4,0,4,8])for(const z of [-3,1.42]){
   for(const s of [-1,1])bar(x+s*.887,3.915,z,x+s*.887,3.519,z,.018,metal);

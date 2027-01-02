@@ -192,8 +192,9 @@ function grow(kind){
  const counts=levels.map(l=>l.length);
  return {g,counts};
 }
-function plantForest(){
+async function plantForest(){
  for(let kind=0;kind<16;kind++){
+  await loading('Сажаем деревья',.677+kind*.0008);
   const {g,counts}=grow(kind),family=trees.filter(t=>t.kind===kind),capacity=family.length;
   // Include wind sway and the shader's maximum distance-dependent widening.
   g.computeBoundingSphere();g.computeBoundingBox();
@@ -268,50 +269,6 @@ function bench(x,z,a=0){
   for(let i=0;i<2;i++)box(0,.76+i*.17,-.18,2,.14,.06,0x724537);
 
  });
-}
-// Taper the glass into the roof while closing the triangular side openings.
-const windscreen=cube.clone();
-{
- const p=windscreen.attributes.position;
- for(let i=0;i<p.count;i++)if(p.getY(i)>0&&p.getZ(i)>0)p.setZ(i,-.4);
- windscreen.computeVertexNormals();
-}
-function car(r,x,z,a,model){
- let color;
- local(x,z,a,()=>{
-  const col=pick(r,[0x872d25,0xdbd3b9,0x2c4b5a,0x526555,0x8b948e,0x323640,0x9a6337]),van=model===2;
-  const h=van?2.04:model?1.64:1.42,w=van?1.93:1.73,l=van?4.6:model?3.9:4.32;
-  color=col;solid(0,0,w,l,0,h);ao(0,0,w*1.9,l*1.46,.04,1.4);
-  box(0,.62,0,w,.63,l,col);
-  box(0,(h+.9)/2,van?0:-.18,w-.12,h-.9,van?l-.12:model?2.76:2.26,0x233440);
-  box(0,h,van?0:-.18,w-.08,.09,van?l-.08:model?2.87:2.34,col);
-  r(); // Preserve the original placement stream. Accumulation is now in the shader.
-  for(let s of [-1,1]){
-   detail=0;
-   if(!van){
-    const depth=model?1.38:1.13;
-    put(windscreen,plain,0x354854,0,(h+.9)/2,-.18+s*(depth+.115),w-.13,h-.9,.27,s>0?0:PI);
-   }
-   detail=1;
-   box(0,.41,s*l/2,w+.07,.11,.14,0xb4b3ad);
-   box(0,.71,s*(l/2+.011),w*.56,.23,.04,0x242323);
-   sign(0,.48,s*(l/2+.08),.5,.115,'С 482 МР','#d3d4c9','#151822',s<0?PI:0);
-   box(s*w/2,.67,0,.026,.046,l-.05,0x292a2a);
-   for(let j=-1;j<2;j++)box(s*(w/2-.055),(h+.9)/2,(van?0:-.18)+j*(van?2.18:model?1.34:1.07),.08,h-.9,.078,col);
-   if(van)box(s*(w/2-.053),1.45,-.5,.066,1,1.08,col);
-   box(s*(w/2+.05),1.07,.83,.21,.115,.11,metal);
-   for(const e of [-1,1]){
-    box(s*w*.36,.73,e*(l/2+.023),.32,.19,.05,e>0?0xffefc6:0xa32215);
-    const Z=e*l*.315;
-
-    detail=0;bar(s*(w*.5-.26),.34,Z,s*(w*.5+.04),.34,Z,.68,0x181a1d);detail=1;
-    bar(s*w*.5,.34,Z,s*(w*.5+.05),.34,Z,.39,0x878683);
-    bar(s*w*.5,.34,Z,s*(w*.5+.065),.34,Z,.18,0x39383a);
-   }
-  }
-  detail=0;
- });
- return color;
 }
 function lamp(x,z,a){
  local(x,z,a,()=>{
@@ -433,7 +390,9 @@ const northSouth=[
  [-341,0,102],[-251,0,166],[-72,102,201],
  [111,0,201],[284,24,332],
  [-347,201,332],[-309,201,332],[-260,201,332],[-127,201,332],[88,201,332],
- [-245,-317,-211],[76,-317,-211]
+ [-245,-317,-211],[76,-317,-211],
+ // Join the garage's western approach directly to the central road.
+ [284,0,24,8,true]
 ];
 const eastWest=[
  [-317,-410,360,10],[-211,-410,360,12],[0,-410,360,12],[201,-410,360,12],[332,-410,360,8],
@@ -454,10 +413,10 @@ function roadAt(x,z,p=0){
  return null;
 }
 function routePlan(){
- for(const rows of [northSouth,eastWest])for(const [axis,start,end,width=8] of rows){
+ for(const rows of [northSouth,eastWest])for(const [axis,start,end,width=8,connector=false] of rows){
   const half=width*.5,horizontal=rows===eastWest;
   const s=horizontal?rectangle(start-half,axis-half,end+half,axis+half):rectangle(axis-half,start-half,axis+half,end+half);
-  Object.assign(s,{axis,start,end,width,horizontal});streets.push(s);
+  Object.assign(s,{axis,start,end,width,horizontal,connector});streets.push(s);
  }
  streets.sort((a,b)=>b.width-a.width);
  // Reject any disconnected section at authoring time.
@@ -523,7 +482,8 @@ function publicPaving(){
 // Station forecourt. The apron and driveway share the road elevation.
 const stationLot=rectangle(-136,-244,-80,-222),stationDrive=rectangle(-112,-222,-104,-217);
 const stationWalk=[rectangle(-75,-245.25,-71,-219.65),rectangle(-80,-234.6,-75,-231.4)];
-function onLot(x,z){return contains(stationLot,x,z)||contains(stationDrive,x,z)}
+function onLot(x,z){return contains(stationLot,x,z)||contains(stationDrive,x,z)||contains(petrolLot,x,z)||
+ (x>=7&&x<=72&&z>=-274&&z<=-229&&petrolDrives.some(p=>contains(p,x,z)))}
 function forecourt(){
  zone(-105,-233,42);origin();
  approaches.push(stationLot,stationDrive,...stationWalk);
@@ -567,12 +527,12 @@ function layRoads(){
    const X=side===1?s.r:s.l,Z=side===1?s.f:s.b;
    const lip=s.horizontal?rectangle(s.l,Z+(side<0?-.2:0),s.r,Z+(side>0?.2:0)):
     rectangle(X+(side<0?-.2:0),s.b,X+(side>0?.2:0),s.f);
-   cutStrip(lip,streets.concat(curbs,railBed,stationDrive),p=>{
+   cutStrip(lip,streets.concat(curbs,railBed,stationDrive,petrolDrives),p=>{
     curbs.push(p);box(p.x,.079,p.z,p.w,.15,p.d,0xa7a392,curbstone);
    });
   }
  }
- const paved=streets.concat(curbs,railBed,stationDrive);
+ const paved=streets.concat(curbs,railBed,stationDrive,petrolDrives);
  for(const s of streets){
   zone(s.x,s.z,Math.max(s.w,s.d)*.5+16);origin();
   const c=walkWidth,edge=rectangle(s.l-c,s.b-c,s.r+c,s.f+c);
@@ -696,7 +656,7 @@ function groundLevel(x,z){
  const a=Math.floor(x),b=Math.floor(z),i=landIndex(a,b),u=x-a,v=z-b;
  return Math.max(.004,mix(mix(heights[i],heights[i+1],u),mix(heights[i+1024],heights[i+1025],u),v)/255-.021);
 }
-function townscape(){
+async function townscape(){
  build=town;
  routePlan();layRoads();
  for(const b of blocks){
@@ -707,16 +667,20 @@ function townscape(){
  }
  for(const b of blocks){
   const sideways=Math.abs(Math.sin(b.a))>.5;
+  await loading('Строим город',.51+.085*b.id/blocks.length);
   townSite(b.id,b.x,b.z,sideways?6:b.width/2,sideways?b.width/2:6,b.level*b.floors+.6,()=>building(b));
  }
  courtyard();
  const r=rng('industry');
+ await loading('Строим город',.6);
  townSite('station',-73,-266,60,16,34,powerStation);
  zone(-97,-269,99);
  pipes(46,21,25);forecourt();
+ petrolPaving();townSite('petrol',35,pumpZ,22,8,6,fillingStation);
  for(let i=0;i<26;i++)r(); // Preserve the paint sequence of the remaining garage rows.
  oldCemetery();
  townSite('canteen',-213,-250,12,8,5,canteen);
+ await loading('Строим город',.625);
  townSite('school',35.5,280.5,23.5,22.5,12,school);
  townSite('post',121,-263,22.5,8.5,7,postOffice);
  townSite('water',183,-255,5,5,22.5,()=>{
@@ -748,9 +712,11 @@ function townscape(){
  townSite('garages',234.25,151,20.1,3,2.6,()=>{zone(261,136,68);garages(r,-45,15,11)});
  zone(261,136,68);pipes(-50,-32,56);
  // Groves grow in unused lots. Keep the road network and door approaches open.
+ await loading('Строим город',.65);
  publicPaving();streetFurniture();placeYards();
  const obstacles=town.boxes.concat(yards,approaches,rectangle(-216,-242,-210,-220),rectangle(-57,146,-19,160));
  for(let i=-5;i<5;i++)for(let j=-4;j<4;j++){
+  if(j===-4||j===0)await loading('Строим город',.65+(i+5)*.002);
   zone(i*90+45,j*87+43,76);
   const R=rng('grove',i,j);
   for(let k=0;k<22;k++){

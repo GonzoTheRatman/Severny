@@ -1,5 +1,6 @@
 // The school, south of block 43. The south-facing entrance opens to a shared hall.
 let schoolPlot,sportsPlot,schoolY=0;
+const gymTrainer={type:'gymTrainer',id:'gym-trainer',x:25,y:.24,z:275,a:0};
 function inSchool(x,z){return x>12&&x<59&&z<303&&(z>=285||x<48&&z>258)}
 function schoolHeight(x,z,prev){
  if(z<285)return .24;
@@ -129,7 +130,7 @@ function school(){
   box(x,3.79,z,2.32,.118,.433,ivory,enamel);
  }
  function desk(x,z,two=false){
-  solid(x,z+.24,1.68,1.29);ao(x,z+.24,2.66,2,.246);
+  solid(x,z+.24,1.68,1.29);counterTop(1.056);ao(x,z+.24,2.66,2,.246);
   soft(x,1.013,z,1.68,.086,.733,pine);
   wood(x,.826,z-.29,1.48,.29,.043);
   for(const s of [-1,1]){
@@ -139,9 +140,11 @@ function school(){
    for(const u of [-1,1])for(const a of [-1,1])bar(X+u*.182,.24,Z+a*.178,X+u*.182,a>0?1.06:.68,Z+a*.178,.027,teal);
    if(two||r()<.54){
     const c=pick(r,[blue,teal,red,0x798557]);
-    box(X,1.078,z,.196,.042,.267,c,plain,.13*s);
-    box(X,1.101,z,.103,.005,.043,ivory,plain,.13*s);
-    bar(X+.15,1.071,z-.07,X+.21,1.071,z+.094,.015,red);
+    publicItem('book',()=>local(X,z,.13*s,()=>{
+     hardback(0,1.056,0,.196,.042,.267,c);
+     box(0,1.101,0,.103,.005,.043,ivory);
+    }));
+    publicItem('pen',()=>local(X+.18,z,.35,()=>deskPen(0,1.063,0,red)));
    }
   }
  }
@@ -153,8 +156,12 @@ function school(){
    if(j===5)break;
    for(let u=-w*.5+.14;u<w*.5-.1;u+=.118){
     const h=.24+r()*.142;
-    box(x+u,y+.03+h/2,z+.03,.111,h,.32,pick(r,[blue,teal,red,oak,0x99713b,0x53453c]));
-    box(x+u,y+.107,z+.195,.079,.023,.014,ivory);
+    publicItem('book',()=>{
+     box(x+u,y+.03+h/2,z+.03,.111,h,.32,pick(r,[blue,teal,red,oak,0x99713b,0x53453c]));
+     box(x+u,y+.107,z+.195,.079,.023,.014,ivory);
+     box(x+u,y+.027+h,z+.024,.092,.008,.301,ivory);
+     box(x+u,y+h-.024,z+.193,.104,.007,.006,0xd1ad64);
+    });
    }
   }
  }
@@ -206,19 +213,24 @@ function school(){
   if(level){
    // Teaching aids on the demonstration table.
    if(subject===4||subject===6){
+    publicItem('globe',()=>{
     cyl(-3,1.1,-6.89,.34,.075,oak);cyl(-3,1.28,-6.89,.034,.32,steel);
     ball(-3,1.57,-6.89,.54,.54,.54,blue,enamel);
     for(let j=0;j<12;j++){
      const a=j*2.39,y=.17*Math.sin(j*4),d=Math.sqrt(.26*.26-y*y);
      ball(-3+Math.sin(a)*d,1.57+y,-6.89+Math.cos(a)*d,.135,.099,.108,0x809047);
     }
+    ring(-3,1.57,-6.89,.61,.61,steel);
+    });
    }else if(subject===3||subject===5){
+    publicItem('atom',()=>{
     for(let j=0;j<5;j++){
      const a=j*TAU/5,x=-3+.254*Math.cos(a),y=1.48+.254*Math.sin(a);
      bar(-3,1.48,-6.88,x,y,-6.88,.024,steel);ball(x,y,-6.88,.127,.127,.127,j%2?red:blue);
     }
     bar(-3,1.06,-6.88,-3,1.48,-6.88,.036,ink);ball(-3,1.48,-6.88,.184,.184,.184,ivory);
-   }else for(let j=0;j<5;j++)box(-3,1.109+j*.061,-6.88,.37,.056,.239,j%2?red:blue,millwork,j*.12);
+    });
+   }else for(let j=0;j<5;j++)publicItem('book',()=>local(-3,-6.88,j*.12,()=>hardback(0,1.081+j*.061,0,.37,.056,.239,j%2?red:blue)));
   }
   sign(4.43,2.36,-8.6,1.87,.692,level?String(101+level*100+X/12):X<0?'5 «А»':'6 «Б»','#923927','#ffe8bf');
   plant(4.66,-7.77,.24);
@@ -248,10 +260,14 @@ function school(){
     bar(u,2.01,8.48,u,2.11,8.27,.033,steel);
     if(r()<.49)continue;
     const c=pick(r,[ink,blue,red,0x615548,teal]);
+    publicItem('coat',()=>{
     soft(u,1.478,8.235,.46,.91,.249,c,textile);
     ball(u,1.894,8.25,.408,.32,.334,c,textile);
     for(const t of [-1,1])bar(u+t*.17,1.828,8.21,u+t*.266,1.19,8.19,.145,c,textile);
     wood(u,1.452,8.098,.023,.829,.02,steel);
+    for(const a of [-1,1])box(u+a*.119,1.277,8.104,.154,.137,.018,c,textile);
+    for(let k=0;k<4;k++)bar(u,1.24+k*.136,8.093,u,1.24+k*.136,8.076,.027,ink);
+    });
    }
    solid(s*x,8.34,3.97,.59);
    wood(s*x,.691,7.36,3.22,.08,.51,pine);solid(s*x,7.36,3.22,.51);
@@ -387,6 +403,7 @@ function school(){
  },false),'COURT');
  local(21,269.5,0,()=>{
   floor(0,.24,0,17.74,23,whiteC,court);
+  town.doors.push(gymTrainer);
   const hoop=new T.TorusGeometry(.298,.026,7,28);
   for(const s of [-1,1]){
    const z=s*8.83;
@@ -415,7 +432,12 @@ function school(){
    for(const u of [-1,1])box(7.43,.45,z+u*1.22,.42,.42,.099,teal);
   }
   sign(8.81,4.69,0,11.3,.99,'БЫСТРЕЕ   •   ВЫШЕ   •   СИЛЬНЕЕ','#9d3925','#ffefcc',-Q);
-  for(let i=0;i<4;i++)ball(6.6,.416,-7+i*.41,.35,.35,.35,0xbd531c);
+  for(let i=0;i<4;i++)publicItem('basketball',()=>{
+   const z=-7+i*.41;
+   ball(6.6,.416,z,.35,.35,.35,0xbd531c);
+   for(const a of [0,Q])ring(6.6,.416,z,.345,.345,ink,0,a);
+   ring(6.6,.416,z,.345,.345,ink,Q);
+  });
  });
  const ceramic=material(fineSurface(256,(g,w,h)=>{
   rect(g,'#657c80',0,0,w,h);
@@ -524,7 +546,7 @@ function canteen(){
   for(const s of [-1,1])bar(x-1.05,3.54,z+s*.1,x+1.05,3.54,z+s*.1,.065,whiteC,tube);
  }
  // Serving line, bain-marie, glass guard, trays and kompot.
- solid(0,-4,18,1.43);
+ solid(0,-4,18,1.43);counterTop(1.295);
  box(0,.69,-4,18,1.02,1.05,teal,enamel);
  for(let i=-8;i<=8;i++)wood(i*1.04,.69,-3.46,.98,.84,.05,cream);
  box(0,1.24,-4,18.16,.11,1.22,steel,enamel);
@@ -535,20 +557,27 @@ function canteen(){
   box(x,1.94,-3.89,2,.07,.87,steel);
   if(i<3)face(x+1,1.61,-3.52,1.98,.61,whiteC,screen);
   if(i<2)for(let j=0;j<2;j++){
+   publicItem('tray',()=>{
    soft(x+.51+j*.94,1.36,-4.06,.83,.15,.68,steel,enamel);
    box(x+.51+j*.94,1.439,-4.06,.77,.02,.61,pick(r,[0x9e461a,0xe3bd72,0x733018,0xa0824a]));
+   });
   }
  }
- function drink(x,y,z){cyl(x,y+.073,z,.102,.146,0x862818,enamel);cyl(x,y+.149,z,.11,.01,cream)}
+ function drink(x,y,z){publicItem('mug',()=>chinaCup(x,y,z,cream,0x862818,teal),['Компот','Kompot'])}
  for(let i=0;i<7;i++)for(let j=0;j<3;j++)drink(4.62+i*.17,1.3,-4.28+j*.21);
- for(let i=0;i<12;i++)soft(-7.23,1.32+i*.035,-4,.71,.031,.48,oak,enamel);
+ for(let i=0;i<12;i++)publicItem('tray',()=>soft(-7.23,1.32+i*.035,-4,.71,.031,.48,oak,enamel));
+ publicItem('register',()=>{
  soft(7.21,1.47,-4,.72,.36,.57,cream,enamel);
+ for(let j=-2;j<=2;j++)cyl(7.21+j*.082,1.669,-3.85,.049,.043,j===2?red:ink);
  sign(7.21,1.52,-3.705,.46,.153,'0  0  0','#192c25','#ffe4ac');
+ });
  for(const s of [-1,1]){
   box(s*6,.72,-7.16,9,1.08,.98,cream,enamel);box(s*6,1.28,-7.16,9,.07,1.06,steel);
   for(let i=0;i<4;i++){
-   const x=s*(3+i*1.74);cyl(x,1.58,-7.1,.7,.54,steel,enamel);cyl(x,1.86,-7.1,.75,.05,metal);
+   const x=s*(3+i*1.74);publicItem('pot',()=>{cyl(x,1.58,-7.1,.7,.54,steel,enamel);cyl(x,1.86,-7.1,.75,.05,metal);
    cyl(x,1.92,-7.1,.15,.09,metal);
+   for(const u of [-1,1])box(x+u*.36,1.72,-7.1,.11,.058,.176,ink);
+   });
   }
  }
  const menu=material(paint(768,512,(g,w,h)=>{
@@ -561,7 +590,7 @@ function canteen(){
  wood(0,2.64,-7.59,3.93,2.63,.18);face(0,2.64,-7.48,3.76,2.49,whiteC,menu);
  for(const [x,title] of [[-6,'РАЗДАЧА'],[6,'КАССА']])sign(x,2.96,-7.66,2.7,.58,title,'#8a301e','#ffe7b3');
  for(const x of [-8.7,-4.1,4.1,8.7])for(const z of [-.61,2.47,5.56]){
-  solid(x,z,2.16,2.06);ao(x,z,3.6,3,.19);
+  solid(x,z,2.16,2.06);counterTop(1.013);ao(x,z,3.6,3,.19);
   soft(x,.971,z,2.08,.083,.9,cream,enamel);
   for(const s of [-1,1])for(const a of [-1,1]){
    bar(x+s*.88,.18,z+a*.33,x+s*.88,.94,z+a*.33,.054,metal);
@@ -571,12 +600,20 @@ function canteen(){
    for(const u of [-1,1])for(const v of [-1,1])
     bar(X+u*.205,.18,Z+v*.195,X+u*.18,v===a?.98:.635,Z+v*.18,.032,metal);
    if(r()<.24){
-    soft(X,1.031,z+a*.208,.57,.031,.394,teal,enamel);
-    cyl(X-.06,1.076,z+a*.21,.285,.054,whiteC,enamel);cyl(X-.06,1.106,z+a*.21,.226,.015,0x943018);
+    publicItem('tray',()=>soft(X,1.031,z+a*.208,.57,.031,.394,teal,enamel));
+    publicItem('bowl',()=>{
+     put(bowlForm,enamel,whiteC,X-.06,1.047,z+a*.21,.285,.071,.285);
+     cyl(X-.06,1.106,z+a*.21,.226,.015,0x943018);
+     ball(X-.06,1.115,z+a*.21,.078,.016,.06,cream);
+    });
     drink(X+.18,1.048,z+a*.19);
    }
   }
-  cyl(x,1.078,z,.082,.139,whiteC,enamel);cyl(x,1.16,z,.085,.033,steel);
-  wood(x+.14,1.079,z,.171,.143,.075,teal);box(x+.14,1.17,z,.14,.08,.04,cream);
+  publicItem('tin',()=>{
+   pantryTin(x,1.012,z,.082,.139,whiteC,houseLabels,6);
+   cyl(x,1.16,z,.085,.033,steel);
+   for(let j=-1;j<2;j++)cyl(x+j*.018,1.177,z,.007,.002,ink);
+  });
+  publicItem('linen',()=>{wood(x+.14,1.079,z,.171,.143,.075,teal);box(x+.14,1.17,z,.14,.08,.04,cream)},['Салфетки','Napkins']);
  }
 }

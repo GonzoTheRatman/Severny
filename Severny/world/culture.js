@@ -167,7 +167,7 @@ function cultureHall(){
   const z=-2.46+row*1.287;
   for(const start of [1.61,8.95]){
    const n=start<2?7:8,mid=start+(n-1)*.418;
-   solid(s*mid,z,n*.836,.592);
+   solid(s*mid,z,n*.836,.592);counterTop(1.0);
    ao(s*mid,z,n*1.1,1.57,.48,.94);
    for(let k=0;k<n;k++){
     const x=s*(start+k*.836),c=pick(r,[0x872024,0x932c29,0x762024,0x842025]);
@@ -175,6 +175,15 @@ function cultureHall(){
     put(cushion,textile,c,x,1.217,z+.206,.694,.703,.124,0,-.077);
     put(cushion,textile,c,x,.923,z-.066,.701,.151,.548);
     board(x,.826,z-.035,.712,.09,.537);
+    if(k===0&&row%3===0)publicItem('journal',()=>local(x,-.094+z,s*.22,()=>{
+     box(0,1.007,0,.188,.014,.254,cream);
+     put(quad,prints,whiteC,0,1.015,0,.182,.248,1,0,-Q,row===0?64:row===3?71:14);
+    }),['Программа','Theatre programme']);
+    if(k===n-1&&row===4)publicItem('hat',()=>{
+     cyl(x,1.018,z-.07,.362,.024,0x443630);
+     ball(x,1.068,z-.07,.279,.161,.267,0x58463a);
+     cyl(x,1.054,z-.07,.283,.032,ink);
+    });
     for(const u of k?[.408]:[-.408,.408]){
      const X=x+s*u;
      box(X,.808,z,.058,.714,.15,ink);

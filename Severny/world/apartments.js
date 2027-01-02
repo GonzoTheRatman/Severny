@@ -33,10 +33,15 @@ function rotaryPhone(x,y,z){
    soft(0,y+.053,0,.23,.106,.219,c,enamel);
    cyl(0,y+.113,.034,.129,.014,steel);
    cyl(0,y+.122,.034,.057,.006,china);
+   cyl(0,y+.126,.034,.038,.003,0xd7c393);
+   for(let j=0;j<3;j++)box(0,y+.128,.026+j*.008,.024,.002,.003,ink);
+   bar(.039,y+.13,.066,.065,y+.132,.079,.011,steel);
    for(let i=0;i<10;i++)cyl(.049*Math.cos(.55*i),y+.123,.034+.049*Math.sin(.55*i),.016,.005,ink);
    movingParts(phoneControl(y),()=>{
    for(const s of [-1,1]){
     cyl(.104*s,y+.13,-.061,.074,.061,c,enamel);
+    cyl(.104*s,y+.102,-.061,.083,.012,ink,enamel);
+    for(let j=0;j<6;j++)cyl(.104*s+.02*Math.cos(j),y+.095,-.061+.02*Math.sin(j),.006,.003,steel);
     bar(.104*s,y+.157,-.061,.056*s,y+.18,-.061,.04,c,enamel);
    }
    bar(-.06,y+.18,-.061,.06,y+.18,-.061,.039,c,enamel);
@@ -54,6 +59,11 @@ function valveRadio(x,y,z){
    for(let i=-9;i<=9;i++)box(i*.026,y+.187,.117,.006,.173,.006,0x56352a);
    box(0,y+.067,.114,.331,.056,.009,0x30332b);
    for(let i=-10;i<=10;i++)box(i*.015,y+.072,.121,.003,i%5?.016:.035,.004,0xf6d298);
+   for(const s of [-1,1]){
+    box(0,y+.187+s*.087,.12,.513,.007,.008,brass);
+    cyl(s*.216,y+.066,.148,.054,.021,brass,enamel,Q);
+    box(s*.194,y+.007,0,.082,.014,.145,ink);
+   }
    radioControl(0,y+.153,.129);
    box(.053,y+.066,.125,.005,.041,.004,rust);
    for(const s of [-1,1])bar(s*.216,y+.066,.107,s*.216,y+.066,.153,.056,china);
@@ -71,6 +81,8 @@ function nestingDolls(x,y,z){
    for(let s of [-1,1])ball(X+s*h*.054,y+h*.77,z+h*.232,.007,.008,.005,ink);
    ball(X,y+h*.341,z+h*.244,h*.175,h*.167,h*.04,0xf6b535);
    ring(X,y+h*.14,z,h*.409,h*.409,brass,Q);
+   for(let j=0;j<6;j++)ball(X+h*.106*Math.sin(j*PI/3),y+h*(.34+.1*Math.cos(j*PI/3)),z+h*.233,h*.074,h*.071,h*.047,china);
+   ring(X,y+h*.521,z,h*.454,h*.454,brass,Q);
   });
  }
 }
@@ -126,6 +138,9 @@ function workCorner(x,z,a,theme=home.theme){
      loose('speaker',()=>{
       soft(s*.694,.987,-.083,.235,.391,.221,home.deep);
       bar(s*.694,.957,.027,s*.694,.957,.053,.141,ink);
+      ring(s*.694,.957,.054,.157,.157,steel);
+      ball(s*.694,.957,.055,.053,.053,.028,0x474440);
+      for(const dx of [-.087,.087])for(const y of [.823,1.147])bar(s*.694+dx,y,.026,s*.694+dx,y,.033,.011,steel);
       bar(s*.694,1.102,.027,s*.694,1.102,.053,.072,steel);
      });
     }

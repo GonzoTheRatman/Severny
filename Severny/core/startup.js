@@ -10,10 +10,21 @@ const T=await localThree().catch(()=>import('three'));
 let selectedMode='';
 // Boot progress. Each stage yields so the bar can paint between the heavy blocks.
 const loading=(text,share)=>{
- progressLabel=text;$('label').textContent=tr(text)+'…';$('loadBar').style.width=(share*100).toFixed(1)+'%';
+ progressLabel=text;progressShare=Math.max(progressShare,Math.min(.99,share));
+ if(chosenWorld)showProgress();
  return new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
 };
 await loading('Инициализация',0);
+// Measure the display cadence while the title is already interactive.
+let refreshBudget=1000/60;
+{
+ const intervals=[];let previous=await new Promise(requestAnimationFrame);
+ for(let i=0;i<16;i++){
+  const next=await new Promise(requestAnimationFrame);intervals.push(next-previous);previous=next;
+ }
+ intervals.sort((a,b)=>a-b);
+ refreshBudget=Math.max(1000/240,Math.min(1000/30,intervals[4]||refreshBudget));
+}
 const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
 renderer.outputColorSpace=T.SRGBColorSpace;
 renderer.toneMapping=T.AgXToneMapping??T.ACESFilmicToneMapping;
@@ -31,7 +42,7 @@ resize();window.addEventListener('resize',resize);
 
 // 01 · RNG. Independent streams keep edits to one address local.
 const schoolX=41;
-const WORLD=817033, PI=Math.PI, Q=PI/2, TAU=2*PI;
+const PI=Math.PI, Q=PI/2, TAU=2*PI;
 function seed(...parts){
  let h=WORLD;
  for(const p of parts.join('/'))h=Math.imul(h^p.charCodeAt(0),16777619);

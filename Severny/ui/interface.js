@@ -9,48 +9,79 @@ let resumed=false;
 const guideDialog=$('controlsDialog');
 function controlsGuide(){
  const t=bi;
- const row=(ru,en,key,pad)=>'<tr><th scope="row">'+t(ru,en)+'</th><td>'+key+'</td><td>'+pad+'</td></tr>';
- const arrows=t('Стрелки','Arrows'),cross=t('Крестовина','D-pad'),left=t('Левый стик','Left stick');
+ const left=t('Левый стик','Left stick'),cross=t('Крестовина','D-pad'),arrows=t('Стрелки','Arrows');
+ const section=(ru,en)=>'<tr class="sec"><th colspan="2">'+t(ru,en)+'</th></tr>';
+ const row=(ru,en,key)=>'<tr><th scope="row">'+t(ru,en)+'</th><td>'+key+'</td></tr>';
  $('controlsTitle').textContent=t('Управление','Controls');
  $('closeControls').textContent=t('Назад','Back');
- $('bindings').innerHTML='<thead><tr><th>'+t('Действие','Action')+'</th><th>'+t('Клавиатура и мышь','Keyboard & mouse')+'</th><th>'+t('Геймпад','Gamepad')+'</th></tr></thead><tbody>'+
- row('Движение','Move','W A S D',left)+
- row('Обзор','Look',t('Мышь','Mouse'),t('Правый стик','Right stick'))+
- row('Действие · подтвердить','Interact · Confirm',t('E или левая кнопка мыши','E or left click'),'A')+
- row('Вещи в квартире · взять / опустить','Apartment objects · Pick up / drop','G','RB')+
- row('Упаковать вещь / достать дома','Pack an object / unpack at home','P','—')+
- row('Своя дверь · цвет и табличка','Your door · paint and nameplate','H','—')+
- row('Восстановить здание','Rebuild a ruin',t('Удерживать E','Hold E'),t('Удерживать A','Hold A'))+
- (selectedMode==='free'&&launcher.found?row('Базука · взять / выстрелить','Bazooka · equip / fire',t('V / Левая кнопка мыши','V / Left click'),'RB / LB'):'')+
- row('Бросить предмет','Throw held object',t('E или левая кнопка мыши','E or left click'),'A')+
- row('Бег','Run',t('Удерживать Shift','Hold Shift'),t('Нажать левый стик','Click left stick'))+
- row('Фонарик','Flashlight','F','X')+
- row('Карта','Map','M','Y')+
- row('Карта · автобусный маршрут','Map · bus line','B','RB')+
- row('Автобус · сесть / выйти на остановке','Bus · board / exit at stop','E','A')+
- row('Карта · курсор','Map · cursor',t('Мышь или стрелки','Mouse or arrows'),left)+
- (selectedMode==='free'?row('Метка · поставить / убрать','Waypoint · set / clear',t('Щелчок или E / Del','Click or E / Del'),'A / X'):'')+
- row('Часы','Watch','C',cross+' ↑')+
- (selectedMode==='story'?row('Журнал · страницы','Journal · Pages','J  /  ← →','View  /  '+cross+' ← →')+
- row('Следующая реплика','Next line',t('Пробел','Space'),'—')+
- row('Пропустить ролик','Skip cinematic',t('E или левая кнопка мыши','E or left click'),'A'):'')+
- row('Лифт · выбор этажа','Elevator · Choose floor',arrows+t(' или колесо',' or wheel'),cross)+
- row('Телевизор · выбор','TV · Select',arrows,cross)+
- row('Закрыть предмет','Close equipment','Esc','B')+
- row('Вперёд · назад','Drive · Reverse','W / S','RT / LT')+
- row('Руль','Steer','A / D',left)+
- row('Тормоз','Brake',t('Пробел','Space'),'LB')+
- row('Взгляд назад','Look behind','R','RB')+
- (selectedMode==='free'?row('Запасы и цены · пешком','Parts and prices · on foot','J','View')+
- row('Гараж · выбор / установка','Garage · select / install',arrows+' / E',cross+' / A')+
- row('Фары','Headlights','F','X')+
- (workshop.level.nitro?row('Нитро','Nitro','Shift + W','B + RT'):'')+
- row('Сигнал','Horn','H',cross+' →'):'')+
- row('Пауза','Pause','Esc','Start')+
- row('Язык','Language','L','—')+'</tbody>';
+ $('bindings').innerHTML='<tbody>'+
+ section('Клавиатура и мышь','Keyboard and mouse')+
+ row('Идти или ехать','Walk or drive','W A S D')+
+ row('Бег','Run',t('Удерживать Shift','Hold Shift'))+
+ row('Обзор','Look around',t('Мышь','Mouse'))+
+ row('Использовать · подтвердить','Use · confirm','E')+
+ row('Удар рукой или оружием','Punch or melee attack',t('Левая кнопка мыши','Left click'))+
+ row('Удар ногой','Kick',t('Правая кнопка мыши','Right click'))+
+ row('Взять или опустить предмет','Pick up or put down','G')+
+ row('Слепить, поднять или бросить снежок','Pack, pick up or throw snowball','E')+
+ row('Положить или сложить снежок · толкать шагом','Set down or stack snowball · walk into it to roll','G')+
+ row('Бросить предмет','Throw held object',t('E (без оружия также ЛКМ)','E · left click for non-weapons'))+
+ row('Окно · створка / прыжок через проём','Window · sash / jump through opening','E')+
+ row('Балкон · дверь / прыжок у перил','Balcony · door / jump over railing','E')+
+ row('Войти в душ с открытой шторкой','Step into shower with curtain open','W A S D')+
+ row('Инвентарь','Inventory','I')+
+ row('Упаковать · достать дома','Pack · unpack at home','P')+
+ row('Своя дверь','Your door','H')+
+ row('Восстановить здание','Rebuild a ruin',t('Удерживать E','Hold E'))+
+ (selectedMode==='free'&&launcher.found?row('Базука','Bazooka',t('V или левая кнопка мыши','V or left click')):'')+
+ (selectedMode==='free'?row('Гараж · выбор и установка','Garage · select and install',arrows+' · E'):'')+
+ row('Машина · газ и тормоз','Car · accelerate and brake','W / S  ·  Space')+
+ row('Руль','Steer','A / D')+
+ row('Из салона · от третьего лица','Cockpit · third person',t('Цифр. блок 1 / 2','Numpad 1 / 2'))+
+ (selectedMode==='free'?row('АЗС · заправить бесплатно','Gas station · refuel for free',t('Удерживать E','Hold E')):'')+
+ row('Выйти из машины','Get out of car',t('E или левая кнопка мыши','E or left click'))+
+ row('Взгляд назад','Look behind','R')+
+ row('Сигнал','Horn','H')+
+ (selectedMode==='free'&&workshop.level.nitro?row('Нитро','Nitro','Shift + W'):'')+
+ row('Карта','Map','M')+
+ row('Курсор на карте','Map cursor',t('Мышь или стрелки','Mouse or arrows'))+
+ row('Приблизить на карте','Inspect on map',t('Z или правая кнопка мыши','Z or right mouse button'))+
+ row('Автобусный маршрут','Bus line','B')+
+ row('Подземные тоннели на карте','Underground tunnels on map','T')+
+ (selectedMode==='free'?row('Метка маршрута','Route waypoint',t('Щелчок или E / Del','Click or E / Del')):'')+
+ row('Часы','Watch','C')+
+ row('Погода · с открытыми часами','Change weather · with watch open',t('Колесо мыши','Mouse wheel'))+
+ row('Фонарик · фары','Flashlight · headlights','F')+
+ row('Автобус · сесть или выйти','Bus · board or exit','E')+
+ row('Лифт · выбор этажа','Lift · choose floor',arrows+t(' или колесо',' or wheel'))+
+ (selectedMode==='free'?row('Запасы и цены · пешком','Inventory and prices · on foot','J'):'')+
+ (selectedMode==='story'?row('Журнал','Journal','J  ·  ← →')+
+ row('Следующая реплика','Next line',t('Пробел','Space'))+
+ row('Пропустить ролик','Skip cinematic',t('E или левая кнопка мыши','E or left click')):'')+
+ row('Закрыть','Close','Esc')+
+ row('Пауза','Pause','F10')+
+ row('Язык','Language','L')+
+ section('В машине · геймпад','In car · controller')+
+ row('Руль','Steer',left)+
+ row('Газ · задний ход','Accelerate · reverse','RT  ·  LT')+
+ row('Тормоз','Brake','LB')+
+ row('Нитро','Nitro (hold)','B')+
+ row('Сигнал','Horn',cross+' →')+
+ row('Фары','Headlights','X')+
+ row('Обзор','Look around',t('Правый стик','Right stick'))+
+ row('Взгляд назад','Look behind','RB')+
+ row('Выйти из машины','Get out of car','A')+
+ row('Часы','Watch',t('Правый стик, нажать','Right stick click'))+
+ row('Карта','Map','Y')+
+ row('Курсор на карте','Map cursor',t('Правый стик','Right stick'))+
+ row('Приблизить на карте','Inspect on map','View')+
+ row('Автобусный маршрут на карте','Bus line on map','RB')+
+ row('Закрыть карту или часы','Close map or watch','B')+
+ row('Пауза','Pause','Start')+
+ '</tbody>';
 }
 $('controlsBtn').onclick=()=>{
- if(active||!selectedMode||guideDialog.open)return;
+ if(!menuVisible()||!selectedMode||guideDialog.open)return;
  controlsGuide();guideDialog.showModal();$('bindingsScroll').scrollTop=0;
 };
 $('closeControls').onclick=()=>guideDialog.close();
@@ -61,13 +92,13 @@ guideDialog.addEventListener('keydown',e=>{
 });
 function refreshTitle(){
  $('controlsBtn').textContent=bi('Управление','Controls');
- const paused=!!selectedMode;
- $('cover').classList.toggle('paused',paused);
- $('cover').classList.toggle('ready',booted);
- $('label').textContent=paused?bi('Продолжить','Resume'):bi('Сюжет','Story Mode');
- $('wander').textContent=hasRoamSave()?bi('Продолжить прогулку','Resume Free Roam'):bi('Свободная игра','Free Roam');
+ if(!selectedMode||atTitle){drawTitle();return}
+ $('cover').classList.add('paused');
+ $('cover').classList.remove('title','busy');
+ $('loadStatus').hidden=true;$('loader').hidden=true;
+ $('start').hidden=false;$('label').textContent=bi('Продолжить','Resume');
  $('mainMenu').textContent=bi('Главное меню','Main menu');
- $('restart').hidden=!paused;
+ $('restart').hidden=false;
  if(selectedMode==='free'){
   $('restart').textContent=bi('Новая прогулка','New Free Roam');
   $('restartHeading').textContent=bi('Начать прогулку заново?','Start Free Roam over?');
@@ -77,16 +108,29 @@ function refreshTitle(){
 function selectMode(mode){
  if(!booted||missionMenu.open)return;
  if(!selectedMode){
-  selectedMode=mode;
+  resetSnowPlay();atTitle=false;selectedMode=mode;
   if(mode==='free')startFreeplay();
   else startStory();
   filmLast=performance.now();
   refreshTitle();
  }
 }
-$('start').onclick=()=>{selectMode('story');startWalk()};
-$('wander').onclick=()=>{selectMode('free');startWalk()};
-$('mainMenu').onclick=()=>{saveWalk();location.reload()};
+function pickWorld(id){
+ if(!booted||missionMenu.open)return;
+ if(!selectedMode){
+  const free=id==='wander'||id==='newFree';
+  if(id==='newFree'||id==='newStory'){
+   try{(free||!practice?localStorage:sessionStorage).removeItem(free?roamKey:saveKey)}
+   catch{storageUnavailable()}
+  }
+  selectMode(free?'free':'story');
+  saveWalk();
+ }
+ startWalk();
+}
+$('mainMenu').onclick=()=>{
+ saveWalk();atTitle=true;active=false;resetKeys();target=null;if(ac)ac.suspend();drawTitle();
+};
 $('restart').onclick=e=>{
  e.stopPropagation();
  const dialog=$('restartDialog');dialog.returnValue='cancel';dialog.showModal();

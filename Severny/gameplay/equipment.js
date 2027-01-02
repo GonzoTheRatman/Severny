@@ -1,12 +1,24 @@
 await loading('Оборудование',.476);
 // Field equipment · paper plan, wristwatch and local progress.
 let tool='',lift=null;
-const liftWorks=b=>b.floors===9||b.floors===12&&b.id!==16;
-const floorHere=()=>flat?flat.floor:lift?lift.at:currentBlock?1+Math.round(player.y/currentBlock.level):0;
+const travelAllowed=()=>!tool||tool==='map'||tool==='watch';
+const lookAllowed=()=>!tool||tool==='watch';
+const hasLift=b=>b.floors===9||b.floors===12&&b.id!==16;
+const liftWorks=b=>hasLift(b)&&!buildingServices(b.id).power;
+const floorHere=()=>flat?flat.floor:lift?lift.at:currentBlock?(player.y<-.5*currentBlock.level?0:1)+Math.round(player.y/currentBlock.level):0;
+function tunnelHere(){
+ if(!inside?.tunnels||floorHere()!==-2)return null;
+ return inside.tunnels.find(t=>t.bounds&&contains(t.bounds,player.x,player.z))||null;
+}
 function mapPosition(){
  if(!currentBlock)return [player.x,player.z];
  const b=currentBlock,along=((entrance-1)*6+3)*b.unit-b.width/2;
- return [b.x+along*Math.cos(b.a),b.z-along*Math.sin(b.a)];
+ const x=b.x+along*Math.cos(b.a),z=b.z-along*Math.sin(b.a),t=tunnelHere();
+ if(t){
+  const end=town.doors.find(d=>d.id===t.to),from=exteriorDoor;
+  if(end&&from){const u=sat(((player.x-t.x)*Math.sin(t.a)+(player.z-t.z)*Math.cos(t.a))/t.length);return [mix(from.x,end.x,u),mix(from.z,end.z,u)]}
+ }
+ return [x,z];
 }
 function mapHeading(){
  if(driving)return yaw+(keys.KeyR?PI:glance);
@@ -17,23 +29,12 @@ function mapHeading(){
 const landmarks=[[-73,-266,120,32],[-154,-266,25,25],[121,-263,45,17],[183,-255,9,9],[38,119,22,34],[-29,75,14,21],[35,-91,23,11],[-38,153,38,14],[-325,-253,130,56],[-213,-250,24,16],[35.5,294,47,18],[30,271.5,36,27]];
 function drawMap(){
  const g=$('sheet').getContext('2d'),r=rng('survey'),ink='#1c211f',rust='#bd3022',paper='#e2ddc9',blue='#21558a';
- const [hereX,hereZ]=mapPosition();
+
  survey.targets=[];
  const label=(title,x,y,size,color=ink,align='center',face='Arial',weight='bold')=>{
   g.fillStyle=color;g.textAlign=align;g.font=weight+' '+size+'px '+face;g.textBaseline='middle';g.fillText(tr(title),x,y);
  };
  const border=(x,y,w,h,c,l=1)=>{g.strokeStyle=c;g.lineWidth=l;g.strokeRect(x,y,w,h)};
- function marker(x,y,heading){
-  dot(g,'#aa291333',x,y,16);
-  if(heading!==undefined){
-   g.save();g.translate(x,y);g.rotate(-heading);
-   g.beginPath();g.moveTo(0,-26);g.lineTo(9,-7);g.lineTo(0,-10);g.lineTo(-9,-7);g.closePath();
-   g.lineJoin='round';g.strokeStyle='#fff8df';g.lineWidth=4;g.stroke();
-   g.fillStyle='#c71d16';g.fill();g.restore();
-  }
-  dot(g,'#fff8df',x,y,10.4);dot(g,'#c71d16',x,y,7.85);
-  dot(g,'#f95939',x-1.6,y-2,2.4);
- }
  g.setTransform(2,0,0,2,0,0);rect(g,paper,0,0,1080,900);
  for(let i=0;i<5600;i++)dot(g,i%2?'#91542e08':'#fff9ce10',r()*1080,r()*900,r()*5);
  border(17,17,1046,866,ink,1.3);border(21,21,1038,858,ink,.5);
@@ -41,6 +42,7 @@ function drawMap(){
  label('ПЛАН ГОРОДА',273,53,14,rust,'left');
  const location=currentBlock?tr(currentBlock.name)+tr('    /    Дом ')+currentBlock.id+tr('    /    Этаж ')+floorHere()+(flat?tr('    /    Кв. ')+flat.num:''):'Северный    /    План города';
  if(currentBlock)label(location,1039,52,16,ink,'right','Consolas');
+ else label((usingPad?'View':'Z')+bi(' · Приблизить',' · Hold to inspect'),1039,52,16,ink,'right');
  g.save();g.translate(540,444);
  g.beginPath();g.rect(-503,-365,1006,730);g.clip();
  rect(g,'#dfdabd',-503,-365,1006,730);
@@ -60,6 +62,11 @@ function drawMap(){
  }
  for(const s of streets)rect(g,s.w>10&&s.d>10?'#f7edd1':'#fff4d8',s.x-s.w*.5,s.z-s.d*.5,s.w,s.d);
  rect(g,'#c7c1a8',-136,-244,56,22);rect(g,'#f7edd1',-112,-222,8,5);
+ for(const p of petrolDrives)rect(g,'#f7edd1',p.l,p.b,p.w,p.d);
+ rect(g,'#c7c1a8',petrolLot.l,petrolLot.b,petrolLot.w,petrolLot.d);
+ rect(g,'#985242',19,pumpZ-8,38,16);
+ for(const x of pumpLanes)rect(g,'#f7edd1',x-3,pumpZ-6,6,12);
+ mapTarget(38,pumpZ,48,47,bi('АЗС','Gas station'),null,'petrol');
  for(const p of stationWalk)rect(g,'#fff4d8',p.l,p.b,p.w,p.d);
  mapTarget(-108,-233,56,22,bi('Стоянка','Parking'));
  for(let x=-500;x<500;x+=100)line(g,'#6b674434',.72,x,-365,x,365);
@@ -86,20 +93,30 @@ function drawMap(){
  mapTarget(0,-290,1000,9,tr('ЖЕЛЕЗНАЯ ДОРОГА'));
  for(const b of blocks){
   const side=Math.abs(Math.sin(b.a))>.5,w=side?15:b.width,d=side?b.width:15;
+  if(selectedMode==='free'&&b.id===GARAGE_BLOCK){
+   rect(g,'#989178',b.x-w/2,b.z-d/2,w,d);
+   border(b.x-w/2,b.z-d/2,w,d,ink);
+   mapTarget(b.x,b.z,w,d,bi('Гараж','Garage'),null,'ivan');
+   continue;
+  }
   rect(g,b.id===37&&!sitesById.get(37).renewed?'#92918a':'#c3af8b',b.x-w/2,b.z-d/2,w,d);
   border(b.x-w/2,b.z-d/2,w,d,ink,1.65);
-  label(b.id,b.x,b.z+(b.id<=2?-11:.5),side?10:11,'#484333');
+  label(b.id,b.x,b.z+(b.id<=2?-11:.5),side?12:13,'#231d18');
   mapTarget(b.x,b.z,w,d,tr(b.name)+' · № '+b.id,b);
  }
  // A narrow paper-coloured halo keeps small names clear across road edges.
  const captions=[
+  [bi('АЗС','Gas station'),38,-275],
   ['Северная АЭС',-73,-266],[names[1],-154,-244],['Почта',121,-281],
   [names[3],199,-244],['Дом культуры',39,146],['Магазин',-35,56],
   ['Аптека',35,-105],['Мемориал',-38,169],['Старое кладбище',-325,-253],
   ['Столовая',-213,-269],['Школа',36,314]
  ];
- g.save();g.textAlign='center';g.textBaseline='middle';g.font='600 10.5px Arial';
- g.lineJoin='round';g.lineWidth=3;g.strokeStyle='#e7e1c9df';g.fillStyle='#504534';
+ if(selectedMode==='free'){
+  const b=blocks[GARAGE_BLOCK-1];captions.push([bi('Гараж','Garage'),b.x,b.z-15]);
+ }
+ g.save();g.textAlign='center';g.textBaseline='middle';g.font='bold 12.5px Arial';
+ g.lineJoin='round';g.lineWidth=3;g.strokeStyle='#e7e1c9df';g.fillStyle='#261d12';
  for(const [name,x,z] of captions){
   g.strokeText(tr(name),x,z);g.fillText(tr(name),x,z);
  }
@@ -132,7 +149,8 @@ function drawMap(){
   const post=town.doors.find(d=>d.type==='culture');
   if(post){g.save();g.strokeStyle='#a83928';g.lineWidth=2.3;g.beginPath();g.ellipse(post.x,post.z,26,16,-.28,0,TAU);g.stroke();g.restore()}
  }
- if(ownCar&&driving!==ownCar)carIcon(ownCar.x,ownCar.z);
+ const markedCar=selectedMode==='free'?recentCar:ownCar;
+ if(markedCar&&driving!==markedCar)carIcon(markedCar.x,markedCar.z);
  for(const s of ruins){
   line(g,rust,2,s.x-5,s.z-5,s.x+5,s.z+5);
   line(g,rust,2,s.x-5,s.z+5,s.x+5,s.z-5);
@@ -142,8 +160,6 @@ function drawMap(){
  line(g,ink,1.25,-16,1,16,1);g.restore();
  g.restore();
  border(37,79,1006,730,ink,1.3);
- marker(hereX+540,hereZ+444,mapHeading());
- marker(62,845);label(tr('Вы здесь'),85,846,17,ink,'left');
  for(let i=0;i<4;i++){rect(g,i%2?paper:ink,466+i*25,847,25,6);border(466+i*25,847,25,6,ink)}
  label('0',466,836,13);label('100 м',566,836,13);
  // Ironed-in folds and mottled edges.
@@ -156,6 +172,7 @@ function drawMap(){
  for(let i=0;i<13;i++)border(i,i,1080-i*2,900-i*2,'#67431f12',2);
  grain(g,r,17);
  drawNavigation(g);
+ atlasView.ink.needsUpdate=true;
 }
 // First-person wrist model. It has its own near-field camera so walls cannot
 // clip the glove. The LCD is a dynamic canvas on the recessed watch face.
@@ -167,10 +184,11 @@ function makeWrist(){
  const rimLight=new T.DirectionalLight(0x9fc8ff,1.8);rimLight.position.set(1,2,-2);
  world.add(key,rimLight,new T.HemisphereLight(0xe4f0ff,0x94877c,1.45));
  const surface=(color,roughness=.65,metalness=0,map=null)=>new T.MeshStandardMaterial({color,roughness,metalness,map});
- const weave=textile.uniforms.tex.value,coat=surface(0x303f4b,.81,0,weave),seam=surface(0x19232b,.83,0,weave),
- wool=surface(0x42413d,.94,0,weave),knit=surface(0x2a2927,.91,0,weave),rubber=surface(0x242623,.48),
+ const {sleeve:coat,edge:seam,body:wool,welt:knit}=gloveKit;
+ const rubber=surface(0x242623,.48),
  steel=surface(0x989d99,.23,.68),caseMat=surface(0x454947,.36,.48),dark=surface(0x111515,.29,.26);
  const curve=new T.SphereGeometry(.5,32,20);
+ curve.setAttribute('color',new T.BufferAttribute(new Float32Array(curve.attributes.position.count*3).fill(1),3));
  function piece(shape,mat,x,y,z,w,h,d,angle=0){
   const m=new T.Mesh(shape,mat);m.position.set(x,y,z);m.scale.set(w,h,d);m.rotation.z=angle;arm.add(m);return m;
  }
@@ -183,17 +201,18 @@ function makeWrist(){
  }
  piece(curve,seam,-237,0,-4,128,406,351,.035);
  for(let j=0;j<16;j++)piece(curve,j%2?wool:knit,-212+j*7.7,0,0,36,357,294,.004*j);
- piece(curve,knit,377,-2,-21,556,402,308,-.032);
- piece(curve,wool,381,9,-9,551,386,303,-.038);
+ const palm=new T.Group();arm.add(palm);palm.rotation.z=-Q;
+ gloveForm(palm,gloveKit.back,[[0,117,0,158,124],[0,232,0,172,140],[0,321,-3,183,148],
+  [0,420,-7,197,143],[0,510,-10,195,131],[0,568,-25,176,101],[0,603,-45,145,54]]);
  for(let j=0;j<4;j++){
-  const y=114-j*76;
-  piece(curve,knit,568,y,-57,306-Math.abs(j-1)*21,111,205,-.11+.071*j);
-  piece(curve,wool,561,y,-50,307-Math.abs(j-1)*21,103,206,-.11+.071*j);
+  const x=-126+j*84,h=[-46,-9,0,-12][j];
+  gloveForm(palm,wool,[[x,492,-16,42,74],[x,563,-12,48,81],[x,631+h*.34,-27,46,74],
+   [x,686+h,-74,44,55],[x,692+h,-127,39,42],[x,661+h,-163,29,31],[x,632+h,-169,0,0]]);
  }
- piece(curve,knit,382,-142,-51,321,177,196,-.42);
- piece(curve,wool,384,-140,-47,318,165,196,-.42);
- for(let j=0;j<3;j++)piece(curve,knit,392,-61+j*65,130,194,5,7,.035*j);
- for(let i=0;i<2;i++)piece(curve,knit,156+16*i,0,1,38,357,299,-.01);
+ gloveForm(palm,wool,[[92,201,-14,0,0],[119,282,3,69,87],[161,358,-32,75,83],
+  [194,417,-72,65,66],[196,447,-116,49,54],[174,466,-160,0,0]]);
+ gloveForm(palm,knit,[[178,387,-51,72,76],[185,399,-59,71,73]]);
+ gloveForm(palm,gloveKit.cuff,[[0,155,0,174,145],[0,188,0,179,149],[0,222,0,181,149],[0,246,0,181,148]]);
  // Thick resin strap and moulded bezel with recessed screw heads.
  piece(seat,rubber,0,0,78,188,380,134);
  for(const sign of [-1,1]){
@@ -273,7 +292,7 @@ function drawWrist(dt){
  if(!raise||!active)return;
  if(!wrist)wrist=makeWrist();
  const minute=Math.floor(hour*60)%1440;
- const snowLevel=fg.instanceCount===0?0:wx.snow<.5?1:2;
+ const snowLevel=wx.snow===0?0:wx.snow<.5?1:2;
  const fogLevel=U.density.value<.008?0:U.density.value<.023?1:2;
  const status=snowLevel*3+fogLevel;
  if(displayMinute!==minute||displayWeather!==status){
@@ -294,60 +313,12 @@ async function prepareWrist(){
  if(renderer.compileAsync)await renderer.compileAsync(wrist.world,wrist.cam);
 }
 function toggleTool(next){
- if(tool==='workshop')$('workOrder').hidden=true;
+ if(tool==='workshop'||tool==='gym')$('workOrder').hidden=true;
  target=null;$('hint').textContent='';
+ keys.KeyZ=keys.mapMouse=false;
  tool=tool===next?'':next;
  $('paper').hidden=tool!=='map';
- $('tvset').hidden=tool!=='tv';
- if(tool==='map'){drawMap();pulse('noise',0,0,3900,.11,.29)}
- else if(tool==='watch')pulse('noise',0,0,720,.055,.192);
- else if(tool==='tv'){tvCursor.row=0;tvCursor.col=wxManual.snow===null?0:wxManual.snow+1;tvPaint();click()}
+ if(tool==='map'){raise=0;drawMap();pulse('noise',0,0,3900,.11,.29)}
+ else if(tool==='watch'){mapRaise=mapFocus=0;pulse('noise',0,0,720,.055,.192)}
  saveWalk();
 }
-// TV set. Colour-only controls, with the same colours as the watch lights.
-// Row 0 is snow, row 1 is fog. Column 0 is grey (forecast), then green (none), yellow (light), red (heavy).
-const tvColours=['#8d9396','#54ff92','#ffdc32','#ff4940'];
-const tvCursor={row:0,col:0};
-const tvIcons=[
- '<svg viewBox="0 0 44 44" fill="none" stroke="#dfe9ee" stroke-width="3" stroke-linecap="round"><path d="M22 5v34M7.5 13.5l29 17M7.5 30.5l29-17M17 8l5 4 5-4M17 36l5-4 5 4"/></svg>',
- '<svg viewBox="0 0 44 44" fill="none" stroke="#dfe9ee" stroke-width="3" stroke-linecap="round"><path d="M11 24c-5 0-6-7 0-8 1-6 10-7 13-3 5-2 9 2 8 7 4 1 5 4 3 6H11z"/><path d="M7 33h30M12 39h20"/></svg>'
-];
-function tvBuild(){
- const panel=$('tvset');
- panel.innerHTML='';
- for(let row=0;row<2;row++){
-  const line=document.createElement('div');line.className='tvrow';
-  line.innerHTML=tvIcons[row];
-  for(let col=0;col<4;col++){
-   const sw=document.createElement('div');
-   sw.className='tvsw';sw.style.background=tvColours[col];sw.style.color=tvColours[col];
-   sw.dataset.row=row;sw.dataset.col=col;line.append(sw);
-  }
-  panel.append(line);
- }
- tvPaint();
-}
-function tvPaint(){
- const manual=[wxManual.snow,wxManual.fog];
- for(const sw of $('tvset').querySelectorAll('.tvsw')){
-  const row=+sw.dataset.row,col=+sw.dataset.col;
-  sw.classList.toggle('on',(manual[row]===null?0:manual[row]+1)===col);
-  sw.classList.toggle('cur',tvCursor.row===row&&tvCursor.col===col);
- }
-}
-function tvKey(e){
- if(e.code==='Backspace'){e.preventDefault();dismissEquipment();return}
- if(['Enter','NumpadEnter','KeyE','Space'].includes(e.code)){
-  e.preventDefault();
-  const key=tvCursor.row?'fog':'snow';
-  wxManual[key]=tvCursor.col?tvCursor.col-1:null;
-  click();tvPaint();saveWalk();return;
- }
- const step={ArrowUp:[0,-1],KeyW:[0,-1],ArrowDown:[0,1],KeyS:[0,1],ArrowLeft:[-1,0],KeyA:[-1,0],ArrowRight:[1,0],KeyD:[1,0]}[e.code];
- if(!step)return;
- e.preventDefault();
- tvCursor.row=Math.max(0,Math.min(1,tvCursor.row+step[1]));
- tvCursor.col=Math.max(0,Math.min(3,tvCursor.col+step[0]));
- click();tvPaint();
-}
-tvBuild();

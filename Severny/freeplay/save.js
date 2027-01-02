@@ -1,19 +1,18 @@
-// Standalone browser slot. Never read or write campaign or mission-practice data.
-const roamKey='severny.free.'+WORLD+'.v1';
 let roamReady=false;
-function hasRoamSave(){
- try{return !!localStorage.getItem(roamKey)}catch{return false}
-}
 function saveRoam(){
  if(!roamReady||resetting||saveBlocked||restoring||selectedMode!=='free')return;
  const w=workshop;
  try{
   localStorage.setItem(roamKey,JSON.stringify({
-   renewed:sitesById.get(37).renewed,launcher:launcher.found,ruins:[...ruins].map(s=>s.id),decor:rememberHome(),met:w.met,stock:w.stock,level:w.level,paint:[...w.owned.paint],horn:[...w.owned.horn],
-   fuel:w.fuel,condition:w.condition,nitro:w.nitro,seed:salvage.seed,taken:[...salvage.taken],
-   car:driving?[player.x,player.z,yaw]:[ownCar.x,ownCar.z,ownCar.a],driving:!!driving,
-   position:travelPosition(),yaw,pitch,door:inside?exteriorDoor.id:null,flat:flat?.id,
-   hour,civilDay,time,flash,wx,wxManual,forecast:forecast.state()
+   renewed:sitesById.get(37).renewed,launcher:launcher.found,ruins:[...ruins].map(s=>s.id),gloves:gloves.id,decor:rememberHome(),inventory,met:w.met,stock:w.stock,level:w.level,paint:[...w.owned.paint],horn:[...w.owned.horn],
+   fuel:w.fuel,nitro:w.nitro,seed:salvage.seed,taken:[...salvage.taken],
+   dents:saveDents(),car:[ownCar.x,ownCar.z,ownCar.a],driving:!!driving,recentId:recentCar?.id??null,admin:freeplayAdmin,
+   drivenId:driving?.id??null,drivenCar:driving?[player.x,player.z,yaw]:null,
+   moved:cars.filter(v=>v.moved&&v!==driving).map(v=>[v.id,v.x,v.z,v.a]),
+   npcCars:cars.filter(v=>v.npcId!==undefined).map(v=>[v.npcId,v.x,v.z,v.a,v.factoryCol??v.col]),
+   vehicleStates:cars.filter(v=>v.tune).map(v=>[v.id,{...v.tune,owned:{paint:[...v.tune.owned.paint],horn:[...v.tune.owned.horn]}}]),
+   position:travelPosition(),balconyVisit,windowFall,yaw,pitch,door:inside?exteriorDoor.id:null,flat:flat?.id,
+   hour,civilDay,time,flash,headlights,wx,forecast:forecast.state()
   }));
   saveAge=0;
  }catch{storageUnavailable()}
@@ -29,23 +28,46 @@ function resumeRoam(){
     data.door&&!d||data.flat&&!registry.has(data.flat)){
   storageUnavailable();return false;
  }
- readDecor(data.decor);
+ wearGloves(data.gloves);readDecor(data.decor);readInventory(data.inventory,data.civilDay);
  if(data.renewed)renewWorks();
  launcher.found=!!data.launcher;
  for(const id of data.ruins||[])collapse(sitesById.get(id));
  const w=workshop;
- w.met=data.met;w.stock=data.stock;Object.assign(w.level,data.level);
- w.owned={paint:new Set(data.paint),horn:new Set(data.horn)};
- w.fuel=data.fuel;w.condition=data.condition;w.nitro=data.nitro;
+ w.met=data.met;w.stock=data.stock;
+ if(data.admin)Object.assign(freeplayAdmin,data.admin);
  salvage.seed=data.seed;salvage.taken=new Set(data.taken);
- hour=data.hour;civilDay=data.civilDay;time=data.time;flash=data.flash;
- Object.assign(wx,data.wx);Object.assign(wxManual,data.wxManual);forecast.restore(data.forecast);
+ hour=data.hour;civilDay=data.civilDay;time=data.time;restoreLights(data,!!data.driving);
+ Object.assign(wx,data.wx);forecast.restore(data.forecast);
  relocate(ownCar,...data.car);
- if(w.level.paint)respray(finishes[w.level.paint][2]);
+ if(Array.isArray(data.npcCars))for(const entry of data.npcCars){
+  if(Array.isArray(entry)&&entry.length===5&&entry.every(Number.isFinite))createNpcCar(...entry);
+ }
+ // Cars moved by the player stay where they were left. Older saves have none of these keys.
+ if(Array.isArray(data.moved))for(const [id,x,z,a] of data.moved)if(Number.isInteger(id)&&cars[id]&&triple([x,z,a]))relocate(cars[id],x,z,a);
+ const driven=Number.isInteger(data.drivenId)&&cars[data.drivenId]&&triple(data.drivenCar)?cars[data.drivenId]:null;
+ if(driven)relocate(driven,...data.drivenCar);
+ function restoreCarState(v,s){
+  if(!v||!s)return;
+  v.factoryCol??=v.col;const state=v.tune=newCarState();v.tuneCycle=inventory.cycle;
+  for(const key of Object.keys(state.level))if(Number.isFinite(s.level?.[key]))state.level[key]=s.level[key];
+  state.owned={paint:new Set(s.owned?.paint||[0]),horn:new Set(s.owned?.horn||[0])};
+  for(const key of ['fuel','nitro'])if(Number.isFinite(s[key]))state[key]=Math.max(0,Math.min(100,s[key]));
+  if(state.level.paint&&finishes[state.level.paint])respray(finishes[state.level.paint][2],v);
+ }
+ if(Array.isArray(data.vehicleStates)){
+  for(const [id,s] of data.vehicleStates)restoreCarState(cars[id],s);
+  recentCar=Number.isInteger(data.recentId)?cars[data.recentId]||null:null;
+ }else{
+  restoreCarState(ownCar,{level:data.level,owned:{paint:data.paint,horn:data.horn},fuel:data.fuel,nitro:data.nitro});
+  recentCar=driven||(data.driving||Object.values(data.level).some(Boolean)?ownCar:null);
+ }
+ restoreDents(data.dents);
  if(d)changeDoor(d);
  if(data.flat)changeDoor({type:'flat',id:data.flat});
- player.fromArray(data.position);yaw=data.yaw;pitch=data.pitch;
- if(data.driving)startCar(ownCar,true);
+ restoreBelongings(town);
+  player.fromArray(data.position);restoreGateClearance();restoreWindowTravel(data);yaw=data.yaw;pitch=data.pitch;
+ const vehicle=driven||(data.driving?ownCar:null);
+ if(vehicle)startCar(vehicle,true);
  return true;
 }
 function resetRoam(){

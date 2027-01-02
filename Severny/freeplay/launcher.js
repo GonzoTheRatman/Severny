@@ -1,10 +1,10 @@
 // The unmarked cache, projectile and blast exist only in Freeplay.
 const launcher={found:false,armed:false,cache:new V(-38,1.08,147.45),shot:null,blast:null};
 function outsideOnFoot(){
- return selectedMode==='free'&&!inside&&!driving&&!riding&&!tool&&!fading;
+ return selectedMode==='free'&&!balconyVisit&&!windowFall&&!inside&&!driving&&!riding&&!tool&&!fading;
 }
 function canLaunch(){
- if(!outsideOnFoot()||!launcher.armed)return false;
+ if(!outsideOnFoot()||!launcher.armed||heldWeapon()||playerFall)return false;
  for(const s of sitesById.values())if(!siteRange(s))return false;
  return true;
 }
@@ -141,7 +141,7 @@ function launcherFrame(dt){
  if(dt)rebuild(near?site:null,near&&keys.KeyE,dt);
  note.hidden=!active||!outsideOnFoot()||!(near||cacheNearby()||launcher.found);
  if(note.hidden)return;
- note.textContent=near?rebuildHint():cacheNearby()?(usingPad?'A':'E')+bi(' · Взять атомную базуку',' · Take the atomic bazooka'):
-  armed?(launcher.shot||launcher.blast?bi('Перезарядка…','Reloading…'):usingPad?bi('LB · Огонь','LB · Fire'):bi('ЛКМ · Огонь','Click · Fire'))+'   /   '+(usingPad?'RB':'V')+bi(' · Убрать',' · Holster'):
-  (usingPad?'RB':'V')+bi(' · Базука',' · Bazooka');
+ note.textContent=near?rebuildHint():cacheNearby()?'E'+bi(' · Взять атомную базуку',' · Take the atomic bazooka'):
+  armed?(launcher.shot||launcher.blast?bi('Перезарядка…','Reloading…'):bi('ЛКМ · Огонь','Click · Fire'))+'   /   V'+bi(' · Убрать',' · Holster'):
+  'V'+bi(' · Базука',' · Bazooka');
 }

@@ -25,6 +25,7 @@ function balcony(r,x,y,z,c,level){
    bar(x+1,y+.91,z+1.2,x+1,y+1.43,z+1.53,.044);
    ball(x+1,y+1.48,z+1.54,.8,.82,.22,0xe1dfd5);bar(x+1,y+1.24,z+1.52,x+1,y+1.45,z+2,.045);
   }else if(v<.8)box(x-.63,y+.8,z+.58,.76,1.41,.84,0x836549,panels);
+  return v>=.8||v>=.2&&v<.42;
  }
 }
 function portal(b,e,x,r,grounds){
@@ -41,7 +42,7 @@ function portal(b,e,x,r,grounds){
   for(let j=0;j<2;j++)box(j*.055,.07+j*.12,.72,2.58-j*.35,.14,1.52-j*.37,0x898581,panels);
   box(0,2.83,1,3.55,.29,2.12,0x99978c,panels);
   ball(0,2.6,.64,.26,.23,.26,0xffcb77,bulb);
-  light(0,2.52,.86,6.8,2.1,true);ao(0,1,6.4,5.6);
+  light(0,2.52,.86,6.8,2.1,true);build.lights.at(-1).block=b.id;ao(0,1,6.4,5.6);
   const facade=group;group=grounds;
   bench(3.2,1.35);
   for(let j=0;j<11;j++)box(r()*2,.045,1.65+r(),.046,.012,.014,0xbc8045,plain,r()*6);
@@ -295,7 +296,10 @@ function building(b,renewed=false){
     face(X,wy,Z+.075,ww,1.59,whiteC,glass,0,Math.floor(r()*16),stair?.17:r()*1.62);
     detail=1;
     box(X,wy-.8,Z+.116,ww+.14,.077,.24,whiteC);
-    if(!end&&f&&(j%6===0||j%6===4||side===2&&j%6===2))balcony(r,X,Y-level/2,Z,r()<.55?trim:pick(r,[0xc8c8bc,0x887567,0x718992]),level);
+    if(!end&&f&&(j%6===0||j%6===4||side===2&&j%6===2)){
+     if(balcony(r,X,Y-level/2,Z,r()<.55?trim:pick(r,[0xc8c8bc,0x887567,0x718992]),level))
+      registerDeck(b,side,j,f,X,Y-level/2);
+    }
     detail=0;
    }
   }

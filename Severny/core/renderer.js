@@ -14,7 +14,9 @@ function buffer(w=1,h=1,type=T.HalfFloatType,depth=false){
  if(depth)rt.depthTexture=new T.DepthTexture(w,h,T.UnsignedIntType);
  return rt;
 }
-const hdr=buffer(1,1,T.HalfFloatType,true),occluded=buffer(),bloomA=buffer(),bloomB=buffer(),graded=buffer(1,1,T.UnsignedByteType);
+function renderBuffers(){return {hdr:buffer(1,1,T.HalfFloatType,true),occluded:buffer(),bloomA:buffer(),bloomB:buffer(),graded:buffer(1,1,T.UnsignedByteType)}}
+const qualityBuffers=Array.from({length:5},renderBuffers);
+let {hdr,occluded,bloomA,bloomB,graded}=qualityBuffers[0];
 const skyRT=buffer(512,256),paintSky=pass(skyEquation,U);
 skyRT.texture.mapping=T.EquirectangularReflectionMapping;
 skyRT.texture.wrapS=T.RepeatWrapping;U.skyMap.value=skyRT.texture;
@@ -49,7 +51,8 @@ function atmosphereProbe(w){
 // Independent depth passes keep the directional shadow stable as the view rotates.
 // Only solid casters occupy layer one. The sky, floating flakes and glows never do.
 const keyCam=new T.OrthographicCamera(-48,48,48,-48,.1,310),torchCam=new T.PerspectiveCamera(68,1,.045,44);
-const sunShadow=buffer(2048,2048,T.UnsignedByteType,true),torchShadow=buffer(768,768,T.UnsignedByteType,true);
+const sunShadows=[buffer(2048,2048,T.UnsignedByteType,true),buffer(1024,1024,T.UnsignedByteType,true)],torchShadow=buffer(768,768,T.UnsignedByteType,true);
+let sunShadow=sunShadows[0];
 const caster=new T.MeshDepthMaterial({side:T.DoubleSide});
 caster.colorWrite=false;keyCam.layers.set(2);torchCam.layers.set(1);
 U.keyDepth.value=sunShadow.depthTexture;U.flashDepth.value=torchShadow.depthTexture;
@@ -102,7 +105,7 @@ function shadows(w,pos=player){
  if(w===town&&(time-shadowTime>.43||(pos.x-shadowCenter.x)**2+(pos.z-shadowCenter.z)**2>6||shadowTier!==tier)){
   if(shadowTier!==tier){
    const n=tier>1?1024:2048;
-   sunShadow.setSize(n,n);U.invShadow.value=1/n;shadowTier=tier;
+   sunShadow=sunShadows[tier>1?1:0];U.keyDepth.value=sunShadow.depthTexture;U.invShadow.value=1/n;shadowTier=tier;
   }
   shadowCenter.set(Math.round(pos.x),6,Math.round(pos.z));
   shadowAim.copy(shadowCenter).addScaledVector(U.sun.value,160);
@@ -253,31 +256,38 @@ const finishPass=pass(`
   float dither=(rnd(gl_FragCoord.yx)-.5)/255.;
   gl_FragColor=vec4(result+grain*.021+dither,1.);
  }`,FX);
-let tier=0,frameDelta=0,historyIdx=0,first=true,avgFrame=16,frames=0;
-const size=new T.Vector2(),scales=[1,.88,.77,.7];
-resizePipeline=()=>{
+let tier=refreshBudget<8?2:refreshBudget<12?1:0,frameDelta=0,historyIdx=0,first=true,avgFrame=refreshBudget,frames=0;
+const size=new T.Vector2(),scales=[1,.88,.77,.65,.53];
+function sizeBuffers(index){
  renderer.getDrawingBufferSize(size);
- const w=Math.ceil(size.x*scales[tier]),h=Math.ceil(size.y*scales[tier]);
- const down=tier>1?3:2,blur=tier>1?5:tier===1?4:3;
- hdr.setSize(w,h);graded.setSize(w,h);
- occluded.setSize(Math.ceil(w/down),Math.ceil(h/down));
- bloomA.setSize(Math.ceil(w/blur),Math.ceil(h/blur));bloomB.setSize(bloomA.width,bloomA.height);
+ const w=Math.ceil(size.x*scales[index]),h=Math.ceil(size.y*scales[index]);
+ const down=index>1?3:2,blur=index>1?5:index===1?4:3;
+ const b=qualityBuffers[index];
+ b.hdr.setSize(w,h);b.graded.setSize(w,h);
+ b.occluded.setSize(Math.ceil(w/down),Math.ceil(h/down));
+ b.bloomA.setSize(Math.ceil(w/blur),Math.ceil(h/blur));b.bloomB.setSize(b.bloomA.width,b.bloomA.height);
+}
+function selectRenderQuality(){
+ ({hdr,occluded,bloomA,bloomB,graded}=qualityBuffers[tier]);
+ FX.src.value=hdr.texture;FX.depthImage.value=hdr.depthTexture;FX.aoImage.value=occluded.texture;
+ FX.bloom.value=bloomA.texture;FX.grade.value=graded.texture;
  FX.bloomPixel.value.set(1/bloomA.width,1/bloomA.height);
  FX.aoPixel.value.set(1/occluded.width,1/occluded.height);
- FX.scenePixel.value.set(1/w,1/h);U.quality.value=tier;
+ FX.scenePixel.value.set(1/hdr.width,1/hdr.height);U.quality.value=tier;
  FX.inverseFocal.value.set(1/camera.projectionMatrix.elements[0],1/camera.projectionMatrix.elements[5]);
-};
+}
+resizePipeline=()=>{for(let i=0;i<qualityBuffers.length;i++)sizeBuffers(i);selectRenderQuality()};
 resizePipeline();
 function adjustQuality(ms){
  if(document.hidden||fading||ms<=0)return;
  avgFrame+=.052*(Math.min(ms,65)-avgFrame);
  if(++frames<65)return;
- if(avgFrame>20&&tier<3)tier++;
+ if(avgFrame>refreshBudget*1.2&&tier<scales.length-1)tier++;
  // Avoid repeated full framebuffer reallocations when driving between
  // crowded and quiet streets. Recover resolution once the car stops.
- else if(avgFrame<17.1&&tier>0&&frames>360&&(!driving||Math.abs(speed)<.5))tier--;
+ else if(avgFrame<refreshBudget*1.035&&tier>0&&frames>Math.ceil(10000/refreshBudget)&&(!driving||Math.abs(speed)<.5))tier--;
  else return;
- frames=0;avgFrame=17;resizePipeline();
+ frames=0;avgFrame=refreshBudget;selectRenderQuality();
 }
 // Window portal. Render once for all visible bays with a camera whose local
 // origin is registered to the resident's landing, elevation and facade.
@@ -304,12 +314,9 @@ function windowArea(room){
 }
 function streetThroughGlass(room){
  if(!room.bays||U.capture.value||!windowArea(room))return false;
- const b=currentBlock,side=flat.doorIndex? -1:1,rot=b.a+(side>0?PI:0);
- const along=((flat.entrance-1)*6+3)*b.unit-b.width/2;
- const across=along-side*(camera.position.x-.2),depth=side*(6.09-(camera.position.z+4.97));
- const c=Math.cos(b.a),s=Math.sin(b.a);
- outsideCam.position.set(b.x+across*c+depth*s,.64+(flat.floor-1)*b.level+camera.position.y,b.z+depth*c-across*s);
- outsideCam.rotation.set(pitch,yaw+rot,0,'YXZ');
+ const b=currentBlock,p=facadePoint(flat,camera.position.x,camera.position.z,camera.position.y);
+ outsideCam.position.set(p.x,p.y,p.z);
+ outsideCam.rotation.set(pitch,yaw+p.a+PI,0,'YXZ');
  outsideCam.projectionMatrix.copy(camera.projectionMatrix);
  outsideCam.projectionMatrixInverse.copy(camera.projectionMatrixInverse);outsideCam.updateMatrixWorld();
  facadeOrigin.copy(outsideCam.position);facadeOrigin.y-=1.625;
@@ -358,7 +365,7 @@ async function prepareStreets(){
    for(const b of w.list){
     if(!b.mesh)makeBatch(w,b);
     const m=b.mesh;
-    const p=b.parts.find(p=>!p.group.station&&!p.group.auditorium&&!p.group.postHall);
+    const p=b.parts.find(p=>!p.group.station&&!p.group.auditorium&&!p.group.postHall)||b.parts[0];
     m.visible=!!p;m.count=p?1:0;
     if(!p)continue;
     m.instanceMatrix.array.set(p.matrices.subarray(0,16));
@@ -379,12 +386,59 @@ async function prepareStreets(){
   renderer.setRenderTarget(null);warm.dispose();
  }
 }
+// Upload the first-use effects and allocate every resolution tier before play.
+async function prepareRuntimeGraphics(){
+ const warm=buffer(8,8,T.HalfFloatType,true),previousTier=tier;
+ try{
+  await loading('Эффекты и снаряжение',.94);
+  const uploaded=new Set();let until=performance.now()+7;
+  for(const mat of materials.values())for(const tex of [mat.uniforms.tex.value,mat.uniforms.finishMap.value]){
+   if(!tex||uploaded.has(tex))continue;
+   uploaded.add(tex);renderer.initTexture(tex);
+   if(performance.now()>until){await loading('Эффекты и снаряжение',.945);until=performance.now()+7}
+  }
+  snowMeshes();
+  if(!town.props)prepareOutdoorItems();
+  strike.view??=makeStrikeView();
+  const {scene:arms,eye,hand,boot,weapons}=strike.view;
+  const views=[{scene:arms,camera:eye},{scene:wrist.world,camera:wrist.cam},{scene:atlasView.world,camera:atlasView.cam}];
+  for(const {scene:w,camera:cam} of views){
+   await loading('Эффекты и снаряжение',.95);
+   renderer.setRenderTarget(warm);
+   if(w===arms){hand.visible=boot.visible=true;for(const weapon of Object.values(weapons))weapon.visible=true}
+   if(renderer.compileAsync)await renderer.compileAsync(w,cam);
+   renderer.render(w,cam);
+  }
+  for(const mesh of [snowPlay.tracks,snowPlay.lumps]){
+   mesh.count=1;mesh.visible=true;
+   mesh.setMatrixAt(0,new T.Matrix4().makeTranslation(0,-50,0));mesh.instanceMatrix.needsUpdate=true;
+  }
+  await life.prepareGraphics(warm);
+  for(const mesh of [snowPlay.tracks,snowPlay.lumps])mesh.count=0;
+  for(const m of sunBatches.map(b=>b.mesh)){m.visible=true;m.count=1}
+  for(const target of [...sunShadows,torchShadow]){
+   await loading('Освещение и тени',.965);
+   renderer.setRenderTarget(target);renderer.clear();
+  }
+  renderer.setRenderTarget(warm);renderer.render(scene,keyCam);
+  for(const m of sunBatches.map(b=>b.mesh)){m.visible=false;m.count=0}
+  for(let i=0;i<qualityBuffers.length;i++){
+   await loading('Буферы изображения',.97+i*.004);
+   for(const target of Object.values(qualityBuffers[i])){renderer.setRenderTarget(target);renderer.clear()}
+  }
+  // The actual render path compiles the fullscreen passes and exposure buffers.
+  await loading('Подготовка изображения',.99);
+  pose();daylight(0);cull(town);renderView(town);first=true;
+ }finally{
+  tier=previousTier;selectRenderQuality();renderer.setRenderTarget(null);warm.dispose();
+ }
+}
 
 // Assemble the town before initializing residents and the title camera.
 await loading('Строим город',.499);
-townscape();
+await townscape();
 await loading('Сажаем деревья',.677);
-plantForest();vapour();interactables.push(...town.doors);
+await plantForest();vapour();interactables.push(...town.doors);
 U.warmth.value.set(1,.58,.235);
 
 // Populate the finite finish library before play. Preflight one furnished
@@ -397,28 +451,38 @@ async function prepareHomes(){
   renderer.initTexture(m.uniforms.tex.value);
   renderer.initTexture(m.uniforms.finishMap.value);
  }
- await loading('Мебель и предметы',.98);
+ await loading('Мебель и предметы',.94);
  const warm=buffer(4,4,T.HalfFloatType,true),warmth=U.warmth.value.clone();
- const saved={inside,build,group,home,cloth,timber,rug,ox,oz,angle,detail,mask:U.roomMask.value};
+ const saved={inside,flat,build,group,home,cloth,timber,rug,ox,oz,angle,detail,mask:U.roomMask.value};
+ const homes=new Set([registry.get(OWN_FLAT)]);
+ for(const plan of plans)homes.add([...registry.values()].find(a=>a.floorplan===plan&&!a.storyId));
+ for(const era of eras)homes.add([...registry.values()].find(a=>a.era===era&&!a.storyId));
+ for(const a of registry.values())if(a.storyId)homes.add(a);
+ const samples=[...new Set(blocks.map(b=>b.floors))].map(f=>()=>stairwell(blocks.find(b=>b.floors===f),1));
+ for(const A of homes)if(A)samples.push(()=>{flat=A;apartmentScene(A)});
  renderer.setRenderTarget(warm);
  try{
-  for(const make of [()=>stairwell(blocks[0],1),()=>apartmentScene(registry.get(OWN_FLAT))]){
+  for(let i=0;i<samples.length;i++){
+   await loading('Мебель и предметы',.94+.04*i/samples.length);
+   flat=null;
    const w=inside=build=world(new T.Scene());
-   make();seal(w);
+   samples[i]();seal(w);
    for(const g of w.groups)g.layers.fill(true);
    for(const b of w.list){
     const p=b.parts[0],m=b.mesh;
     m.count=1;m.instanceMatrix.array.set(p.matrices.subarray(0,16));
     m.instanceColor.array.set(p.colors.subarray(0,3));b.info.array.set(p.info.subarray(0,4));
    }
+   renderer.setRenderTarget(warm);
    if(renderer.compileAsync)await renderer.compileAsync(w.scene,camera);
    renderer.render(w.scene,camera);
    for(const {mesh} of w.list){mesh.geometry.dispose();mesh.dispose()}
+   for(const m of w.owned){m.uniforms.tex.value.dispose();m.uniforms.finishMap.value?.dispose();materials.delete(m.key);m.dispose()}
    w.contact?.dispose();w.scene.clear();
   }
  }finally{
   renderer.setRenderTarget(null);warm.dispose();
-  ({inside,build,group,home,cloth,timber,rug,detail}=saved);
+  ({inside,flat,build,group,home,cloth,timber,rug,detail}=saved);
   origin(saved.ox,saved.oz,saved.angle);
   U.warmth.value.copy(warmth);U.roomMask.value=saved.mask;
  }
