@@ -85,6 +85,10 @@ Open the **Severny** folder in a coding assistant so it can read **AGENTS.md**. 
 To rebuild yourself, double-click **Build.cmd** on Windows, or run `node build.js` with Node.js 20 or newer. No downloads or dev server are needed.
 
 - `node build.js --check` checks syntax and confirms the game matches the sources.
+- Every `node build.js` run also runs the automated tests with Node's built-in test runner. No installation is needed. Test failures print details in the terminal and show a dismissible warning in the playable HTML. The build remains usable.
+- `node --test` runs the tests separately. Run `node build.js` first if the generated HTML is stale. The `--check` and `--line` build options do not run the suite.
+- The suite checks the build, street routes, waypoints, bus stops and passenger exchanges, crashes in both modes, damage and repairs, refuelling, upgrades, dismantling, legacy light saves and separate save slots. Save tests use in-memory storage and leave your browser saves untouched.
+- These checks exercise game logic with isolated browser stubs. Rendering, controls and full save/resume flows still need browser playtesting.
 - `node build.js --line 7000` maps a generated line number back to its source.
 - `index.html` is the template. Opening it redirects to the last built copy.
 - `backup/Северный.html` is the untouched game from before the split.

@@ -1,5 +1,6 @@
 // Standard Gamepad API layout. The title can run before the engine exists.
 let usingPad=false,sonyPad=false,padIndex=-1,padRepeat=0,padDirection=-1;
+let padBackUsed=false;
 const padIn={lx:0,ly:0,rx:0,ry:0,gas:0,reverse:0},padPrev=[],padOwned=Object.create(null);
 const fakeKey=code=>({code,key:code,repeat:false,ctrlKey:false,metaKey:false,altKey:false,preventDefault(){}});
 const padLabel=(ps,xbox)=>sonyPad?ps:xbox;
@@ -24,8 +25,53 @@ function padFocus(el){
  if(!el)return;
  el.focus({preventScroll:true});el.scrollIntoView({block:'nearest'});
 }
+let padEditor=null;
+function closePadEditor(commit=true){
+ if(!padEditor)return;
+ const {input,original,panel}=padEditor;
+ if(!commit)input.value=original;
+ panel.remove();padEditor=null;padFocus(input);
+}
+function openPadEditor(input){
+ closePadEditor();
+ const panel=document.createElement('section');panel.className='padEditor';
+ input.closest('dialog').append(panel);
+ padEditor={input,panel,original:input.value,color:input.type==='color',alphabet:language==='ru'?'ru':'en',upper:true};
+ drawPadEditor();padFocus(panel.querySelector('button'));
+}
+function drawPadEditor(){
+ const {input,panel,color,alphabet}=padEditor;
+ panel.replaceChildren();
+ const value=document.createElement('strong');value.textContent=input.value||'…';panel.append(value);
+ const grid=document.createElement('div');panel.append(grid);
+ function button(text,fn){const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=fn;grid.append(b);return b}
+ if(color){
+  const rgb=[1,3,5].map(i=>parseInt(input.value.slice(i,i+2),16));
+  for(let i=0;i<3;i++)for(const d of [-1,1])button('RGB'[i]+' '+(d<0?'−':'+')+' ('+rgb[i]+')',()=>{
+   rgb[i]=Math.max(0,Math.min(255,rgb[i]+d*(padPrev[4]?16:1)));input.value='#'+rgb.map(v=>v.toString(16).padStart(2,'0')).join('');
+   const n=[...grid.children].indexOf(document.activeElement);drawPadEditor();padFocus(panel.querySelectorAll('button')[Math.max(0,n)]);
+  });
+ }else{
+  const letters=alphabet==='ru'?'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ':'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  for(const char of (padEditor.upper?letters:letters.toLowerCase())+'0123456789-.,!?')button(char,()=>{if(input.value.length<input.maxLength)input.value+=char;value.textContent=input.value||'…'});
+  button(bi('Пробел','Space'),()=>{if(input.value.length<input.maxLength)input.value+=' ';value.textContent=input.value||'…'});
+  button('⌫',()=>{input.value=input.value.slice(0,-1);value.textContent=input.value||'…'});
+  button('ABC / АБВ',()=>{padEditor.alphabet=alphabet==='ru'?'en':'ru';drawPadEditor();padFocus(panel.querySelector('button'))});
+  button('Aa',()=>{padEditor.upper=!padEditor.upper;drawPadEditor();padFocus(panel.querySelector('button'))});
+ }
+ button(bi('Готово','Done'),()=>closePadEditor(true));
+}
 function padMenu(root,dir,edge){
- if(root===$('cover')&&!atTitle&&edge(9)){startWalk();return}
+ if(padEditor){
+  if(!padEditor.panel.isConnected){padEditor=null;return}
+  if(edge(1)||edge(3)){closePadEditor(edge(3));return}
+  if(edge(2)&&!padEditor.color){padEditor.input.value=padEditor.input.value.slice(0,-1);padEditor.panel.firstChild.textContent=padEditor.input.value||'…'}
+  const buttons=[...padEditor.panel.querySelectorAll('button')],i=buttons.indexOf(document.activeElement);
+  if(edge(0)&&i>=0){buttons[i].click();return}
+  if(dir>=0){const step=[-8,8,-1,1][dir];padFocus(buttons[(Math.max(0,i)+step+buttons.length*2)%buttons.length])}
+  return;
+ }
+ if(root===$('cover')&&!atTitle&&(edge(9)||edge(1))){startWalk();return}
  if(edge(1)&&root.tagName==='DIALOG'){
   if(root.dispatchEvent(new Event('cancel',{cancelable:true})))root.close();
   return;
@@ -40,6 +86,7 @@ function padMenu(root,dir,edge){
   current.dispatchEvent(new Event('change'));return;
  }
  if(edge(0)){
+  if(current.tagName==='INPUT'&&(current.type==='text'||current.type==='color')){openPadEditor(current);return}
   current.click();
   return;
  }
@@ -59,20 +106,24 @@ function pollPad(){
  const gp=document.hidden?null:pickPad();
  if(!gp){
   if(padIndex!==-1){
-   clearPad();padIndex=-1;padPrev.length=0;padDirection=-1;
+   clearPad();padIndex=-1;padPrev.length=0;padDirection=-1;padBackUsed=false;
    if(usingPad&&booted&&active&&!tool&&!menuVisible()&&!missionMenu.open)pauseGame();
    usingPad=false;document.body.classList.remove('pad');
   }
   return;
  }
- if(padIndex!==gp.index){clearPad();padPrev.length=0;padIndex=gp.index}
+ if(padIndex!==gp.index){clearPad();padPrev.length=0;padIndex=gp.index;padBackUsed=false}
  const down=i=>!!gp.buttons[i]?.pressed;
- let presses=0;
+ let presses=0,releases=0;
  for(let i=0;i<gp.buttons.length;i++){
   if(down(i)&&!padPrev[i])presses|=1<<i;
+  if(!down(i)&&padPrev[i])releases|=1<<i;
   padPrev[i]=down(i);
  }
  const edge=i=>!!(presses&(1<<i));
+ const released=i=>!!(releases&(1<<i));
+ const backAction=released(8)&&!padBackUsed;
+ if(released(8))padBackUsed=false;
  const [lx,ly]=stick(gp.axes[0]||0,gp.axes[1]||0),[rx,ry]=stick(gp.axes[2]||0,gp.axes[3]||0);
  if(presses||lx||ly||rx||ry||gp.buttons[6].value>.05||gp.buttons[7].value>.05){
   usingPad=true;sonyPad=/054c|dualsense|playstation|wireless controller/i.test(gp.id);
@@ -81,26 +132,36 @@ function pollPad(){
  const dialog=document.querySelector('dialog[open]');
  const menu=dialog||((atTitle||menuVisible())?$('cover'):null);
  let dir=padArrows.findIndex((_,i)=>down(12+i));
- if(menu&&dir<0&&Math.max(Math.abs(lx),Math.abs(ly))>.55)dir=Math.abs(lx)>Math.abs(ly)?(lx<0?2:3):(ly<0?0:1);
+ if((menu||booted&&(lift||tool&&!travelAllowed()))&&dir<0&&Math.max(Math.abs(lx),Math.abs(ly))>.55)dir=Math.abs(lx)>Math.abs(ly)?(lx<0?2:3):(ly<0?0:1);
  const now=performance.now();
  if(dir!==padDirection){padDirection=dir;padRepeat=now+360}
  else if(now<padRepeat)dir=-1;
  else padRepeat=now+110;
- if(menu){clearPad();if(!chosenWorld)padMenu(menu,dir,edge);return}
+ if(menu){
+  clearPad();
+  if(booted&&dialog===$('bag'))rotateBagPreview(rx,ry,gp.buttons[7].value-gp.buttons[6].value);
+  if(!chosenWorld)padMenu(menu,dir,edge);return;
+ }
  if(!booted||!active||missionMenu.open||fading){clearPad();return}
- const press=code=>{
+ const press=(code,extra={})=>{
   const held=keys[code];
-  onKeyDown(fakeKey(code),true);
+  onKeyDown({...fakeKey(code),...extra},true);
   if(!held&&keys[code]){
    if(code==='KeyE'||code==='KeyF')padOwned[code]=true;
    else keys[code]=false;
   }
  };
+ if(edge(9)&&down(8)||edge(8)&&down(9)){padBackUsed=true;clearPad();press('Backquote');return}
+ if(edge(1)&&down(8)){
+  padBackUsed=true;clearPad();resetKeys();pauseRequested=false;
+  if(document.pointerLockElement)document.exitPointerLock();else syncPointer();return;
+ }
  if(edge(9)||edge(1)&&tool){
   clearPad();if(tool)dismissEquipment();else pauseGame();return;
  }
  if(lift||tool&&!travelAllowed()){
   clearPad();
+  if(tool==='record'&&Math.abs(ry)>.1)$('record').firstElementChild?.scrollBy(0,ry*9);
   if(edge(1))press('Backspace');
   else if(edge(0))press('KeyE');
   else if(dir>=0)press(padArrows[dir]);
@@ -138,7 +199,7 @@ function pollPad(){
  if(edge(1))press('Space');
  if(edge(2))press('KeyG');
  if(edge(5))press('KeyP');
- if(edge(8))press(personalDoor(target)?'KeyH':'KeyK');
+ if(backAction)press(down(4)?'KeyK':personalDoor(target)?'KeyH':'KeyK',{shiftKey:down(4)});
  if(edge(12))press('KeyF');
  if(edge(13))return press('KeyI');
  if(edge(14))return press('KeyJ');

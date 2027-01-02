@@ -71,11 +71,32 @@ if (result.status !== 0) {
   console.error(result.stderr);
   process.exit(1);
 }
+// Test results are the only generated content that can vary between builds.
+const testStatus = '<script id="buildTestStatus" type="application/json">';
+const passedStatus = testStatus + 'false</script>';
+const failedStatus = testStatus + 'true</script>';
+if (!html.includes(passedStatus)) throw Error('Missing build test status marker');
+function writeGame(contents) {
+  fs.writeFileSync(output + '.tmp', contents);
+  fs.renameSync(output + '.tmp', output);
+}
 if (mode === '--check') {
-  if (!fs.existsSync(output) || read(output) !== html) throw Error('Rebuild with node build.js');
+  if (!fs.existsSync(output) || read(output).replace(failedStatus, passedStatus) !== html) throw Error('Rebuild with node build.js');
   console.log('Syntax OK and standalone HTML matches the sources.');
 } else {
-  fs.writeFileSync(output + '.tmp', html);
-  fs.renameSync(output + '.tmp', output);
+  // The suite includes build.js --check, so write the current game first.
+  writeGame(html);
   console.log('Built ' + output + ' from ' + sources.length + ' JavaScript files.');
+  const tests = spawnSync(process.execPath, ['--test'], {
+    cwd: __dirname, encoding: 'utf8', timeout: 120000, maxBuffer: 8 * 1024 * 1024
+  });
+  if (tests.error || tests.status !== 0) {
+    writeGame(html.replace(passedStatus, failedStatus));
+    console.warn('WARNING: Automated tests failed. The game remains playable.');
+    if (tests.error) console.warn(tests.error.message);
+    if (tests.stdout) console.warn(tests.stdout);
+    if (tests.stderr) console.warn(tests.stderr);
+  } else {
+    console.log('Automated tests passed.');
+  }
 }

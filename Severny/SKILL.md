@@ -11,3 +11,4 @@ description: Publish the current local Severny game to the main branch of GonzoT
 4. Review the staged files for secrets and unwanted files. Exclude backups and temporary files. Include the offline library and license required by the build and the generated playable HTML.
 5. Commit the changes and push to `main` when the user has authorized publishing. Do not force-push. If the branch advances, fetch and reconcile before retrying. If branch protection or authentication blocks the push, report the blocker.
 6. Verify the remote main commit matches the pushed commit and report the result.
+7. Name published versions with a `vX.Y` tag and include the version in the commit message. Start at v2.0. For subsequent releases increment by 0.1 unless the user specifies a version. Check existing tags before publishing and never overwrite a tag.

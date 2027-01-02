@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Северный</title>
+<aside id="buildTestWarning" hidden role="status"><span>Some automated checks failed. You can continue playing.<br>Некоторые автоматические проверки не пройдены. Можно продолжить игру.</span><button type="button" aria-label="Dismiss / Закрыть" onclick="this.parentElement.hidden=true">×</button></aside>
+<script id="buildTestStatus" type="application/json">false</script>
+<script>if(JSON.parse(document.getElementById('buildTestStatus').textContent))document.getElementById('buildTestWarning').hidden=false;</script>
 <link rel="stylesheet" href="style.css">
 <meta http-equiv="refresh" content="0;url=Северный.html">
 <canvas id="view"></canvas><div id="lens"></div>
@@ -19,7 +22,7 @@
 <div id="escort" hidden></div><div id="breath" hidden></div><div id="speech" hidden><b id="speaker"></b><span id="line"></span></div>
 <div id="film" hidden><div id="caption"><small>Западная Сибирь　 /　 Декабрь</small>Северный</div></div>
 <dialog id="restartDialog" aria-labelledby="restartHeading"><h2 id="restartHeading" data-ui="Начать историю заново?"></h2><p data-ui="Текущее сохранение будет удалено. Игра начнётся со вступительного ролика."></p><form method="dialog"><button value="cancel" autofocus data-ui="Отмена"></button><button value="restart" data-ui="Начать заново"></button></form></dialog>
-<dialog id="controlsDialog" aria-labelledby="controlsTitle"><header><h2 id="controlsTitle"></h2><button id="closeControls" autofocus></button></header><div id="pcControls"></div></dialog><div id="cover"><button id="restart" hidden data-ui="Начать заново"></button><div id="languages" role="group" aria-label="Язык / Language"><button lang="en" aria-pressed="true">English</button><button lang="ru" aria-pressed="false">Русский</button></div>
+<dialog id="controlsDialog" aria-labelledby="controlsTitle"><header><h2 id="controlsTitle"></h2><button id="closeControls" autofocus></button></header><div id="controlDevices"></div><div id="controlIllustration"><canvas id="controlExample" width="400" height="170"></canvas><p id="controlDetail"></p></div><div id="pcControls"></div></dialog><div id="cover"><button id="restart" hidden data-ui="Начать заново"></button><div id="languages" role="group" aria-label="Язык / Language"><button lang="en" aria-pressed="true">English</button><button lang="ru" aria-pressed="false">Русский</button></div>
  <div id="row"><div><div id="region">Западная Сибирь</div><h1>Северный</h1></div>
  <div id="choices"><button id="start"><svg width="17" height="23" viewBox="0 0 17 23" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="15" height="21" rx="7.5"/><path d="M8.5 5v5"/></svg><span id="label">Загрузка города…</span></button><button id="newStory"></button><button id="wander"></button><button id="newFree"></button><button id="controlsBtn"></button></div>
 </div><button id="mainMenu"></button>

@@ -242,6 +242,21 @@ body:has(#hint.motor:not(:empty)) #speech{bottom:calc(4vh + 47px)}
  #pcControls dl{display:grid;grid-template-columns:max-content 1fr;gap:7px 12px;align-items:baseline;margin:0}
  #pcControls dt{font:700 13px/1.3 var(--type);color:var(--printed)}
  #pcControls dd{margin:0;font:14px/1.35 Arial}
+ #controlDevices{display:flex;gap:8px;margin:0 0 12px}
+ #controlDevices button,.controlRows button{border:1px solid #1c211f33;background:transparent;color:var(--coal);font:600 13px/1.35 Arial;padding:8px;margin:0;border-radius:0;text-align:left;cursor:pointer}
+ #controlDevices button.current,.controlRows button.current{background:var(--coal);color:var(--chalk)}
+ #controlDevices button:focus-visible,.controlRows button:focus-visible,.padEditor button:focus-visible{outline:2px solid var(--oxide);outline-offset:-2px}
+ #controlIllustration{display:grid;grid-template-columns:minmax(140px,260px) 1fr;gap:15px;margin-bottom:16px;align-items:center}
+ #controlExample{position:static;inset:auto;width:100%;height:auto;border:1px solid #1c211f44}
+ #controlDetail{font:15px/1.35 Arial;margin:0}
+ .controlRows{display:grid;gap:3px}
+ .controlRows button{display:grid;grid-template-columns:minmax(70px,1fr) 1fr;gap:9px;align-items:baseline;padding:6px}
+ .controlRows strong{font:700 12px/1.35 var(--type);overflow-wrap:anywhere}
+ .padEditor{border:1px solid var(--coal);background:var(--stock);padding:10px;margin-top:12px;color:var(--coal);max-width:100%}
+ .padEditor>strong{display:block;padding:7px;min-height:1.4em;background:#f7edd1;margin-bottom:6px}
+ .padEditor>div{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
+ .padEditor button{font:600 13px Arial;padding:7px 3px;margin:0;min-width:0;border:1px solid #1c211f33;background:#eee7d3;color:var(--coal);overflow-wrap:anywhere}
+ .padEditor button:focus{background:var(--coal);color:var(--chalk)}
 /* Ivan's workshop • Free Roam */
 #salvageNote,#motorPanel,#workOrder{position:fixed;pointer-events:none;color:#f6edd6;background:#101b20ed;box-shadow:0 6px 24px #070d1344}
 #salvageNote{top:5vh;left:0;padding:12px 21px 12px 3vw;border-right:3px solid #ecb877;font:15px Georgia}
@@ -295,6 +310,8 @@ body:has(#hint.motor:not(:empty)) #speech{bottom:calc(4vh + 47px)}
 #doorEditor input,#doorEditor select{font:16px var(--type);width:59%;box-sizing:border-box;padding:6px;background:var(--chalk);border:1px solid #2226}
 #doorEditor button{font:700 15px Arial;padding:9px 16px;border:0;background:var(--coal);color:var(--chalk);cursor:pointer}
 #doorEditor button:first-child{background:var(--printed)}
+#doorEditor .padEditor button{font:600 12px Arial;padding:7px 2px;background:#eee7d3;color:var(--coal);border:1px solid #1c211f33}
+#doorEditor .padEditor button:focus{background:var(--coal);color:var(--chalk)}
 #paper{display:none}
 
 #choices button[hidden],#cover.paused #newStory,#cover.paused #newFree,#cover:not(.ready) #newStory,#cover:not(.ready) #newFree{display:none}
@@ -336,3 +353,6 @@ body:has(#hint.motor:not(:empty)) #speech{bottom:calc(4vh + 47px)}
 #loadStatus{display:flex;justify-content:space-between;align-items:center;width:min(510px,88vw);box-sizing:border-box;padding:16px 18px;font:700 clamp(14px,1.8vh,19px) var(--type);color:var(--paper);background:#191e1ae6;border-left:5px solid var(--red)}
 #cover.busy #loader{height:5px}
 #cover.busy #loadBar{background:#e8c291;transition:width .16s}
+#buildTestWarning{position:fixed;top:12px;right:12px;z-index:1000;max-width:min(420px,90vw);padding:12px 14px;background:#30251a;color:#fff1cf;border:1px solid #d5a35b;font:14px/1.4 Arial;box-shadow:0 3px 14px #0006}
+#buildTestWarning[hidden]{display:none}
+#buildTestWarning button{margin-left:10px;background:transparent;color:inherit;border:1px solid currentColor;cursor:pointer;font:20px/1 Arial}

@@ -1,5 +1,5 @@
 // A single on-demand viewer for the selected item. No animation loop when idle.
-const ledger={bench:false,key:null,sort:'recent',note:'',viewer:null};
+const ledger={bench:false,key:null,sort:'recent',note:'',viewer:null,bulkPending:false};
 const materialText=a=>a.map((n,i)=>bi(...scrapKinds[i])+' '+n).join('   ·   ');
 function openBag(bench){
  if(!active||balconyVisit||windowFall||tool||driving||lift||riding||fading||intro||inside?.seated||$('bag').open)return;
@@ -33,6 +33,7 @@ function closeBag(){
  recoverMouse();
 }
 function renderBag(){
+ ledger.bulkPending=false;
  const all=bagEntries().reverse(),rows=$('bagRows'),groups=new Map(),scroll=rows.scrollTop;
  $('bagStock').textContent=all.length+bi(' предм.    /    ',' items    /    ')+materialText(stockHere());
  for(const entry of all){
@@ -64,6 +65,11 @@ function renderBag(){
  bulk.textContent=bi('Разобрать все без ★','Dismantle all except ★')+' ('+eligible.length+')';
  bulk.onclick=()=>{
   const sum=[0,0,0];for(const [,v] of eligible)sum.forEach((n,i)=>sum[i]+=itemInfo(v)[3+i]);
+  if(usingPad){
+   if(ledger.bulkPending){ledger.bulkPending=false;dismantle(eligible.map(([id])=>id))}
+   else{ledger.bulkPending=true;bulk.textContent=bi('Подтвердить разборку','Confirm dismantling')+' ('+eligible.length+')';$('bagNote').textContent=materialText(sum)}
+   return;
+  }
   if(confirm(bi('Разобрать предметы','Dismantle items')+' ('+eligible.length+')?\n'+materialText(sum)))dismantle(eligible.map(([id])=>id));
  };
  showItem(list.find(g=>g[0][0]===ledger.key));
@@ -130,7 +136,7 @@ function previewItem(item){
  }
  root.scale.setScalar(1/b.half.length());root.rotation.set(.33,-(item.cellar?.a??publicItems.get(item.source)?.a??b.recipe?.a??0)-.46,0,'XYZ');
  host.append(canvas);eye.position.z=3.65;
- const draw=()=>renderer.render(scene,eye);
+ const draw=()=>renderer.render(scene,eye);ledger.viewer.draw=draw;
  function resize(){
   const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;
   renderer.setSize(w,h,false);eye.aspect=w/h;eye.updateProjectionMatrix();draw();
@@ -141,4 +147,9 @@ function previewItem(item){
  }};
  canvas.onwheel=e=>{e.preventDefault();eye.position.z=Math.max(1.45,Math.min(8,eye.position.z*Math.exp(e.deltaY*.001)));draw()};
  resize();
+}
+function rotateBagPreview(rx,ry,zoom){
+ const v=ledger.viewer;if(!v?.root.children.length||(!rx&&!ry&&!zoom))return;
+ v.root.rotation.y+=rx*.055;v.root.rotation.x=Math.max(-PI/2,Math.min(PI/2,v.root.rotation.x+ry*.055));
+ v.eye.position.z=Math.max(1.45,Math.min(8,v.eye.position.z*Math.exp(-zoom*.035)));v.draw?.();
 }
